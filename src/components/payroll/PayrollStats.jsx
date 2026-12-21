@@ -3,6 +3,8 @@ import {
   Users,
   CheckCircle,
   Clock,
+  ArrowUpRight,
+  IndianRupee,
 } from "lucide-react";
 
 function PayrollStats({ records }) {
@@ -35,66 +37,106 @@ function PayrollStats({ records }) {
       value: totalPayroll,
       icon: Wallet,
       color: "blue",
+      description: "Total salary expenditure",
     },
     {
       title: "Total Employees",
       value: records.length,
       icon: Users,
       color: "purple",
+      description: "Employees in payroll",
     },
     {
       title: "Paid Amount",
       value: paidAmount,
       icon: CheckCircle,
       color: "green",
+      description: `${paidRecords.length} payments completed`,
     },
     {
       title: "Pending Amount",
       value: pendingAmount,
       icon: Clock,
       color: "orange",
+      description: `${pendingRecords.length} payments pending`,
     },
   ];
 
-  const colors = {
-    blue: "bg-blue-50 text-blue-600",
-    purple: "bg-purple-50 text-purple-600",
-    green: "bg-green-50 text-green-600",
-    orange: "bg-orange-50 text-orange-600",
+  const styles = {
+    blue: {
+      icon: "bg-blue-50 text-blue-600",
+      glow: "bg-blue-500/5",
+      accent: "bg-blue-500",
+    },
+    purple: {
+      icon: "bg-purple-50 text-purple-600",
+      glow: "bg-purple-500/5",
+      accent: "bg-purple-500",
+    },
+    green: {
+      icon: "bg-emerald-50 text-emerald-600",
+      glow: "bg-emerald-500/5",
+      accent: "bg-emerald-500",
+    },
+    orange: {
+      icon: "bg-orange-50 text-orange-600",
+      glow: "bg-orange-500/5",
+      accent: "bg-orange-500",
+    },
   };
 
   const formatCurrency = (amount) =>
     `₹${amount.toLocaleString("en-IN")}`;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
+        const style = styles[stat.color];
 
         return (
           <div
             key={stat.title}
-            className="rounded-xl border border-slate-100 bg-white p-5 shadow-card"
+            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
           >
-            <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${colors[stat.color]}`}>
-              <Icon size={22} />
+            <div
+              className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full ${style.glow} blur-2xl`}
+            />
+
+            <div className="relative flex items-start justify-between">
+              <div
+                className={`flex h-12 w-12 items-center justify-center rounded-xl ${style.icon} transition-transform duration-300 group-hover:scale-110`}
+              >
+                <Icon size={23} strokeWidth={2} />
+              </div>
+
+              <div className="rounded-lg bg-slate-50 p-2 text-slate-400 transition-colors group-hover:text-slate-600">
+                <ArrowUpRight size={17} />
+              </div>
             </div>
 
-            <p className="mt-4 text-sm text-slate-500">
-              {stat.title}
-            </p>
+            <div className="relative mt-5">
+              <p className="text-sm font-medium text-slate-500">
+                {stat.title}
+              </p>
 
-            <h3 className="mt-1 text-2xl font-bold text-slate-800">
-              {stat.title.includes("Employees")
-                ? stat.value
-                : formatCurrency(stat.value)}
-            </h3>
+              <h3 className="mt-2 break-words text-2xl font-bold tracking-tight text-slate-800 sm:text-[26px]">
+                {stat.title === "Total Employees"
+                  ? stat.value
+                  : formatCurrency(stat.value)}
+              </h3>
 
+              <p className="mt-2 text-xs font-medium text-slate-400">
+                {stat.description}
+              </p>
+            </div>
+
+            <div
+              className={`absolute bottom-0 left-0 h-[3px] w-0 ${style.accent} transition-all duration-300 group-hover:w-full`}
+            />
           </div>
         );
       })}
-
     </div>
   );
 }

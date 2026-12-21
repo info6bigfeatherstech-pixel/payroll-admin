@@ -1,6 +1,15 @@
 import { useState } from "react";
 
-import { CalendarDays, Download, Calculator, CheckCircle } from "lucide-react";
+import {
+  CalendarDays,
+  Download,
+  Calculator,
+  CheckCircle,
+  Wallet,
+  ReceiptText,
+  History,
+  ArrowUpRight,
+} from "lucide-react";
 
 import { payrollData } from "../data/payrollData";
 
@@ -46,9 +55,21 @@ function Payroll() {
 
   const [selectedEmployee, setSelectedEmployee] = useState(null);
 
+  const paidCount = records.filter(
+    (record) => record.status === "Paid"
+  ).length;
+
+  const pendingCount = records.filter(
+    (record) => record.status === "Pending"
+  ).length;
+
+  const paidPercentage = records.length
+    ? Math.round((paidCount / records.length) * 100)
+    : 0;
+
   const handleMarkPaid = (employee) => {
     const confirmed = window.confirm(
-      `Mark salary of ${employee.name} as paid?`,
+      `Mark salary of ${employee.name} as paid?`
     );
 
     if (!confirmed) return;
@@ -61,8 +82,8 @@ function Payroll() {
               status: "Paid",
               paymentDate: new Date().toISOString().slice(0, 10),
             }
-          : record,
-      ),
+          : record
+      )
     );
   };
 
@@ -93,7 +114,7 @@ function Payroll() {
 
     const csv = [headers, ...rows]
       .map((row) =>
-        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(","),
+        row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")
       )
       .join("\n");
 
@@ -112,125 +133,229 @@ function Payroll() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800">
-            Payroll Management
-          </h2>
+    <div className="space-y-7">
 
-          <p className="mt-1 text-sm text-slate-500">
-            Manage employee salaries and monthly payroll payments.
-          </p>
-        </div>
+      {/* Page Header */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:p-8">
 
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
-          >
-            <Download size={17} />
-            Export Payroll
-          </button>
+        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-blue-50 blur-3xl" />
 
-          <button
-            onClick={() =>
-              alert(
-                "Payroll calculation will be implemented in the next phase.",
-              )
-            }
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark"
-          >
-            <Calculator size={17} />
-            Generate Payroll
-          </button>
-        </div>
-      </div>
+        <div className="absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-indigo-50/70 blur-3xl" />
 
-      {/* Month Selector */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-100 bg-white p-5 shadow-card sm:flex-row sm:items-center">
-        <div>
-          <h3 className="text-sm font-bold text-slate-800">
-            Monthly Payroll Overview
-          </h3>
+        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
 
-          <p className="mt-1 text-xs text-slate-400">
-            Select the payroll month.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <CalendarDays size={18} className="text-primary" />
-
-          <input
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-600 outline-none focus:border-primary"
-          />
-        </div>
-      </div>
-
-      {/* Statistics */}
-      <PayrollStats records={records} />
-
-      {/* Payment Progress */}
-      <div className="rounded-xl border border-slate-100 bg-white p-5 shadow-card">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <h3 className="text-sm font-bold text-slate-800">
-              Payroll Payment Progress
-            </h3>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5">
+              <Wallet size={15} className="text-primary" />
 
-            <p className="mt-1 text-xs text-slate-400">
-              Employee salary payment completion
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                Finance Management
+              </span>
+            </div>
+
+            <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+              Payroll Management
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+              Manage employee salaries, monitor payment status, and
+              maintain monthly payroll records from one place.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-sm font-semibold text-green-600">
-            <CheckCircle size={17} />
-            {records.length
-              ? Math.round(
-                  (records.filter((r) => r.status === "Paid").length /
-                    records.length) *
-                    100,
+          <div className="flex flex-wrap items-center gap-3">
+
+            <button
+              onClick={handleExport}
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            >
+              <Download size={16} />
+              Export Payroll
+            </button>
+
+            <button
+              onClick={() =>
+                alert(
+                  "Payroll calculation will be implemented in the next phase."
                 )
-              : 0}
-            % Paid
+              }
+              className="flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+            >
+              <Calculator size={17} />
+              Generate Payroll
+            </button>
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* Monthly Payroll Overview */}
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-card sm:flex-row sm:items-center">
+
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-primary">
+            <CalendarDays size={21} />
+          </div>
+
+          <div>
+            <h3 className="text-sm font-bold text-slate-800">
+              Monthly Payroll Overview
+            </h3>
+
+            <p className="mt-1 text-xs text-slate-400">
+              Select the payroll period.
+            </p>
           </div>
         </div>
 
-        <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-green-500 transition-all duration-500"
-            style={{
-              width: `${
-                records.length
-                  ? (records.filter((r) => r.status === "Paid").length /
-                      records.length) *
-                    100
-                  : 0
-              }%`,
-            }}
-          />
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2">
+          <CalendarDays size={17} className="text-primary" />
+
+          <div>
+            <label
+              htmlFor="payroll-month"
+              className="block text-[10px] font-bold uppercase tracking-wider text-slate-400"
+            >
+              Payroll Month
+            </label>
+
+            <input
+              id="payroll-month"
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="mt-0.5 bg-transparent text-sm font-semibold text-slate-700 outline-none"
+            />
+          </div>
         </div>
 
-        <div className="mt-3 flex justify-between text-xs text-slate-500">
-          <span>{records.filter((r) => r.status === "Paid").length} Paid</span>
+      </section>
 
-          <span>
-            {records.filter((r) => r.status === "Pending").length} Pending
-          </span>
+      {/* Payroll Statistics */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-800">
+            Payroll Summary
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-500">
+            Overview of employee salary and payment information.
+          </p>
         </div>
-      </div>
 
-      {/* Payroll Table */}
-      <PayrollTable
-        records={records}
-        onView={setSelectedEmployee}
-        onMarkPaid={handleMarkPaid}
-      />
+        <PayrollStats records={records} />
+      </section>
+
+      {/* Payment Progress */}
+      <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-card sm:p-6">
+
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCircle size={21} />
+            </div>
+
+            <div>
+              <h3 className="text-base font-bold text-slate-800">
+                Payroll Payment Progress
+              </h3>
+
+              <p className="mt-1 text-xs text-slate-400">
+                Employee salary payment completion
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700 sm:self-auto">
+            <CheckCircle size={16} />
+            {paidPercentage}% Paid
+          </div>
+
+        </div>
+
+        <div className="mt-6">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500">
+              Payment Completion
+            </span>
+
+            <span className="text-sm font-bold text-slate-700">
+              {paidCount} / {records.length}
+            </span>
+          </div>
+
+          <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all duration-500"
+              style={{ width: `${paidPercentage}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3">
+
+          <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
+            <div className="flex items-center gap-2">
+              <CheckCircle size={15} className="text-emerald-600" />
+
+              <span className="text-xs font-semibold text-slate-500">
+                Paid Salaries
+              </span>
+            </div>
+
+            <p className="mt-2 text-xl font-bold text-emerald-700">
+              {paidCount}
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-amber-100 bg-amber-50/50 p-3">
+            <div className="flex items-center gap-2">
+              <CalendarDays size={15} className="text-amber-600" />
+
+              <span className="text-xs font-semibold text-slate-500">
+                Pending Salaries
+              </span>
+            </div>
+
+            <p className="mt-2 text-xl font-bold text-amber-700">
+              {pendingCount}
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Payroll Records */}
+      <section className="space-y-4">
+
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-base font-bold text-slate-800">
+              Employee Payroll Records
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Review employee salaries and manage payment status.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1 text-xs font-semibold text-slate-400">
+            <ReceiptText size={15} />
+            Salary Details
+            <ArrowUpRight size={14} />
+          </div>
+
+        </div>
+
+        <PayrollTable
+          records={records}
+          onView={setSelectedEmployee}
+          onMarkPaid={handleMarkPaid}
+        />
+
+      </section>
 
       {/* Salary Details Modal */}
       {selectedEmployee && (
@@ -244,15 +369,22 @@ function Payroll() {
       )}
 
       {/* Monthly Salary Records */}
-      <div className="space-y-6 pt-8 border-t border-slate-200">
-        <div>
-          <h2 className="text-xl font-bold text-slate-800">
-            Month-wise Salary Records
-          </h2>
+      <section className="space-y-6 border-t border-slate-200 pt-8">
 
-          <p className="mt-1 text-sm text-slate-500">
-            View employee salary history and payment details for each month.
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <History size={21} />
+          </div>
+
+          <div>
+            <h2 className="text-xl font-bold text-slate-800">
+              Month-wise Salary Records
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              View employee salary history and monthly payment details.
+            </p>
+          </div>
         </div>
 
         <SalaryRecordFilters
@@ -265,7 +397,9 @@ function Payroll() {
         <SalaryRecordStats records={filteredSalaryRecords} />
 
         <SalaryRecordTable records={filteredSalaryRecords} />
-      </div>
+
+      </section>
+
     </div>
   );
 }

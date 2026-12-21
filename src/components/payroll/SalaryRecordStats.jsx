@@ -3,6 +3,8 @@ import {
   CheckCircle,
   Clock,
   IndianRupee,
+  ArrowUpRight,
+  ReceiptText,
 } from "lucide-react";
 
 const SalaryRecordStats = ({ records }) => {
@@ -33,29 +35,56 @@ const SalaryRecordStats = ({ records }) => {
       title: "Total Net Salary",
       value: totalSalary,
       icon: Wallet,
-      color: "bg-blue-100 text-blue-600",
+      color: "blue",
+      description: "Total salary for selected period",
     },
     {
       title: "Paid Salary",
       value: totalPaid,
       icon: CheckCircle,
-      color: "bg-green-100 text-green-600",
+      color: "green",
+      description: `${paidRecords.length} payments completed`,
     },
     {
       title: "Pending Payments",
       value: pendingRecords.length,
       icon: Clock,
-      color: "bg-orange-100 text-orange-600",
+      color: "orange",
+      description: "Awaiting payment",
       isCount: true,
     },
     {
       title: "Processing Payments",
       value: processingRecords.length,
-      icon: IndianRupee,
-      color: "bg-purple-100 text-purple-600",
+      icon: ReceiptText,
+      color: "purple",
+      description: "Currently being processed",
       isCount: true,
     },
   ];
+
+  const styles = {
+    blue: {
+      icon: "bg-blue-50 text-blue-600",
+      glow: "bg-blue-500/5",
+      accent: "bg-blue-500",
+    },
+    green: {
+      icon: "bg-emerald-50 text-emerald-600",
+      glow: "bg-emerald-500/5",
+      accent: "bg-emerald-500",
+    },
+    orange: {
+      icon: "bg-orange-50 text-orange-600",
+      glow: "bg-orange-500/5",
+      accent: "bg-orange-500",
+    },
+    purple: {
+      icon: "bg-purple-50 text-purple-600",
+      glow: "bg-purple-500/5",
+      accent: "bg-purple-500",
+    },
+  };
 
   const formatCurrency = (amount) =>
     new Intl.NumberFormat("en-IN", {
@@ -68,29 +97,48 @@ const SalaryRecordStats = ({ records }) => {
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
+        const style = styles[stat.color];
 
         return (
           <div
             key={stat.title}
-            className="rounded-xl border border-gray-200 bg-white p-5 shadow-card"
+            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-500">
-                  {stat.title}
-                </p>
+            <div
+              className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full ${style.glow} blur-2xl`}
+            />
 
-                <h3 className="mt-2 text-2xl font-bold text-gray-800">
-                  {stat.isCount
-                    ? stat.value
-                    : formatCurrency(stat.value)}
-                </h3>
+            <div className="relative flex items-start justify-between">
+              <div
+                className={`flex h-12 w-12 items-center justify-center rounded-xl ${style.icon} transition-transform duration-300 group-hover:scale-110`}
+              >
+                <Icon size={23} strokeWidth={2} />
               </div>
 
-              <div className={`rounded-lg p-3 ${stat.color}`}>
-                <Icon size={22} />
+              <div className="rounded-lg bg-slate-50 p-2 text-slate-400 transition-colors group-hover:text-slate-600">
+                <ArrowUpRight size={17} />
               </div>
             </div>
+
+            <div className="relative mt-5">
+              <p className="text-sm font-medium text-slate-500">
+                {stat.title}
+              </p>
+
+              <h3 className="mt-2 break-words text-2xl font-bold tracking-tight text-slate-800 sm:text-[26px]">
+                {stat.isCount
+                  ? stat.value
+                  : formatCurrency(stat.value)}
+              </h3>
+
+              <p className="mt-2 text-xs font-medium text-slate-400">
+                {stat.description}
+              </p>
+            </div>
+
+            <div
+              className={`absolute bottom-0 left-0 h-[3px] w-0 ${style.accent} transition-all duration-300 group-hover:w-full`}
+            />
           </div>
         );
       })}

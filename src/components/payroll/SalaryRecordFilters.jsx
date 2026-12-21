@@ -1,4 +1,8 @@
-import { CalendarDays } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  Filter,
+} from "lucide-react";
 
 const SalaryRecordFilters = ({
   selectedMonth,
@@ -24,46 +28,90 @@ const SalaryRecordFilters = ({
   const years = ["2025", "2026", "2027"];
 
   return (
-    <div className="bg-white rounded-xl shadow-card p-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-800">
-            Salary Records
-          </h2>
-          <p className="text-sm text-gray-500 mt-1">
-            View employee salary records month-wise.
-          </p>
-        </div>
+    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3">
-            <CalendarDays size={18} className="text-gray-500" />
+      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
 
-            <select
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="py-2.5 bg-transparent outline-none text-sm text-gray-700"
-            >
-              {months.map((month) => (
-                <option key={month.value} value={month.value}>
-                  {month.label}
-                </option>
-              ))}
-            </select>
+        {/* Heading */}
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <CalendarDays size={22} />
           </div>
 
-          <select
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(e.target.value)}
-            className="border border-gray-200 rounded-lg px-4 py-2.5 text-sm text-gray-700 outline-none"
-          >
-            {years.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
+          <div>
+            <h2 className="text-lg font-bold text-slate-800">
+              Salary Records
+            </h2>
+
+            <p className="mt-1 text-xs text-slate-400">
+              View and filter employee salary history month-wise.
+            </p>
+          </div>
         </div>
+
+        {/* Filters */}
+        <div className="flex flex-col gap-3 sm:flex-row">
+
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 px-3 transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-50">
+
+            <Filter size={16} className="shrink-0 text-slate-400" />
+
+            <span className="whitespace-nowrap text-xs font-semibold text-slate-500">
+              Month
+            </span>
+
+            <div className="relative">
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="h-11 w-full appearance-none bg-transparent pl-1 pr-7 text-sm font-semibold text-slate-700 outline-none sm:w-32"
+              >
+                {months.map((month) => (
+                  <option key={month.value} value={month.value}>
+                    {month.label}
+                  </option>
+                ))}
+              </select>
+
+              <ChevronDown
+                size={15}
+                className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
+
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 px-3 transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-50">
+
+            <CalendarDays size={16} className="shrink-0 text-slate-400" />
+
+            <span className="text-xs font-semibold text-slate-500">
+              Year
+            </span>
+
+            <div className="relative">
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                className="h-11 w-full appearance-none bg-transparent pl-1 pr-7 text-sm font-semibold text-slate-700 outline-none sm:w-20"
+              >
+                {years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+
+              <ChevronDown
+                size={15}
+                className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
+
+          </div>
+
+        </div>
+
       </div>
     </div>
   );

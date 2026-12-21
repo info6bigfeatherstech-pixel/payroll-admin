@@ -1,5 +1,20 @@
 import { useState } from "react";
-import { Plus, CalendarDays, RotateCcw } from "lucide-react";
+import {
+  Plus,
+  CalendarDays,
+  RotateCcw,
+  ClipboardList,
+  CalendarCheck,
+  Clock3,
+  ShieldCheck,
+  ArrowUpRight,
+  X,
+  UserRound,
+  Building2,
+  CalendarRange,
+  FileText,
+  Send,
+} from "lucide-react";
 
 import { leaveData } from "../data/leaveData";
 
@@ -11,6 +26,14 @@ function LeaveManagement() {
   const [leaves, setLeaves] = useState(leaveData);
   const [selectedLeave, setSelectedLeave] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
+
+  const pendingCount = leaves.filter(
+    (leave) => leave.status === "Pending"
+  ).length;
+
+  const approvedCount = leaves.filter(
+    (leave) => leave.status === "Approved"
+  ).length;
 
   const handleDecision = (leave, status, remark = "") => {
     setLeaves((prev) =>
@@ -77,56 +100,173 @@ function LeaveManagement() {
   const resetDemo = () => {
     setLeaves(leaveData);
     setSelectedLeave(null);
+    setShowAddModal(false);
   };
 
+  const inputClass =
+    "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50";
+
+  const labelClass = "block text-sm font-semibold text-slate-600";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
 
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      {/* Page Header */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="absolute -right-16 -top-24 h-64 w-64 rounded-full bg-blue-100/60 blur-3xl" />
+        <div className="absolute -bottom-24 right-1/3 h-48 w-48 rounded-full bg-indigo-100/50 blur-3xl" />
 
-        <div>
-          <h2 className="text-2xl font-bold text-slate-800">
-            Leave Management
-          </h2>
+        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div>
+            <div className="mb-3 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-blue-600" />
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+                Workforce Management
+              </span>
+            </div>
 
-          <p className="mt-1 text-sm text-slate-500">
-            Manage employee leave requests and approvals.
-          </p>
-        </div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+              Leave Management
+            </h1>
 
-        <div className="flex flex-wrap gap-3">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+              Manage employee leave applications, track requests, and
+              maintain a smooth approval process.
+            </p>
+          </div>
 
-          <button
-            onClick={resetDemo}
-            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
-          >
-            <RotateCcw size={16} />
-            Reset Demo
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={resetDemo}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
+            >
+              <RotateCcw size={16} />
+              Reset Demo
+            </button>
 
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark"
-          >
-            <Plus size={18} />
-            Apply Leave
-          </button>
-
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/10 transition hover:bg-primary-dark hover:shadow-xl"
+            >
+              <Plus size={18} />
+              Apply Leave
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Statistics */}
-      <LeaveStats leaves={leaves} />
+      {/* Overview Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-      {/* Leave Table */}
-      <LeaveTable
-        leaves={leaves}
-        onView={setSelectedLeave}
-        onDecision={handleDecision}
-      />
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <ClipboardList size={21} />
+            </div>
+            <ArrowUpRight size={18} className="text-slate-300" />
+          </div>
+          <p className="mt-5 text-sm font-medium text-slate-500">
+            Total Leave Requests
+          </p>
+          <h3 className="mt-1 text-3xl font-bold text-slate-800">
+            {leaves.length}
+          </h3>
+          <p className="mt-2 text-xs text-slate-400">
+            All submitted applications
+          </p>
+        </div>
 
-      {/* Details Modal */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <Clock3 size={21} />
+            </div>
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+              Awaiting
+            </span>
+          </div>
+          <p className="mt-5 text-sm font-medium text-slate-500">
+            Pending Approval
+          </p>
+          <h3 className="mt-1 text-3xl font-bold text-slate-800">
+            {pendingCount}
+          </h3>
+          <p className="mt-2 text-xs text-slate-400">
+            Requests requiring attention
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <ShieldCheck size={21} />
+            </div>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              Approved
+            </span>
+          </div>
+          <p className="mt-5 text-sm font-medium text-slate-500">
+            Approved Requests
+          </p>
+          <h3 className="mt-1 text-3xl font-bold text-slate-800">
+            {approvedCount}
+          </h3>
+          <p className="mt-2 text-xs text-slate-400">
+            Successfully approved leaves
+          </p>
+        </div>
+
+      </div>
+
+      {/* Leave Statistics */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <CalendarDays size={20} />
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-slate-800">
+              Leave Overview
+            </h2>
+            <p className="text-xs text-slate-400">
+              Summary of employee leave activity
+            </p>
+          </div>
+        </div>
+
+        <LeaveStats leaves={leaves} />
+      </section>
+
+      {/* Leave Requests */}
+      <section className="space-y-4">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <CalendarCheck size={20} />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-800">
+                Employee Leave Requests
+              </h2>
+              <p className="text-xs text-slate-400">
+                Review and manage employee applications
+              </p>
+            </div>
+          </div>
+
+          <span className="w-fit rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-500">
+            {leaves.length} Total Records
+          </span>
+        </div>
+
+        <LeaveTable
+          leaves={leaves}
+          onView={setSelectedLeave}
+          onDecision={handleDecision}
+        />
+      </section>
+
+      {/* Leave Details Modal */}
       {selectedLeave && (
         <LeaveDetailsModal
           leave={selectedLeave}
@@ -135,129 +275,180 @@ function LeaveManagement() {
         />
       )}
 
-      {/* Add Leave Modal */}
+      {/* Apply Leave Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <div
+          className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xl sm:p-5"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div
+            className="my-auto max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/50 bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
 
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-
-            <div className="flex items-center justify-between border-b border-slate-100 p-5">
-              <div>
-                <h3 className="text-lg font-bold text-slate-800">
-                  Apply Employee Leave
-                </h3>
-                <p className="mt-1 text-xs text-slate-400">
-                  Submit a leave request on behalf of an employee.
-                </p>
+            {/* Modal Header */}
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-6 py-5 backdrop-blur">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <CalendarRange size={21} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-800">
+                    Apply Employee Leave
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Submit a leave request on behalf of an employee.
+                  </p>
+                </div>
               </div>
 
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-slate-500 hover:text-slate-800"
+                className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
               >
-                ✕
+                <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleAddLeave} className="space-y-4 p-5">
+            {/* Form */}
+            <form onSubmit={handleAddLeave} className="space-y-6 p-6">
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <div className="mb-4 flex items-center gap-2">
+                  <UserRound size={17} className="text-blue-600" />
+                  <h4 className="text-sm font-bold text-slate-800">
+                    Employee Information
+                  </h4>
+                </div>
 
-                <label className="text-sm font-medium text-slate-600">
-                  Employee ID *
-                  <input
-                    name="employeeId"
-                    required
-                    placeholder="EMP011"
-                    className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
-                  />
-                </label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
-                <label className="text-sm font-medium text-slate-600">
-                  Employee Name *
-                  <input
-                    name="name"
-                    required
-                    placeholder="Employee name"
-                    className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
-                  />
-                </label>
+                  <label className={labelClass}>
+                    Employee ID *
+                    <input
+                      name="employeeId"
+                      required
+                      placeholder="EMP011"
+                      className={inputClass}
+                    />
+                  </label>
 
-                <label className="text-sm font-medium text-slate-600">
-                  Department *
-                  <input
-                    name="department"
-                    required
-                    placeholder="Department"
-                    className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
-                  />
-                </label>
+                  <label className={labelClass}>
+                    Employee Name *
+                    <input
+                      name="name"
+                      required
+                      placeholder="Employee name"
+                      className={inputClass}
+                    />
+                  </label>
 
-                <label className="text-sm font-medium text-slate-600">
-                  Leave Type *
-                  <select
-                    name="leaveType"
-                    required
-                    className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm"
-                  >
-                    <option value="">Select leave type</option>
-                    <option>Casual Leave</option>
-                    <option>Sick Leave</option>
-                    <option>Earned Leave</option>
-                    <option>Unpaid Leave</option>
-                  </select>
-                </label>
+                  <label className={labelClass}>
+                    Department *
+                    <div className="relative">
+                      <Building2
+                        size={17}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        name="department"
+                        required
+                        placeholder="Department"
+                        className={`${inputClass} pl-11`}
+                      />
+                    </div>
+                  </label>
 
-                <label className="text-sm font-medium text-slate-600">
-                  From Date *
-                  <input
-                    type="date"
-                    name="fromDate"
-                    required
-                    className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
-                  />
-                </label>
+                  <label className={labelClass}>
+                    Leave Type *
+                    <select
+                      name="leaveType"
+                      required
+                      defaultValue=""
+                      className={inputClass}
+                    >
+                      <option value="" disabled>
+                        Select leave type
+                      </option>
+                      <option>Casual Leave</option>
+                      <option>Sick Leave</option>
+                      <option>Earned Leave</option>
+                      <option>Unpaid Leave</option>
+                    </select>
+                  </label>
 
-                <label className="text-sm font-medium text-slate-600">
-                  To Date *
-                  <input
-                    type="date"
-                    name="toDate"
-                    required
-                    className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm"
-                  />
-                </label>
-
+                </div>
               </div>
 
-              <label className="block text-sm font-medium text-slate-600">
-                Reason *
-                <textarea
-                  name="reason"
-                  required
-                  rows={3}
-                  placeholder="Enter reason for leave..."
-                  className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm"
-                />
-              </label>
+              <div className="border-t border-slate-100 pt-5">
+                <div className="mb-4 flex items-center gap-2">
+                  <CalendarDays size={17} className="text-blue-600" />
+                  <h4 className="text-sm font-bold text-slate-800">
+                    Leave Duration
+                  </h4>
+                </div>
 
-              <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className={labelClass}>
+                    From Date *
+                    <input
+                      type="date"
+                      name="fromDate"
+                      required
+                      className={inputClass}
+                    />
+                  </label>
 
+                  <label className={labelClass}>
+                    To Date *
+                    <input
+                      type="date"
+                      name="toDate"
+                      required
+                      className={inputClass}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 pt-5">
+                <div className="mb-4 flex items-center gap-2">
+                  <FileText size={17} className="text-blue-600" />
+                  <h4 className="text-sm font-bold text-slate-800">
+                    Reason for Leave
+                  </h4>
+                </div>
+
+                <label className={labelClass}>
+                  Reason *
+                  <textarea
+                    name="reason"
+                    required
+                    rows={4}
+                    placeholder="Explain why the employee needs leave..."
+                    className={`${inputClass} resize-none`}
+                  />
+                </label>
+              </div>
+
+              {/* Footer */}
+              <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm text-slate-600"
+                  className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/10 transition hover:bg-primary-dark"
                 >
-                  Submit Request
+                  <Send size={16} />
+                  Submit Leave Request
                 </button>
-
               </div>
 
             </form>
