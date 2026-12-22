@@ -89,6 +89,56 @@ const TaskBoard = ({
       .join("")
       .toUpperCase();
 
+  const getDueDateInfo = (date, status) => {
+    if (!date) {
+      return {
+        label: "No due date",
+        color: "text-slate-500",
+        bg: "bg-slate-50",
+      };
+    }
+
+    const dueDate = new Date(`${date}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (status === "Completed") {
+      return {
+        label: dueDate.toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+        }),
+        color: "text-green-600",
+        bg: "bg-green-50",
+      };
+    }
+
+    if (dueDate < today) {
+      return {
+        label: "Overdue",
+        color: "text-red-600",
+        bg: "bg-red-50",
+      };
+    }
+
+    if (dueDate.getTime() === today.getTime()) {
+      return {
+        label: "Due Today",
+        color: "text-orange-600",
+        bg: "bg-orange-50",
+      };
+    }
+
+    return {
+      label: dueDate.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+      }),
+      color: "text-blue-600",
+      bg: "bg-blue-50",
+    };
+  };
+
   const formatDate = (date) => {
     if (!date) return "No due date";
 
@@ -224,6 +274,7 @@ const TaskBoard = ({
                     const progress = getProgress(task);
 
                     const checklist = task.checklist || [];
+                    const dueDateInfo = getDueDateInfo(task.dueDate, task.status);
                     const completedChecklist = checklist.filter(
                       (item) => item.completed,
                     ).length;
@@ -355,35 +406,11 @@ const TaskBoard = ({
                         </div>
 
                         {/* Card Footer */}
-                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                          {/* Assignees */}
-                          <div className="flex min-w-0 items-center">
-                            <div className="flex -space-x-2">
-                              {employees.slice(0, 3).map((employee, index) => (
-                                <div
-                                  key={employee.id || index}
-                                  title={employee.name}
-                                  className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[9px] font-bold ${
-                                    avatarColors[index % avatarColors.length]
-                                  }`}
-                                >
-                                  {getInitials(employee.name)}
-                                </div>
-                              ))}
-                            </div>
-
-                            {employees.length > 3 && (
-                              <span className="ml-1 text-[10px] font-semibold text-slate-400">
-                                +{employees.length - 3}
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Due Date */}
-                          <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-semibold text-slate-500">
-                            <CalendarDays size={13} />
-                            {formatDate(task.dueDate)}
-                          </div>
+                        <div
+                          className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-semibold ${dueDateInfo.color} ${dueDateInfo.bg}`}
+                        >
+                          <CalendarDays size={13} />
+                          {dueDateInfo.label}
                         </div>
                       </div>
                     );
