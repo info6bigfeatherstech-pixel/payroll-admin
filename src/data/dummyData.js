@@ -248,6 +248,30 @@ export const employeeData = [
     salary: 28000,
     status: "Inactive",
   },
+  {
+    id: 11,
+    employeeId: "EMP011",
+    name: "Aarav Mehta",
+    email: "aarav.mehta@example.com",
+    phone: "9876543220",
+    department: "Development",
+    designation: "Backend Developer",
+    joiningDate: "2025-02-03",
+    salary: 48000,
+    status: "Active",
+  },
+  {
+    id: 12,
+    employeeId: "EMP012",
+    name: "Isha Kapoor",
+    email: "isha.kapoor@example.com",
+    phone: "9876543221",
+    department: "Development",
+    designation: "QA Engineer",
+    joiningDate: "2024-11-18",
+    salary: 44000,
+    status: "Active",
+  },
 ];
 
 export const departments = [

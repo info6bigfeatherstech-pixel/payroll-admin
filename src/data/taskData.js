@@ -252,13 +252,69 @@ export const initialTasks = [
       },
     ],
   },
+  {
+    id: 6,
+    title: "Development Sprint Planning",
+    description: "Coordinate the upcoming sprint, confirm priorities, and agree on the delivery plan.",
+    assignmentType: "team",
+    employeeId: "EMP001",
+    employeeName: "Rahul Sharma",
+    department: "Development",
+    assignedEmployees: [
+      { id: "EMP001", name: "Rahul Sharma", department: "Development" },
+      { id: "EMP011", name: "Aarav Mehta", department: "Development" },
+      { id: "EMP012", name: "Isha Kapoor", department: "Development" },
+    ],
+    teamLeaderId: "EMP001",
+    priority: "High",
+    status: "In Progress",
+    dueDate: "2026-12-30",
+    assignedDate: "2026-12-21",
+    progress: 35,
+    checklist: [
+      { id: 1, title: "Review open sprint items", completed: true },
+      { id: 2, title: "Confirm task owners", completed: true },
+      { id: 3, title: "Agree delivery milestones", completed: false },
+      { id: 4, title: "Share sprint plan", completed: false },
+    ],
+    comments: [
+      { id: 1, author: "Rahul Sharma", text: "I have started reviewing the open sprint items with the team.", date: "2026-12-22" },
+    ],
+    activity: [
+      { id: 1, message: "Task assigned to the Development team", date: "2026-12-21" },
+      { id: 2, message: "Sprint planning started", date: "2026-12-22" },
+    ],
+  },
+  {
+    id: 7,
+    title: "Prepare Sprint Demo",
+    description: "Prepare the feature walkthrough and demo notes for the next sprint review.",
+    assignmentType: "individual",
+    employeeId: "EMP001",
+    employeeName: "Rahul Sharma",
+    department: "Development",
+    assignedEmployees: [{ id: "EMP001", name: "Rahul Sharma", department: "Development" }],
+    teamLeaderId: "EMP001",
+    priority: "Medium",
+    status: "Pending",
+    dueDate: "2026-12-27",
+    assignedDate: "2026-12-22",
+    progress: 0,
+    checklist: [
+      { id: 1, title: "Select features for the demo", completed: false },
+      { id: 2, title: "Prepare walkthrough notes", completed: false },
+      { id: 3, title: "Test the demo flow", completed: false },
+    ],
+    comments: [],
+    activity: [{ id: 1, message: "Task assigned to Rahul Sharma", date: "2026-12-22" }],
+  },
 ];
 
 export const employeesForTasks = [
   {
     id: "EMP001",
     name: "Rahul Sharma",
-    department: "Sales",
+    department: "Development",
   },
   {
     id: "EMP002",
@@ -279,5 +335,15 @@ export const employeesForTasks = [
     id: "EMP005",
     name: "Vikash Gupta",
     department: "Sales",
+  },
+  {
+    id: "EMP011",
+    name: "Aarav Mehta",
+    department: "Development",
+  },
+  {
+    id: "EMP012",
+    name: "Isha Kapoor",
+    department: "Development",
   },
 ];

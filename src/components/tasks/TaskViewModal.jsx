@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -12,7 +13,8 @@ import {
   X,
 } from "lucide-react";
 
-function TaskViewModal({ task, onClose, onEdit }) {
+function TaskViewModal({ task, onClose, onEdit, canEdit = true, onAddComment }) {
+  const [commentDraft, setCommentDraft] = useState("");
   if (!task) return null;
 
   const employees = task.assignedEmployees?.length
@@ -130,24 +132,25 @@ function TaskViewModal({ task, onClose, onEdit }) {
             </section>
           )}
 
-          {task.comments?.length > 0 && (
+          {(task.comments?.length > 0 || onAddComment) && (
             <section>
               <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]"><MessageSquare size={16} className="text-[var(--color-accent-dark)]" />Comments</h3>
               <div className="space-y-2">
-                {task.comments.map((comment, index) => (
+                {(task.comments || []).map((comment, index) => (
                   <div key={comment.id || index} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
                     <p className="text-xs font-semibold text-[var(--color-text-primary)]">{comment.author || "Team"}<span className="ml-2 font-normal text-[var(--color-text-muted)]">{formatDate(comment.date)}</span></p>
                     <p className="mt-2 text-sm leading-6 text-[var(--color-text-secondary)]">{comment.text}</p>
                   </div>
                 ))}
               </div>
+              {onAddComment && <form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); const text = commentDraft.trim(); if (!text) return; onAddComment(text); setCommentDraft(""); }}><input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} maxLength={500} placeholder="Add a progress update" aria-label="Add task comment" className="min-w-0 flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)]" /><button type="submit" disabled={!commentDraft.trim()} className="rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-xs font-bold text-[var(--color-accent)] disabled:opacity-40">Add comment</button></form>}
             </section>
           )}
         </div>
 
         <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 py-4 sm:flex-row sm:justify-end sm:px-8">
           <button type="button" onClick={onClose} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)]">Close</button>
-          <button type="button" onClick={() => onEdit(task)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg"><Pencil size={15} />Edit Task</button>
+          {canEdit && <button type="button" onClick={() => onEdit(task)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg"><Pencil size={15} />Edit Task</button>}
         </footer>
       </div>
     </div>

@@ -26,7 +26,7 @@ import LeaveTable from "../components/leaves/LeaveTable";
 import LeaveDetailsModal from "../components/leaves/LeaveDetailsModal";
 
 function LeaveManagement() {
-  const { role, leaves, setLeaves } = useWorkspace();
+  const { role, leaves, setLeaves, addNotification } = useWorkspace();
   const canCreate = hasPermission(role, PERMISSIONS.LEAVES_CREATE);
   const canReset = role === ROLES.SUPER_ADMIN;
   const [selectedLeave, setSelectedLeave] = useState(null);
@@ -52,6 +52,11 @@ function LeaveManagement() {
           : item
       )
     );
+
+    if (leave.employeeId) {
+      const fromDate = new Date(`${leave.fromDate}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+      addNotification(leave.employeeId, `Leave request ${status.toLowerCase()}`, `${leave.leaveType} starting ${fromDate} was ${status.toLowerCase()}.${remark ? ` HR note: ${remark}` : ""}`, status === "Approved" ? "success" : "warning");
+    }
 
     setSelectedLeave(null);
   };

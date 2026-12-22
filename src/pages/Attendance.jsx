@@ -18,6 +18,7 @@ import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
 import AttendanceStats from "../components/attendance/AttendanceStats";
 import AttendanceTable from "../components/attendance/AttendanceTable";
 import ManualAttendanceModal from "../components/attendance/ManualAttendanceModal";
+import CorrectionRequestsPanel from "../components/attendance/CorrectionRequestsPanel";
 
 function Attendance() {
   const { attendance: records, setAttendance: setRecords, role } = useWorkspace();
@@ -192,6 +193,8 @@ function Attendance() {
           </span>
         </div>
       </div>
+
+      {canCorrect && <CorrectionRequestsPanel />}
 
       {/* Statistics */}
       <section>

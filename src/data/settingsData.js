@@ -18,6 +18,9 @@ export const initialSettings = {
     lateAfter: "09:15",
     halfDayAfter: "13:00",
     allowManualAttendance: true,
+    officeLatitude: "",
+    officeLongitude: "",
+    locationRadiusMeters: 200,
   },
 
   leave: {

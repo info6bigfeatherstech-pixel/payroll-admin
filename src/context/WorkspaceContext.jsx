@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { departments as defaultDepartments, employeeData } from "../data/dummyData";
 import { attendanceData, demoEmployeeMonthlyHistory } from "../data/attendanceData";
 import { initialTasks } from "../data/taskData";
@@ -26,7 +26,12 @@ function readStored(key, fallback) {
 
 export function WorkspaceProvider({ children }) {
   const [departments, setDepartments] = useState(() => readStored("payroll.departments", defaultDepartments));
-  const [employees, setEmployees] = useState(() => readStored("payroll.employees", employeeData));
+  const [employees, setEmployees] = useState(() => {
+    const stored = readStored("payroll.employees", employeeData);
+    const demoTeammates = employeeData.filter((employee) => ["EMP011", "EMP012"].includes(employee.employeeId));
+    const knownIds = new Set(stored.map((employee) => employee.employeeId));
+    return [...stored, ...demoTeammates.filter((employee) => !knownIds.has(employee.employeeId))];
+  });
   const [attendance, setAttendance] = useState(() => {
     const storedAttendance = readStored("payroll.attendance", attendanceData);
     const storedDates = new Set(
@@ -39,9 +44,25 @@ export function WorkspaceProvider({ children }) {
       ),
     ];
   });
-  const [tasks, setTasks] = useState(() => readStored("payroll.tasks", initialTasks));
-  const [leaves, setLeaves] = useState(() => readStored("payroll.leaves", leaveData));
+  const [tasks, setTasks] = useState(() => {
+    const stored = readStored("payroll.tasks", initialTasks);
+    const demoTasks = initialTasks.filter((task) => [6, 7].includes(task.id));
+    const knownIds = new Set(stored.map((task) => task.id));
+    return [...stored, ...demoTasks.filter((task) => !knownIds.has(task.id))];
+  });
+  const [leaves, setLeaves] = useState(() => {
+    const stored = readStored("payroll.leaves", leaveData);
+    const demoLeaveHistory = leaveData.filter((leave) => [9, 10].includes(leave.id));
+    const knownIds = new Set(stored.map((leave) => leave.id));
+    return [...stored, ...demoLeaveHistory.filter((leave) => !knownIds.has(leave.id))];
+  });
+  const [employeeDocuments, setEmployeeDocuments] = useState(() => readStored("payroll.employeeDocuments", []));
+  const [attendanceCorrectionRequests, setAttendanceCorrectionRequests] = useState(() => readStored("payroll.attendanceCorrectionRequests", []));
+  const [notifications, setNotifications] = useState(() => readStored("payroll.notifications", []));
   const [role, setRole] = useState(() => readStored("payroll.role", ROLES.SUPER_ADMIN));
+  const [activeEmployeeId, setActiveEmployeeId] = useState(() =>
+    readStored("payroll.activeEmployeeId", employeeData[0]?.employeeId || ""),
+  );
 
   useEffect(() => {
     try {
@@ -84,6 +105,18 @@ export function WorkspaceProvider({ children }) {
   }, [leaves]);
 
   useEffect(() => {
+    try { window.localStorage.setItem("payroll.employeeDocuments", JSON.stringify(employeeDocuments)); } catch { /* Keep documents available in memory when browser storage is full. */ }
+  }, [employeeDocuments]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("payroll.attendanceCorrectionRequests", JSON.stringify(attendanceCorrectionRequests)); } catch { /* Keep requests available in memory when browser storage is unavailable. */ }
+  }, [attendanceCorrectionRequests]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("payroll.notifications", JSON.stringify(notifications)); } catch { /* Keep notifications available in memory when browser storage is unavailable. */ }
+  }, [notifications]);
+
+  useEffect(() => {
     try {
       window.localStorage.setItem("payroll.role", JSON.stringify(role));
     } catch {
@@ -91,7 +124,22 @@ export function WorkspaceProvider({ children }) {
     }
   }, [role]);
 
-  const value = useMemo(() => ({ departments, setDepartments, employees, setEmployees, attendance, setAttendance, tasks, setTasks, leaves, setLeaves, role, setRole }), [departments, employees, attendance, tasks, leaves, role]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("payroll.activeEmployeeId", JSON.stringify(activeEmployeeId));
+    } catch {
+      // Keep the selected demo employee in memory when browser storage is unavailable.
+    }
+  }, [activeEmployeeId]);
+
+  useEffect(() => {
+    if (employees.length && !employees.some((employee) => employee.employeeId === activeEmployeeId)) {
+      setActiveEmployeeId(employees[0].employeeId);
+    }
+  }, [employees, activeEmployeeId]);
+
+  const addNotification = useCallback((employeeId, title, message, type = "info") => setNotifications((current) => [{ id: `NOTICE-${employeeId}-${Date.now()}`, employeeId, title, message, type, createdAt: new Date().toISOString(), read: false }, ...current]), []);
+  const value = useMemo(() => ({ departments, setDepartments, employees, setEmployees, attendance, setAttendance, tasks, setTasks, leaves, setLeaves, employeeDocuments, setEmployeeDocuments, attendanceCorrectionRequests, setAttendanceCorrectionRequests, notifications, setNotifications, addNotification, role, setRole, activeEmployeeId, setActiveEmployeeId }), [departments, employees, attendance, tasks, leaves, employeeDocuments, attendanceCorrectionRequests, notifications, addNotification, role, activeEmployeeId]);
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 

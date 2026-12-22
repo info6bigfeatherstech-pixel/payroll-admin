@@ -12,8 +12,10 @@ import {
   LogOut,
   BriefcaseBusiness,
   ListTodo,
+  UserRound,
+  UsersRound,
 } from "lucide-react";
-import { PERMISSIONS, hasPermission } from "../../auth/permissions";
+import { PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
 const menuItems = [
@@ -27,6 +29,15 @@ const menuItems = [
   { name: "Settings", path: "/settings", icon: Settings, permission: PERMISSIONS.SETTINGS_VIEW },
 ];
 
+const employeeMenuItems = [
+  { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
+  { name: "My Tasks", path: "/employee/tasks", icon: ListTodo, permission: PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW },
+  { name: "Team", path: "/employee/team", icon: UsersRound, permission: PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW },
+  { name: "Leave Request", path: "/employee/leave-request", icon: CalendarDays, permission: PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW },
+  { name: "Self History", path: "/employee/self-history", icon: CalendarCheck, permission: PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW },
+  { name: "Profile", path: "/employee/profile", icon: UserRound, permission: PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW },
+];
+
 function Sidebar({
   collapsed,
   setCollapsed,
@@ -34,7 +45,8 @@ function Sidebar({
   setMobileOpen,
 }) {
   const { role } = useWorkspace();
-  const availableMenuItems = menuItems.filter((item) => hasPermission(role, item.permission));
+  const roleMenuItems = role === ROLES.EMPLOYEE ? employeeMenuItems : menuItems;
+  const availableMenuItems = roleMenuItems.filter((item) => hasPermission(role, item.permission));
 
   return (
     <>

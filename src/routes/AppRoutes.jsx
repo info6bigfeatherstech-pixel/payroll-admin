@@ -10,6 +10,12 @@ import Payroll from "../pages/Payroll";
 import LeaveManagement from "../pages/LeaveManagement";
 import Reports from "../pages/Reports";
 import Settings from "../pages/Settings";
+import EmployeeSectionPage from "../pages/EmployeeSectionPage";
+import EmployeeProfilePage from "../pages/EmployeeProfilePage";
+import EmployeeLeavePage from "../pages/EmployeeLeavePage";
+import EmployeeTasksPage from "../pages/EmployeeTasksPage";
+import EmployeeTeamPage from "../pages/EmployeeTeamPage";
+import EmployeeSelfHistoryPage from "../pages/EmployeeSelfHistoryPage";
 import { PERMISSIONS, hasPermission } from "../auth/permissions";
 import { useWorkspace } from "../context/WorkspaceContext";
 
@@ -34,6 +40,11 @@ function AppRoutes() {
             </PermissionRoute>
           }
         />
+        <Route path="/employee/profile" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW}><EmployeeProfilePage /></PermissionRoute>} />
+        <Route path="/employee/tasks" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW}><EmployeeTasksPage /></PermissionRoute>} />
+        <Route path="/employee/team" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW}><EmployeeTeamPage /></PermissionRoute>} />
+        <Route path="/employee/leave-request" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW}><EmployeeLeavePage /></PermissionRoute>} />
+        <Route path="/employee/self-history" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW}><EmployeeSelfHistoryPage /></PermissionRoute>} />
         <Route
           path="/employees"
           element={

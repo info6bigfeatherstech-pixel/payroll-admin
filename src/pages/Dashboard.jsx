@@ -14,11 +14,13 @@ import AttendanceChart from "../components/dashboard/AttendanceChart";
 import AttendanceSummary from "../components/dashboard/AttendanceSummary";
 import AttendanceTable from "../components/dashboard/AttendanceTable";
 import RecentActivity from "../components/dashboard/RecentActivity";
+import EmployeeDashboard from "./EmployeeDashboard";
 
 function Dashboard() {
   const { employees, departments, role } = useWorkspace();
   const isHr = role === ROLES.HR;
   const canExportReports = hasPermission(role, PERMISSIONS.REPORTS_EXPORT);
+  if (role === ROLES.EMPLOYEE) return <EmployeeDashboard />;
   const dashboardStats = [
     { id: "employees", title: "Total Employees", value: employees.length, change: "Open", description: "Browse employee records", color: "blue", href: "/employees" },
     { id: "active", title: "Active Employees", value: employees.filter((employee) => employee.status === "Active").length, change: "Open", description: "Currently active in the workspace", color: "green", href: "/employees" },

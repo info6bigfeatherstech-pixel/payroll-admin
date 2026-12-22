@@ -392,6 +392,20 @@ const Settings = () => {
                     className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-primary"
                   />
                 </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Office latitude</label>
+                  <input type="number" step="any" value={settings.attendance.officeLatitude ?? ""} onChange={(e) => updateSettings("attendance", "officeLatitude", e.target.value)} placeholder="e.g. 28.6139" className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-primary" />
+                </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Office longitude</label>
+                  <input type="number" step="any" value={settings.attendance.officeLongitude ?? ""} onChange={(e) => updateSettings("attendance", "officeLongitude", e.target.value)} placeholder="e.g. 77.2090" className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-primary" />
+                </div>
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700">Allowed check-in radius (meters)</label>
+                  <input type="number" min="25" value={settings.attendance.locationRadiusMeters ?? 200} onChange={(e) => updateSettings("attendance", "locationRadiusMeters", Math.max(25, Number(e.target.value)))} className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-primary" />
+                  <p className="mt-1 text-xs text-gray-500">Set office coordinates to enforce the location radius. If blank, GPS is recorded and location review is pending.</p>
+                </div>
               </div>
 
               <div className="mt-7 rounded-lg border border-gray-200 p-4">
