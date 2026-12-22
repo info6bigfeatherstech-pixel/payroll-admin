@@ -1,4 +1,4 @@
-export const attendanceData = [
+const dailyAttendanceData = [
   {
     id: 1,
     employeeId: "EMP001",
@@ -119,6 +119,42 @@ export const attendanceData = [
     status: "On Leave",
     method: "--",
   },
+];
+
+const decemberStatusByDay = {
+  1: "Present", 2: "Late", 3: "Present", 4: "Present", 7: "Present",
+  8: "Absent", 9: "Late", 10: "Present", 11: "Present", 14: "Present",
+  15: "Late", 16: "Present", 17: "Absent", 18: "Present", 21: "Present",
+  22: "Late", 23: "Present", 24: "Present", 25: "Absent", 28: "Present",
+  29: "Late", 30: "Present", 31: "Present",
+};
+
+export const demoEmployeeMonthlyHistory = Object.entries(decemberStatusByDay).map(
+  ([dayValue, status]) => {
+    const day = Number(dayValue);
+    const date = `2026-12-${String(day).padStart(2, "0")}`;
+    const isLate = status === "Late";
+    const isAbsent = status === "Absent";
+    return {
+      id: 1000 + day,
+      employeeId: "EMP001",
+      name: "Rahul Sharma",
+      department: "Development",
+      date,
+      checkIn: isAbsent ? "--" : isLate ? "09:28 AM" : day % 2 ? "08:56 AM" : "09:04 AM",
+      checkOut: isAbsent ? "--" : "06:05 PM",
+      workingHours: isAbsent ? "--" : isLate ? "8h 37m" : "9h 05m",
+      status,
+      method: isAbsent ? "--" : "Biometric",
+    };
+  },
+);
+
+export const attendanceData = [
+  ...dailyAttendanceData.filter(
+    (record) => !(record.employeeId === "EMP001" && record.date.startsWith("2026-12-")),
+  ),
+  ...demoEmployeeMonthlyHistory,
 ];
 
 export const attendanceStatuses = [

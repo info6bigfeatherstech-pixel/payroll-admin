@@ -24,7 +24,7 @@ const statusStyles = {
     "bg-[var(--color-info-bg)] text-[var(--color-info)] ring-1 ring-[var(--color-info)]/20",
 };
 
-function AttendanceTable({ records, onEdit }) {
+function AttendanceTable({ records, onEdit, canEdit = true }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
@@ -169,7 +169,7 @@ function AttendanceTable({ records, onEdit }) {
                 "Working Hours",
                 "Method",
                 "Status",
-                "Action",
+                ...(canEdit ? ["Action"] : []),
               ].map((heading) => (
                 <th
                   key={heading}
@@ -291,7 +291,7 @@ function AttendanceTable({ records, onEdit }) {
                 </td>
 
                 {/* Action */}
-                <td className="px-5 py-4">
+                {canEdit && <td className="px-5 py-4">
                   <button
                     onClick={() => onEdit(employee)}
                     title="Edit attendance"
@@ -299,7 +299,7 @@ function AttendanceTable({ records, onEdit }) {
                   >
                     <Pencil size={15} />
                   </button>
-                </td>
+                </td>}
 
               </tr>
             ))}
@@ -307,7 +307,7 @@ function AttendanceTable({ records, onEdit }) {
             {/* Empty State */}
             {filteredRecords.length === 0 && (
               <tr>
-                <td colSpan="8" className="px-5 py-16 text-center">
+                <td colSpan={canEdit ? 8 : 7} className="px-5 py-16 text-center">
 
                   <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
                     <Search size={24} />

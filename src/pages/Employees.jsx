@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 import {
   Users,
@@ -22,16 +23,24 @@ import {
 } from "lucide-react";
 
 import { useWorkspace } from "../context/WorkspaceContext";
+import { PERMISSIONS, hasPermission } from "../auth/permissions";
 
 import EmployeeForm from "../components/employees/EmployeeForm";
+import EmployeeHistoryModal from "../components/employees/EmployeeHistoryModal";
 
 function Employees() {
-  const { employees, setEmployees, departments } = useWorkspace();
+  const { employees, setEmployees, departments, role } = useWorkspace();
+  const canCreate = hasPermission(role, PERMISSIONS.EMPLOYEES_CREATE);
+  const canEdit = hasPermission(role, PERMISSIONS.EMPLOYEES_EDIT);
+  const canDelete = hasPermission(role, PERMISSIONS.EMPLOYEES_DELETE);
+  const canViewCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_VIEW);
+  const canEditCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_EDIT);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
+  const [viewingEmployee, setViewingEmployee] = useState(null);
   const [deleteEmployee, setDeleteEmployee] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [feedback, setFeedback] = useState("");
@@ -99,6 +108,20 @@ function Employees() {
     startIndex + itemsPerPage
   );
 
+  const employeeTableHeaders = [
+    "Employee",
+    "Employee ID",
+    "Department",
+    "Designation",
+    "Employment Type",
+    "Work Location",
+    "Reporting Manager",
+    "Joining Date",
+    ...(canViewCompensation ? ["Salary"] : []),
+    "Status",
+    "Actions",
+  ];
+
   // Add employee
   const openAddForm = () => {
     setEditingEmployee(null);
@@ -114,16 +137,20 @@ function Employees() {
   // Add or update employee
   const handleSaveEmployee = (formData) => {
     if (editingEmployee) {
+      const safeFormData = canEditCompensation
+        ? formData
+        : { ...formData, salary: editingEmployee.salary };
       setEmployees((prev) =>
         prev.map((employee) =>
           employee.id === editingEmployee.id
-            ? { ...employee, ...formData }
+            ? { ...employee, ...safeFormData }
             : employee
         )
       );
     } else {
       const newEmployee = {
         ...formData,
+        salary: canEditCompensation ? formData.salary : 0,
         id: Date.now(),
         employeeId: `EMP${String(
           Math.max(
@@ -250,13 +277,13 @@ function Employees() {
             </p>
           </div>
 
-          <button
+          {canCreate && <button
             onClick={openAddForm}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg"
           >
             <Plus size={18} />
             Add Employee
-          </button>
+          </button>}
 
         </div>
       </section>
@@ -434,19 +461,7 @@ function Employees() {
 
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
-                {[
-                  "Employee",
-                  "Employee ID",
-                  "Department",
-                  "Designation",
-                  "Employment Type",
-                  "Work Location",
-                  "Reporting Manager",
-                  "Joining Date",
-                  "Salary",
-                  "Status",
-                  "Actions",
-                ].map((heading) => (
+                {employeeTableHeaders.map((heading) => (
                   <th
                     key={heading}
                     className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-muted)]"
@@ -461,7 +476,17 @@ function Employees() {
               {currentEmployees.map((employee, index) => (
                 <tr
                   key={employee.id}
-                  className="group transition-colors duration-200 hover:bg-[var(--color-surface-hover)]"
+                  onClick={() => setViewingEmployee(employee)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setViewingEmployee(employee);
+                    }
+                  }}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`View history for ${employee.name}`}
+                  className="group cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent-dark)]"
                 >
 
                   {/* Employee */}
@@ -542,12 +567,12 @@ function Employees() {
                   </td>
 
                   {/* Salary */}
-                  <td className="px-5 py-4">
+                  {canViewCompensation && <td className="px-5 py-4">
                     <div className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[var(--color-text-primary)]">
                       <Wallet size={14} className="text-[var(--color-text-muted)]" />
                       ₹{Number(employee.salary).toLocaleString("en-IN")}
                     </div>
-                  </td>
+                  </td>}
 
                   {/* Status */}
                   <td className="px-5 py-4">
@@ -566,21 +591,27 @@ function Employees() {
                   {/* Actions */}
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => openEditForm(employee)}
+                      {canEdit && <button
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openEditForm(employee);
+                        }}
                         title="Edit employee"
                         className="rounded-lg p-2 text-[var(--color-info)] transition hover:bg-[var(--color-info-bg)]"
                       >
                         <Pencil size={16} />
-                      </button>
+                      </button>}
 
-                      <button
-                        onClick={() => setDeleteEmployee(employee)}
+                      {canDelete && <button
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setDeleteEmployee(employee);
+                        }}
                         title="Delete employee"
                         className="rounded-lg p-2 text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]"
                       >
                         <Trash2 size={16} />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>
@@ -588,7 +619,7 @@ function Employees() {
 
               {currentEmployees.length === 0 && (
                 <tr>
-                  <td colSpan="11" className="px-5 py-16 text-center">
+                  <td colSpan={employeeTableHeaders.length} className="px-5 py-16 text-center">
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
                       <UserRound size={24} />
                     </div>
@@ -665,20 +696,22 @@ function Employees() {
 
       {/* Add/Edit Modal */}
       {showForm && (
-        <EmployeeForm
+        createPortal(<EmployeeForm
           employee={editingEmployee}
           departments={departments}
+          canViewCompensation={canViewCompensation}
+          canEditCompensation={canEditCompensation}
           onClose={() => {
             setShowForm(false);
             setEditingEmployee(null);
           }}
           onSave={handleSaveEmployee}
-        />
+        />, document.body)
       )}
 
       {/* Delete Confirmation Modal */}
-      {deleteEmployee && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-sm">
+      {canDelete && deleteEmployee && (
+        createPortal(<div className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-xl">
           <div className="w-full max-w-md rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl">
 
             <div className="flex items-center justify-between">
@@ -725,7 +758,16 @@ function Employees() {
               </button>
             </div>
           </div>
-        </div>
+        </div>, document.body)
+      )}
+
+      {viewingEmployee && createPortal(
+        <EmployeeHistoryModal
+          employee={viewingEmployee}
+          canViewCompensation={canViewCompensation}
+          onClose={() => setViewingEmployee(null)}
+        />,
+        document.body,
       )}
 
     </div>

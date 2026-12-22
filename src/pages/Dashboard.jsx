@@ -7,6 +7,7 @@ import {
   Activity,
 } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
 
 import StatCard from "../components/dashboard/StatCard";
 import AttendanceChart from "../components/dashboard/AttendanceChart";
@@ -15,11 +16,13 @@ import AttendanceTable from "../components/dashboard/AttendanceTable";
 import RecentActivity from "../components/dashboard/RecentActivity";
 
 function Dashboard() {
-  const { employees, departments } = useWorkspace();
+  const { employees, departments, role } = useWorkspace();
+  const isHr = role === ROLES.HR;
+  const canExportReports = hasPermission(role, PERMISSIONS.REPORTS_EXPORT);
   const dashboardStats = [
     { id: "employees", title: "Total Employees", value: employees.length, change: "Open", description: "Browse employee records", color: "blue", href: "/employees" },
     { id: "active", title: "Active Employees", value: employees.filter((employee) => employee.status === "Active").length, change: "Open", description: "Currently active in the workspace", color: "green", href: "/employees" },
-    { id: "departments", title: "Departments", value: departments.length, change: "Manage", description: "Teams in your organization", color: "purple", href: "/settings" },
+    { id: "departments", title: "Departments", value: departments.length, change: isHr ? "View" : "Manage", description: "Teams in your organization", color: "purple", href: isHr ? "/employees" : "/settings" },
     { id: "inactive", title: "Inactive Employees", value: employees.filter((employee) => employee.status === "Inactive").length, change: "Open", description: "Review inactive records", color: "red", href: "/employees" },
   ];
 
@@ -43,17 +46,17 @@ function Dashboard() {
           <div className="max-w-2xl">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-3 py-1.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
               <span className="h-2 w-2 rounded-full bg-[var(--color-accent-dark)]" />
-              WORKSPACE OVERVIEW
+              {isHr ? "HR WORKSPACE" : "WORKSPACE OVERVIEW"}
             </div>
 
             <h1 className="text-3xl font-medium tracking-tight text-[var(--color-text-primary)] sm:text-4xl lg:text-[42px]">
-              Welcome back, Admin
+              {isHr ? "Welcome back, HR" : "Welcome back, Admin"}
             </h1>
 
             <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--color-text-secondary)]">
-              Here's what's happening with your organization.
-              Manage your workforce, monitor attendance and keep
-              your payroll operations running smoothly.
+              {isHr
+                ? "Here’s your people operations overview. Review employee records, attendance, tasks and leave activity from one place."
+                : "Here's what's happening with your organization. Manage your workforce, monitor attendance and keep your payroll operations running smoothly."}
             </p>
           </div>
 
@@ -66,14 +69,14 @@ function Dashboard() {
               {today}
             </div>
 
-            <button
+            {canExportReports && <button
               type="button"
               onClick={() => (window.location.href = "/reports")}
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-xs font-semibold text-[var(--color-accent)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg"
             >
               <Download size={16} />
               Export Report
-            </button>
+            </button>}
           </div>
 
         </div>
@@ -89,11 +92,11 @@ function Dashboard() {
             </p>
 
             <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
-              Organization Overview
+              {isHr ? "People Operations Overview" : "Organization Overview"}
             </h2>
 
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              Your workforce statistics and key numbers.
+              {isHr ? "Employee and department information at a glance." : "Your workforce statistics and key numbers."}
             </p>
           </div>
 
@@ -202,9 +205,9 @@ function Dashboard() {
               </h3>
 
               <p className="mt-3 max-w-md text-sm leading-6 text-[var(--color-text-secondary)]">
-                Monitor employee attendance, manage workforce
-                activity and keep your payroll operations
-                organized from one place.
+                {isHr
+                  ? "Review attendance, employee updates and team activity from one place."
+                  : "Monitor employee attendance, manage workforce activity and keep your payroll operations organized from one place."}
               </p>
             </div>
 

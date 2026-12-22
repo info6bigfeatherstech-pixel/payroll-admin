@@ -8,11 +8,18 @@ import {
   UserRound,
   Settings,
   LogOut,
+  Check,
+  ShieldCheck,
 } from "lucide-react";
+import { PERMISSIONS, ROLES, ROLE_LABELS, hasPermission } from "../../auth/permissions";
+import { useWorkspace } from "../../context/WorkspaceContext";
 
 function Navbar({ setMobileOpen }) {
+  const { role, setRole } = useWorkspace();
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const currentRoleLabel = ROLE_LABELS[role] || ROLE_LABELS[ROLES.SUPER_ADMIN];
+  const currentUserLabel = role === ROLES.HR ? "HR User" : "Admin User";
 
   return (
     <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-navbar)]/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
@@ -28,10 +35,10 @@ function Navbar({ setMobileOpen }) {
 
         <div className="min-w-0">
           <h1 className="truncate text-lg font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl">
-            Admin Dashboard
+            {role === ROLES.HR ? "HR Workspace" : "Admin Dashboard"}
           </h1>
           <p className="mt-0.5 hidden text-xs font-medium text-[var(--color-text-muted)] sm:block">
-            Manage your workforce and payroll
+            {role === ROLES.HR ? "People operations workspace" : "Manage your workforce and payroll"}
           </p>
         </div>
       </div>
@@ -106,15 +113,15 @@ function Navbar({ setMobileOpen }) {
             className="flex items-center gap-2.5 rounded-xl py-1.5 transition hover:bg-[var(--color-surface-hover)] sm:px-2"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary)] text-xs font-bold text-[var(--color-accent)]">
-              AD
+              {role === ROLES.HR ? "HR" : "SA"}
             </div>
 
             <div className="hidden text-left sm:block">
               <p className="text-[13px] font-bold text-[var(--color-text-primary)]">
-                Admin User
+                {currentUserLabel}
               </p>
               <p className="mt-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
-                Administrator
+                {currentRoleLabel}
               </p>
             </div>
 
@@ -131,14 +138,43 @@ function Navbar({ setMobileOpen }) {
             <div className="absolute right-0 top-14 z-50 w-56 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-xl shadow-black/10">
               <div className="border-b border-[var(--color-border)] px-3 py-3">
                 <p className="text-sm font-bold text-[var(--color-text-primary)]">
-                  Admin User
+                  {currentUserLabel}
                 </p>
                 <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  Administrator
+                  {currentRoleLabel}
                 </p>
               </div>
 
               <div className="space-y-1 pt-2">
+                <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--color-text-muted)]">
+                  Switch account
+                </p>
+                {Object.values(ROLES).map((availableRole) => {
+                  const isSelected = availableRole === role;
+                  return (
+                    <button
+                      key={availableRole}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setRole(availableRole);
+                        setProfileOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition ${
+                        isSelected
+                          ? "bg-[var(--color-accent-light)] font-semibold text-[var(--color-accent-dark)]"
+                          : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <ShieldCheck size={16} />
+                        {ROLE_LABELS[availableRole]}
+                      </span>
+                      {isSelected && <Check size={15} />}
+                    </button>
+                  );
+                })}
+
                 <button
                   onClick={() => setProfileOpen(false)}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
@@ -147,14 +183,16 @@ function Navbar({ setMobileOpen }) {
                   My Profile
                 </button>
 
-                <Link
-                  to="/settings"
-                  onClick={() => setProfileOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-                >
-                  <Settings size={17} />
-                  Settings
-                </Link>
+                {hasPermission(role, PERMISSIONS.SETTINGS_VIEW) && (
+                  <Link
+                    to="/settings"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                  >
+                    <Settings size={17} />
+                    Settings
+                  </Link>
+                )}
 
                 <button
                   onClick={() => setProfileOpen(false)}

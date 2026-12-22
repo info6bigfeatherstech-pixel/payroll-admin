@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Plus,
   CalendarDays,
@@ -17,13 +18,17 @@ import {
 } from "lucide-react";
 
 import { leaveData } from "../data/leaveData";
+import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import { useWorkspace } from "../context/WorkspaceContext";
 
 import LeaveStats from "../components/leaves/LeaveStats";
 import LeaveTable from "../components/leaves/LeaveTable";
 import LeaveDetailsModal from "../components/leaves/LeaveDetailsModal";
 
 function LeaveManagement() {
-  const [leaves, setLeaves] = useState(leaveData);
+  const { role, leaves, setLeaves } = useWorkspace();
+  const canCreate = hasPermission(role, PERMISSIONS.LEAVES_CREATE);
+  const canReset = role === ROLES.SUPER_ADMIN;
   const [selectedLeave, setSelectedLeave] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
 
@@ -136,21 +141,21 @@ function LeaveManagement() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <button
+            {canReset && <button
               onClick={resetDemo}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
             >
               <RotateCcw size={16} />
               Reset Demo
-            </button>
+            </button>}
 
-            <button
+            {canCreate && <button
               onClick={() => setShowAddModal(true)}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/10 transition hover:bg-primary-dark hover:shadow-xl"
             >
               <Plus size={18} />
               Apply Leave
-            </button>
+            </button>}
           </div>
         </div>
       </div>
@@ -268,17 +273,17 @@ function LeaveManagement() {
 
       {/* Leave Details Modal */}
       {selectedLeave && (
-        <LeaveDetailsModal
+        createPortal(<LeaveDetailsModal
           leave={selectedLeave}
           onClose={() => setSelectedLeave(null)}
           onDecision={handleDecision}
-        />
+        />, document.body)
       )}
 
       {/* Apply Leave Modal */}
-      {showAddModal && (
-        <div
-          className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xl sm:p-5"
+      {canCreate && showAddModal && (
+        createPortal(<div
+          className="fixed inset-0 z-[100000] flex min-h-screen w-full items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-xl sm:p-5"
           onClick={() => setShowAddModal(false)}
         >
           <div
@@ -453,7 +458,7 @@ function LeaveManagement() {
 
             </form>
           </div>
-        </div>
+        </div>, document.body)
       )}
 
     </div>

@@ -21,6 +21,9 @@ const TaskBoard = ({
   onEdit,
   onDelete,
   onStatusChange,
+  canEdit = true,
+  canDelete = true,
+  canUpdateStatus = true,
 }) => {
   const columns = [
     {
@@ -186,6 +189,7 @@ const TaskBoard = ({
 
   const handleDrop = (event, newStatus) => {
     event.preventDefault();
+    if (!canUpdateStatus) return;
 
     const taskId = event.dataTransfer.getData("taskId");
 
@@ -284,8 +288,8 @@ const TaskBoard = ({
                     return (
                       <div
                         key={task.id}
-                        draggable
-                        onDragStart={(event) => handleDragStart(event, task.id)}
+                        draggable={canUpdateStatus}
+                        onDragStart={canUpdateStatus ? (event) => handleDragStart(event, task.id) : undefined}
                         onClick={() => onViewDetails?.(task)}
                         className="group cursor-pointer rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-lg hover:shadow-black/[0.04] focus-within:ring-2 focus-within:ring-[var(--color-accent)]/30"
                       >
@@ -301,7 +305,7 @@ const TaskBoard = ({
                           </span>
 
                           <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                            <button
+                            {canEdit && <button
                               type="button"
                               title="Edit Task"
                               onClick={(event) => {
@@ -311,9 +315,9 @@ const TaskBoard = ({
                               className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-blue-50 hover:text-blue-600"
                             >
                               <Pencil size={14} />
-                            </button>
+                            </button>}
 
-                            <button
+                            {canDelete && <button
                               type="button"
                               title="Delete Task"
                               onClick={(event) => {
@@ -323,7 +327,7 @@ const TaskBoard = ({
                               className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
                             >
                               <Trash2 size={14} />
-                            </button>
+                            </button>}
                           </div>
                         </div>
 

@@ -35,7 +35,7 @@ const emptyForm = {
   status: "Active",
 };
 
-function EmployeeForm({ employee, departments, onClose, onSave }) {
+function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensation = true, canEditCompensation = true }) {
   const [formData, setFormData] = useState(emptyForm);
   const [error, setError] = useState("");
 
@@ -65,7 +65,7 @@ function EmployeeForm({ employee, departments, onClose, onSave }) {
       !formData.department ||
       !formData.designation.trim() ||
       !formData.joiningDate ||
-      !formData.salary
+      (canEditCompensation && !formData.salary)
     ) {
       setError("Please fill in all required fields.");
       return;
@@ -89,7 +89,7 @@ function EmployeeForm({ employee, departments, onClose, onSave }) {
       return;
     }
 
-    if (Number(formData.salary) <= 0) {
+    if (canEditCompensation && Number(formData.salary) <= 0) {
       setError("Salary must be greater than zero.");
       return;
     }
@@ -101,7 +101,7 @@ function EmployeeForm({ employee, departments, onClose, onSave }) {
       name: formData.name.trim(),
       email: formData.email.trim(),
       designation: formData.designation.trim(),
-      salary: Number(formData.salary),
+      salary: canEditCompensation ? Number(formData.salary) : (employee?.salary ?? 0),
     });
   };
 
@@ -196,7 +196,7 @@ function EmployeeForm({ employee, departments, onClose, onSave }) {
 
   return (
     <div
-      className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-[100000] flex min-h-screen w-full items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-xl sm:p-5"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -370,15 +370,16 @@ function EmployeeForm({ employee, departments, onClose, onSave }) {
                   ]}
                 />
 
-                <InputField
+                {canViewCompensation && <InputField
                   label="Monthly Salary (₹)"
                   name="salary"
                   icon={BadgeIndianRupee}
                   type="number"
                   min="1"
                   placeholder="Enter monthly salary"
-                  required
-                />
+                  required={canEditCompensation}
+                  readOnly={!canEditCompensation}
+                />}
 
                 <InputField
                   label="Work Location"

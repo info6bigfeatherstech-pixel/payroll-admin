@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 import {
   CalendarDays,
@@ -12,13 +13,17 @@ import {
 
 import { attendanceData } from "../data/attendanceData";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
 
 import AttendanceStats from "../components/attendance/AttendanceStats";
 import AttendanceTable from "../components/attendance/AttendanceTable";
 import ManualAttendanceModal from "../components/attendance/ManualAttendanceModal";
 
 function Attendance() {
-  const { attendance: records, setAttendance: setRecords } = useWorkspace();
+  const { attendance: records, setAttendance: setRecords, role } = useWorkspace();
+  const canCorrect = hasPermission(role, PERMISSIONS.ATTENDANCE_CORRECT);
+  const canExport = hasPermission(role, PERMISSIONS.ATTENDANCE_EXPORT);
+  const canReset = role === ROLES.SUPER_ADMIN;
   const [selectedDate, setSelectedDate] = useState("2026-12-21");
   const [editingRecord, setEditingRecord] = useState(null);
 
@@ -103,21 +108,21 @@ function Attendance() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            {canReset && <button
               onClick={resetAttendance}
               className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
             >
               <RefreshCw size={16} />
               Reset Demo
-            </button>
+            </button>}
 
-            <button
+            {canExport && <button
               onClick={handleExport}
               className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-md"
             >
               <Download size={17} />
               Export Report
-            </button>
+            </button>}
           </div>
         </div>
       </section>
@@ -230,16 +235,17 @@ function Attendance() {
         <AttendanceTable
           records={filteredRecords}
           onEdit={setEditingRecord}
+          canEdit={canCorrect}
         />
       </section>
 
       {/* Correction Modal */}
-      {editingRecord && (
-        <ManualAttendanceModal
+      {canCorrect && editingRecord && (
+        createPortal(<ManualAttendanceModal
           employee={editingRecord}
           onClose={() => setEditingRecord(null)}
           onSave={handleSaveCorrection}
-        />
+        />, document.body)
       )}
     </div>
   );

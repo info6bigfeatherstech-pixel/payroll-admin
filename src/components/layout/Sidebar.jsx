@@ -13,16 +13,18 @@ import {
   BriefcaseBusiness,
   ListTodo,
 } from "lucide-react";
+import { PERMISSIONS, hasPermission } from "../../auth/permissions";
+import { useWorkspace } from "../../context/WorkspaceContext";
 
 const menuItems = [
-  { name: "Dashboard", path: "/", icon: LayoutDashboard },
-  { name: "Employees", path: "/employees", icon: Users },
-  { name: "Attendance", path: "/attendance", icon: CalendarCheck },
-  { name: "Task Assignment", path: "/tasks", icon: ListTodo },
-  { name: "Payroll", path: "/payroll", icon: Wallet },
-  { name: "Leaves", path: "/leaves", icon: CalendarDays },
-  { name: "Reports", path: "/reports", icon: FileBarChart },
-  { name: "Settings", path: "/settings", icon: Settings },
+  { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
+  { name: "Employees", path: "/employees", icon: Users, permission: PERMISSIONS.EMPLOYEES_VIEW },
+  { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },
+  { name: "Task Assignment", path: "/tasks", icon: ListTodo, permission: PERMISSIONS.TASKS_VIEW },
+  { name: "Payroll", path: "/payroll", icon: Wallet, permission: PERMISSIONS.PAYROLL_VIEW },
+  { name: "Leaves", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },
+  { name: "Reports", path: "/reports", icon: FileBarChart, permission: PERMISSIONS.REPORTS_VIEW },
+  { name: "Settings", path: "/settings", icon: Settings, permission: PERMISSIONS.SETTINGS_VIEW },
 ];
 
 function Sidebar({
@@ -31,6 +33,9 @@ function Sidebar({
   mobileOpen,
   setMobileOpen,
 }) {
+  const { role } = useWorkspace();
+  const availableMenuItems = menuItems.filter((item) => hasPermission(role, item.permission));
+
   return (
     <>
       {/* Mobile Overlay */}
@@ -100,7 +105,7 @@ function Sidebar({
           )}
 
           <nav className="space-y-1.5">
-            {menuItems.map((item) => {
+            {availableMenuItems.map((item) => {
               const Icon = item.icon;
 
               return (

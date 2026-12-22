@@ -25,6 +25,9 @@ const TaskTable = ({
   onEdit,
   onDelete,
   onStatusChange,
+  canEdit = true,
+  canDelete = true,
+  canUpdateStatus = true,
 }) => {
   const filteredTasks = tasks.filter((task) => {
     const searchValue = String(search || "").toLowerCase();
@@ -397,7 +400,7 @@ const TaskTable = ({
                           className="pointer-events-none absolute left-3 text-current"
                         />
 
-                        <select
+                        {canUpdateStatus ? <select
                           value={task.status}
                           onChange={(e) =>
                             onStatusChange(task.id, e.target.value)
@@ -410,7 +413,7 @@ const TaskTable = ({
                           <option value="Pending">Pending</option>
                           <option value="In Progress">In Progress</option>
                           <option value="Completed">Completed</option>
-                        </select>
+                        </select> : <span className={`rounded-lg px-3 py-2 text-xs font-bold ${statusStyles[task.status] || "bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]"}`}>{task.status}</span>}
 
                       </div>
                     </td>
@@ -428,21 +431,21 @@ const TaskTable = ({
                           <Eye size={16} />
                         </button>
 
-                        <button
+                        {canEdit && <button
                           onClick={() => onEdit(task)}
                           title="Edit Task"
                           className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent-light)] text-[var(--color-accent-dark)] transition-all hover:border-[var(--color-accent)] hover:shadow-sm active:scale-95"
                         >
                           <Pencil size={16} />
-                        </button>
+                        </button>}
 
-                        <button
+                        {canDelete && <button
                           onClick={() => onDelete(task.id)}
                           title="Delete Task"
                           className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-danger)]/25 bg-[var(--color-danger-bg)] text-[var(--color-danger)] transition-all hover:border-[var(--color-danger)]/50 hover:shadow-sm active:scale-95"
                         >
                           <Trash2 size={16} />
-                        </button>
+                        </button>}
 
                       </div>
                     </td>

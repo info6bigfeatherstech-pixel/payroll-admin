@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 import {
   CalendarDays,
@@ -359,13 +360,13 @@ function Payroll() {
 
       {/* Salary Details Modal */}
       {selectedEmployee && (
-        <SalaryDetailsModal
+        createPortal(<SalaryDetailsModal
           employee={
             records.find((record) => record.id === selectedEmployee.id) ||
             selectedEmployee
           }
           onClose={() => setSelectedEmployee(null)}
-        />
+        />, document.body)
       )}
 
       {/* Monthly Salary Records */}

@@ -127,7 +127,7 @@ const TaskDetails = ({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
+      className="fixed inset-0 z-[100000] flex min-h-screen w-full items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-xl sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onBack();
       }}

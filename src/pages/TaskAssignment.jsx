@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 import {
   Plus,
@@ -19,10 +20,16 @@ import TaskTable from "../components/tasks/TaskTable";
 import TaskBoard from "../components/tasks/TaskBoard";
 import TaskEditModal from "../components/tasks/TaskEditModal";
 import TaskViewModal from "../components/tasks/TaskViewModal";
+import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import { useWorkspace } from "../context/WorkspaceContext";
 
 const TaskAssignment = () => {
-  const [tasks, setTasks] = useState(initialTasks);
-
+  const { role, tasks, setTasks } = useWorkspace();
+  const canCreate = hasPermission(role, PERMISSIONS.TASKS_CREATE);
+  const canEdit = hasPermission(role, PERMISSIONS.TASKS_EDIT);
+  const canDelete = hasPermission(role, PERMISSIONS.TASKS_DELETE);
+  const canUpdateStatus = hasPermission(role, PERMISSIONS.TASKS_STATUS_UPDATE);
+  const canReset = role === ROLES.SUPER_ADMIN;
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
@@ -130,21 +137,21 @@ const TaskAssignment = () => {
 
           <div className="flex flex-wrap items-center gap-3">
 
-            <button
+            {canReset && <button
               onClick={handleResetTasks}
               className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] shadow-sm transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
             >
               <RotateCcw size={16} />
               Reset Demo
-            </button>
+            </button>}
 
-            <button
+            {canCreate && <button
               onClick={() => setShowAddModal(true)}
               className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg active:translate-y-0"
             >
               <Plus size={18} />
               Create Task
-            </button>
+            </button>}
 
           </div>
         </div>
@@ -324,6 +331,9 @@ const TaskAssignment = () => {
                   onEdit={setEditingTask}
                   onDelete={handleDeleteTask}
                   onStatusChange={handleStatusChange}
+                  canEdit={canEdit}
+                  canDelete={canDelete}
+                  canUpdateStatus={canUpdateStatus}
                 />
               ) : (
                 <TaskTable
@@ -336,6 +346,9 @@ const TaskAssignment = () => {
                   onEdit={setEditingTask}
                   onDelete={handleDeleteTask}
                   onStatusChange={handleStatusChange}
+                  canEdit={canEdit}
+                  canDelete={canDelete}
+                  canUpdateStatus={canUpdateStatus}
                 />
               )}
 
@@ -345,28 +358,28 @@ const TaskAssignment = () => {
       </>
 
       {selectedTask && (
-        <TaskViewModal
+        createPortal(<TaskViewModal
           task={selectedTask}
           onClose={() => setSelectedTaskId(null)}
           onEdit={handleEditFromDetails}
-        />
+        />, document.body)
       )}
 
       {/* Add Task Modal */}
-      {showAddModal && (
-        <TaskForm
+      {canCreate && showAddModal && (
+        createPortal(<TaskForm
           onClose={() => setShowAddModal(false)}
           onSubmit={handleAddTask}
-        />
+        />, document.body)
       )}
 
       {/* Edit Task Modal */}
-      {editingTask && (
-        <TaskEditModal
+      {canEdit && editingTask && (
+        createPortal(<TaskEditModal
           task={editingTask}
           onClose={() => setEditingTask(null)}
           onUpdate={handleUpdateTask}
-        />
+        />, document.body)
       )}
 
     </div>
