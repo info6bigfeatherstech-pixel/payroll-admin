@@ -1,71 +1,77 @@
 # Payroll Management System
 
-A simple and user-friendly Payroll Management System built with React.js and Tailwind CSS to manage employee payroll, attendance, leaves, tasks, and salary records.
+A frontend payroll and workforce management application built with React and Tailwind CSS. It includes role-based Admin, HR, and Employee workspaces for exploring employee records, attendance, tasks, leave requests, and payroll information.
 
 ## Features
 
-- **Dashboard:** Overview of important payroll and employee statistics.
-- **Employee Management:** Manage employee information.
-- **Attendance Management:** Track employee attendance records.
-- **Payroll Management:** Manage employee salaries and payment status.
-- **Monthly Salary Records:** View salary details month-wise and year-wise.
-- **Leave Management:** Manage employee leave requests.
-- **Task Assignment:** Assign tasks to employees and track their status.
-- **Reports:** View and export management reports.
-- **Settings:** Manage company and payroll settings.
+### Admin and HR workspace
 
-## Tech Stack
+- Dashboard with workforce, attendance, task, leave, and payroll summaries.
+- Employee records with add, edit, view, and employee history screens.
+- Attendance records, monthly employee history, and attendance correction requests.
+- Task assignment and status tracking.
+- Leave request management.
+- Payroll and monthly salary records, including employee payslips.
+- Reports and workspace settings.
 
-- React.js
-- JavaScript
-- Tailwind CSS
+### Employee workspace
+
+- Personal profile with contact and employment details, profile completion, emergency contact, and document uploads.
+- My Tasks with task status updates and comments.
+- Team page with department colleagues and shared tasks.
+- Leave request submission and request history.
+- Self History with month selection, attendance calendar, and attendance and leave records.
+- Dashboard with attendance, tasks, leaves, and payslips.
+- Self-attendance interface for a selfie and device location based check-in demo.
+
+## Tech stack
+
+- React 18
+- JavaScript (ES modules)
+- Tailwind CSS 3
 - React Router DOM
 - Lucide React
 - Recharts
 - Vite
 
-## Installation
+## Requirements
 
-1. Clone the repository:
+- Node.js with npm
+- A modern web browser
 
-   ```bash
-   git clone https://github.com/info6bigfeatherstech-pixel/payroll-admin
-   ```
+## Getting started
 
-2. Navigate to the project folder:
+Clone the repository and enter the project directory:
 
-   ```bash
-   cd payroll-management-system
-   ```
+```bash
+git clone https://github.com/info6bigfeatherstech-pixel/payroll-admin.git
+cd payroll-admin
+```
 
-3. Install dependencies:
+Install dependencies and start the development server:
 
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+npm run dev
+```
 
-4. Start the development server:
+Open the local URL printed by Vite in your terminal.
 
-   ```bash
-   npm run dev
-   ```
+## Available scripts
 
-5. Open the local URL displayed in your terminal.
+```bash
+npm run dev      # Start the development server
+npm run build    # Create a production build
+npm run preview  # Preview the production build locally
+npm run lint     # Run ESLint
+```
 
-## Project Status
+## Demo data and limitations
 
-Currently, this project focuses on frontend development with sample data. Backend integration, database connectivity, authentication, and hardware-based attendance integration can be added in future development phases.
+This repository currently provides a frontend demo with sample employee, attendance, task, leave, and payroll data. Workspace updates and uploaded documents are stored in the browser, so they are local to that browser and are not shared with other users.
 
-## Future Improvements
-
-- Backend API integration
-- Database management
-- Employee authentication and role-based access
-- Automated salary calculation
-- Payroll PDF generation
-- Biometric and face recognition attendance integration
-- Advanced reporting and analytics
+The self-attendance screen is a UI/demo flow. It does not perform biometric matching or connect to an office biometric device. The project does not yet include a backend API, database, production authentication, or server-side authorization. Do not use the demo data or browser storage as a production payroll or attendance system.
 
 ## License
 
-This project is developed for learning and development purposes.
+This project is intended for learning and development. No separate license file is currently included.
