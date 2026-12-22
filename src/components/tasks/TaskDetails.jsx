@@ -126,7 +126,20 @@ const TaskDetails = ({
   const comments = task.comments || [];
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div
+      className="fixed inset-0 z-[80] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onBack();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Task details"
+        className="my-auto flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="min-w-0 space-y-5">
 
       {/* Breadcrumb and navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -153,16 +166,18 @@ const TaskDetails = ({
       </div>
 
       {/* Main Task Header */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
 
-        <div className="border-b border-slate-100 px-5 py-5 sm:px-7">
+        <div className="relative overflow-hidden bg-[var(--color-primary)] px-5 py-6 text-white sm:px-7">
+          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.04]" />
+          <div className="pointer-events-none absolute -bottom-20 right-40 h-40 w-40 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
 
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="relative flex flex-wrap items-center justify-between gap-4">
 
             <div className="flex flex-wrap items-center gap-2">
 
-              <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600">
-                <CircleDot size={13} className="text-blue-600" />
+              <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-1.5 text-xs font-bold text-white/85">
+                <CircleDot size={13} className="text-[var(--color-accent)]" />
                 TASK-{task.id}
               </span>
 
@@ -188,7 +203,7 @@ const TaskDetails = ({
 
               <button
                 onClick={() => onEdit(task)}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-accent)] px-4 py-2.5 text-sm font-semibold text-[var(--color-primary)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
                 <Pencil size={15} />
                 Edit Task
@@ -197,7 +212,7 @@ const TaskDetails = ({
               <button
                 type="button"
                 title="More options"
-                className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
+                className="rounded-xl border border-white/10 bg-white/10 p-2.5 text-white/75 transition hover:bg-white/20 hover:text-white"
               >
                 <MoreHorizontal size={19} />
               </button>
@@ -205,16 +220,16 @@ const TaskDetails = ({
             </div>
           </div>
 
-          <div className="mt-6">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-blue-600">
+          <div className="relative mt-6">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">
               Task Workspace
             </p>
 
-            <h1 className="max-w-3xl text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="max-w-3xl text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {task.title}
             </h1>
 
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-500">
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-white/70">
               {task.description || "No description provided for this task."}
             </p>
           </div>
@@ -222,7 +237,7 @@ const TaskDetails = ({
         </div>
 
         {/* Header metadata */}
-        <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 sm:grid-cols-4 sm:divide-y-0">
+        <div className="grid grid-cols-2 divide-x divide-y divide-[var(--color-border)] bg-[var(--color-surface-secondary)] sm:grid-cols-4 sm:divide-y-0">
 
           <div className="p-4 sm:px-6">
             <p className="text-xs font-medium text-slate-400">
@@ -771,6 +786,9 @@ const TaskDetails = ({
           </section>
 
         </aside>
+      </div>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -94,7 +94,7 @@ const SalaryRecordStats = ({ records }) => {
     }).format(amount);
 
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         const style = styles[stat.color];
@@ -102,7 +102,7 @@ const SalaryRecordStats = ({ records }) => {
         return (
           <div
             key={stat.title}
-            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg"
+            className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"
           >
             <div
               className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full ${style.glow} blur-2xl`}
@@ -110,9 +110,9 @@ const SalaryRecordStats = ({ records }) => {
 
             <div className="relative flex items-start justify-between">
               <div
-                className={`flex h-12 w-12 items-center justify-center rounded-xl ${style.icon} transition-transform duration-300 group-hover:scale-110`}
+              className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon} transition-transform duration-300 group-hover:scale-105`}
               >
-                <Icon size={23} strokeWidth={2} />
+                <Icon size={20} strokeWidth={2} />
               </div>
 
               <div className="rounded-lg bg-slate-50 p-2 text-slate-400 transition-colors group-hover:text-slate-600">
@@ -120,12 +120,12 @@ const SalaryRecordStats = ({ records }) => {
               </div>
             </div>
 
-            <div className="relative mt-5">
+            <div className="relative mt-4">
               <p className="text-sm font-medium text-slate-500">
                 {stat.title}
               </p>
 
-              <h3 className="mt-2 break-words text-2xl font-bold tracking-tight text-slate-800 sm:text-[26px]">
+              <h3 className="mt-1.5 break-words text-xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-2xl">
                 {stat.isCount
                   ? stat.value
                   : formatCurrency(stat.value)}

@@ -17,8 +17,6 @@ import {
   Clock,
 } from "lucide-react";
 
-import { departments } from "../../data/dummyData";
-
 const emptyForm = {
   name: "",
   email: "",
@@ -37,7 +35,7 @@ const emptyForm = {
   status: "Active",
 };
 
-function EmployeeForm({ employee, onClose, onSave }) {
+function EmployeeForm({ employee, departments, onClose, onSave }) {
   const [formData, setFormData] = useState(emptyForm);
   const [error, setError] = useState("");
 
@@ -108,12 +106,12 @@ function EmployeeForm({ employee, onClose, onSave }) {
   };
 
   const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 pl-11 text-sm font-medium text-slate-700 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10";
+    "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 pl-11 text-sm font-medium text-[var(--color-text-primary)] outline-none transition-all placeholder:font-normal placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
 
-  const labelClass = "block text-sm font-semibold text-slate-600";
+  const labelClass = "block text-sm font-semibold text-[var(--color-text-secondary)]";
 
   const iconClass =
-    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400";
+    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-light)]";
 
   const InputField = ({
     label,
@@ -125,10 +123,12 @@ function EmployeeForm({ employee, onClose, onSave }) {
     ...props
   }) => (
     <label className={labelClass}>
-      {label} {required && <span className="text-red-500">*</span>}
+      {label}{" "}
+      {required && (
+        <span className="text-[var(--color-danger)]">*</span>
+      )}
       <div className="relative mt-2">
         <Icon size={17} className={iconClass} />
-
         <input
           type={type}
           name={name}
@@ -151,10 +151,12 @@ function EmployeeForm({ employee, onClose, onSave }) {
     required = false,
   }) => (
     <label className={labelClass}>
-      {label} {required && <span className="text-red-500">*</span>}
+      {label}{" "}
+      {required && (
+        <span className="text-[var(--color-danger)]">*</span>
+      )}
       <div className="relative mt-2">
         <Icon size={17} className={iconClass} />
-
         <select
           name={name}
           value={formData[name] ?? ""}
@@ -169,7 +171,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
             </option>
           ))}
         </select>
-        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-muted)]">
           ▼
         </span>
       </div>
@@ -178,41 +180,48 @@ function EmployeeForm({ employee, onClose, onSave }) {
 
   const SectionHeading = ({ icon: Icon, title, description }) => (
     <div className="mb-5 flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
         <Icon size={19} />
       </div>
       <div>
-        <h3 className="text-sm font-bold text-slate-800">{title}</h3>
-        <p className="mt-0.5 text-xs text-slate-400">{description}</p>
+        <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
+          {title}
+        </h3>
+        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+          {description}
+        </p>
       </div>
     </div>
   );
 
   return (
     <div
-      className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xl sm:p-5"
+      className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/60 bg-white shadow-2xl">
+      <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
+
         {/* Header */}
-        <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-[#111c32] via-[#172744] to-[#263b65] px-6 py-6 sm:px-8">
-          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/5" />
+        <div className="relative shrink-0 overflow-hidden bg-[var(--color-primary)] px-6 py-6 sm:px-8">
+          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.04]" />
+          <div className="absolute -bottom-24 right-32 h-44 w-44 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
 
           <div className="relative flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-white">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[var(--color-primary)]">
                 <UserRound size={23} />
               </div>
+
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
                   Employee Management
                 </p>
                 <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
                   {employee ? "Edit Employee" : "Add New Employee"}
                 </h2>
-                <p className="mt-1 text-xs text-slate-300">
+                <p className="mt-1 text-xs text-white/70">
                   Manage personal and professional employee information.
                 </p>
               </div>
@@ -221,7 +230,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
             <button
               type="button"
               onClick={onClose}
-              className="shrink-0 rounded-xl border border-white/10 bg-white/10 p-2.5 text-white transition hover:bg-white/20"
+              className="shrink-0 rounded-xl border border-white/10 bg-white/10 p-2.5 text-white transition hover:rotate-90 hover:bg-white/20"
               aria-label="Close form"
             >
               <X size={20} />
@@ -231,6 +240,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-8 overflow-y-auto px-6 py-7 sm:px-8">
+
             {/* Personal Details */}
             <section>
               <SectionHeading
@@ -247,6 +257,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
                   placeholder="Enter full name"
                   required
                 />
+
                 <InputField
                   label="Email Address"
                   name="email"
@@ -255,6 +266,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
                   placeholder="employee@example.com"
                   required
                 />
+
                 <InputField
                   label="Phone Number"
                   name="phone"
@@ -264,6 +276,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
                   maxLength={10}
                   required
                 />
+
                 <InputField
                   label="Date of Birth"
                   name="dateOfBirth"
@@ -293,7 +306,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
                     <div className="relative mt-2">
                       <MapPin
                         size={17}
-                        className="absolute left-4 top-4 text-slate-400"
+                        className="absolute left-4 top-4 text-[var(--color-text-light)]"
                       />
                       <textarea
                         name="address"
@@ -309,7 +322,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
               </div>
             </section>
 
-            <div className="border-t border-slate-100" />
+            <div className="border-t border-[var(--color-border)]" />
 
             {/* Employment Details */}
             <section>
@@ -391,7 +404,7 @@ function EmployeeForm({ employee, onClose, onSave }) {
             </section>
 
             {error && (
-              <div className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600">
+              <div className="flex items-start gap-3 rounded-xl border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
                 <AlertCircle size={18} className="mt-0.5 shrink-0" />
                 <p>{error}</p>
               </div>
@@ -399,21 +412,23 @@ function EmployeeForm({ employee, onClose, onSave }) {
           </div>
 
           {/* Footer */}
-          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <p className="text-xs text-slate-400">* Required fields</p>
+          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <p className="text-xs text-[var(--color-text-muted)]">
+              <span className="text-[var(--color-danger)]">*</span> Required fields
+            </p>
 
             <div className="flex justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+                className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
               >
                 Cancel
               </button>
 
               <button
                 type="submit"
-                className="rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
+                className="rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg active:translate-y-0"
               >
                 {employee ? "Save Changes" : "Add Employee"}
               </button>

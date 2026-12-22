@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Building2,
   Clock,
@@ -8,9 +8,11 @@ import {
 } from "lucide-react";
 
 import { initialSettings } from "../data/settingsData";
+import { useWorkspace } from "../context/WorkspaceContext";
 
 const settingsTabs = [
   { id: "company", label: "Company Settings", icon: Building2 },
+  { id: "departments", label: "Departments", icon: Building2 },
   { id: "workingHours", label: "Working Hours", icon: Clock },
   { id: "attendance", label: "Attendance", icon: CalendarCheck },
   { id: "leave", label: "Leave Policies", icon: CalendarDays },
@@ -19,9 +21,52 @@ const settingsTabs = [
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState("company");
-  const [settings, setSettings] = useState(initialSettings);
+  const [settings, setSettings] = useState(() => {
+    try {
+      return JSON.parse(window.localStorage.getItem("payroll.settings")) || initialSettings;
+    } catch {
+      return initialSettings;
+    }
+  });
+  const [saved, setSaved] = useState(false);
+  const { departments, setDepartments, employees } = useWorkspace();
+  const [newDepartment, setNewDepartment] = useState("");
+  const [departmentMessage, setDepartmentMessage] = useState("");
+
+  const addDepartment = (event) => {
+    event.preventDefault();
+    const name = newDepartment.trim();
+    if (!name) return;
+    if (departments.some((department) => department.toLowerCase() === name.toLowerCase())) {
+      setDepartmentMessage("That department already exists.");
+      return;
+    }
+    setDepartments((current) => [...current, name]);
+    setNewDepartment("");
+    setDepartmentMessage(`${name} added.`);
+  };
+
+  const removeDepartment = (name) => {
+    if (employeesInDepartment(name)) {
+      setDepartmentMessage(`Move employees out of ${name} before removing it.`);
+      return;
+    }
+    setDepartments((current) => current.filter((department) => department !== name));
+    setDepartmentMessage(`${name} removed.`);
+  };
+
+  const employeesInDepartment = (name) => employees.some((employee) => employee.department === name);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("payroll.settings", JSON.stringify(settings));
+    } catch {
+      // Settings remain available in memory when browser storage is unavailable.
+    }
+  }, [settings]);
 
   const updateSettings = (section, field, value) => {
+    setSaved(false);
     setSettings((prev) => ({
       ...prev,
       [section]: {
@@ -32,11 +77,11 @@ const Settings = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Page Heading */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-800">Settings</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Settings</h1>
+        <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
           Manage your company, attendance, leave and payroll preferences.
         </p>
       </div>
@@ -44,7 +89,7 @@ const Settings = () => {
       {/* Settings Layout */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
         {/* Sidebar Tabs */}
-        <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-card">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm">
           <div className="space-y-1">
             {settingsTabs.map((tab) => {
               const Icon = tab.icon;
@@ -55,8 +100,8 @@ const Settings = () => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-medium transition ${
                     activeTab === tab.id
-                      ? "bg-primary text-white"
-                      : "text-gray-600 hover:bg-gray-100"
+                      ? "bg-[var(--color-primary)] text-[var(--color-accent)]"
+                      : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"
                   }`}
                 >
                   <Icon size={18} />
@@ -68,7 +113,7 @@ const Settings = () => {
         </div>
 
         {/* Settings Content */}
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-card lg:col-span-3">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm lg:col-span-3">
           {activeTab === "company" && (
             <div>
               <h2 className="text-lg font-semibold text-gray-800">
@@ -133,6 +178,35 @@ const Settings = () => {
                 </div>
               </div>
             </div>
+          )}
+
+          {activeTab === "departments" && (
+            <section>
+              <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Departments</h2>
+              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Manage the departments available in employee forms and filters.</p>
+              <form onSubmit={addDepartment} className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <input
+                  value={newDepartment}
+                  onChange={(event) => setNewDepartment(event.target.value)}
+                  placeholder="Department name"
+                  aria-label="Department name"
+                  className="min-w-0 flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
+                />
+                <button type="submit" className="rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] transition hover:bg-[var(--color-primary-hover)]">Add Department</button>
+              </form>
+              {departmentMessage && <p role="status" className="mt-3 text-sm text-[var(--color-text-secondary)]">{departmentMessage}</p>}
+              <ul className="mt-6 divide-y divide-[var(--color-border)] rounded-2xl border border-[var(--color-border)]">
+                {departments.map((department) => (
+                  <li key={department} className="flex items-center justify-between gap-4 px-4 py-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--color-text-primary)]">{department}</p>
+                      <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{employees.filter((employee) => employee.department === department).length} employees</p>
+                    </div>
+                    <button type="button" onClick={() => removeDepartment(department)} className="rounded-lg px-3 py-2 text-xs font-semibold text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]">Remove</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {activeTab === "workingHours" && (
@@ -540,12 +614,13 @@ const Settings = () => {
           {/* Save Button */}
           <div className="mt-8 flex justify-end border-t border-gray-100 pt-5">
             <button
-              onClick={() => alert("Settings saved successfully!")}
+              onClick={() => setSaved(true)}
               className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
             >
               Save Changes
             </button>
           </div>
+          {saved && <p role="status" className="mt-3 text-right text-xs font-medium text-[var(--color-success)]">Settings saved.</p>}
         </div>
       </div>
     </div>

@@ -42,14 +42,14 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
     .toUpperCase();
 
   const statusStyles = {
-    Pending: "bg-amber-50 text-amber-700 border-amber-200",
-    Approved: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    Rejected: "bg-red-50 text-red-700 border-red-200",
+    Pending: "bg-[var(--color-warning-bg)] text-[var(--color-warning)] border-[var(--color-warning)]/25",
+    Approved: "bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success)]/25",
+    Rejected: "bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger)]/25",
   };
 
   const statusStyle =
     statusStyles[leave.status] ||
-    "bg-slate-100 text-slate-600 border-slate-200";
+    "bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border-[var(--color-border)]";
 
   const handleReject = () => {
     if (!remark.trim()) {
@@ -66,25 +66,29 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
 
   return (
     <div
-      className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xl sm:p-5"
-      onClick={onClose}
+      className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <div
-        className="my-auto max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/50 bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        className="my-auto flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-6 py-5 backdrop-blur">
+        <div className="relative z-10 flex shrink-0 items-center justify-between border-b border-white/10 bg-[var(--color-primary)] px-6 py-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-accent)] text-[var(--color-primary)]">
               <ClipboardList size={21} />
             </div>
 
             <div>
-              <h2 className="text-lg font-bold text-slate-800">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
+                Leave Management
+              </p>
+              <h2 className="text-lg font-bold text-white">
                 Leave Request Details
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-white/65">
                 Application #{leave.id}
               </p>
             </div>
@@ -92,31 +96,32 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
 
           <button
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+            aria-label="Close leave details"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-white/75 transition hover:bg-white/20 hover:text-white"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="space-y-6 p-6">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6">
           {/* Employee Information */}
-          <div className="rounded-2xl border border-slate-100 bg-gradient-to-r from-blue-50/80 to-indigo-50/50 p-5">
+          <div className="rounded-2xl border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-5">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-sm font-bold text-white shadow-lg shadow-blue-600/20">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-[var(--color-accent)] shadow-lg shadow-black/10">
                   {initials}
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-slate-800">
+                  <h3 className="text-base font-bold text-[var(--color-text-primary)]">
                     {leave.name}
                   </h3>
 
-                  <p className="mt-1 text-xs font-medium text-slate-500">
+                  <p className="mt-1 text-xs font-medium text-[var(--color-text-muted)]">
                     {leave.employeeId}
                   </p>
 
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
                     <Building2 size={13} />
                     {leave.department || "Department not specified"}
                   </p>
@@ -135,49 +140,49 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
           {/* Leave Information */}
           <div>
             <div className="mb-4 flex items-center gap-2">
-              <CalendarCheck size={18} className="text-blue-600" />
-              <h4 className="text-sm font-bold text-slate-800">
+              <CalendarCheck size={18} className="text-[var(--color-accent-dark)]" />
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">
                 Leave Information
               </h4>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center gap-2 text-slate-400">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--color-text-muted)]">
                   <FileText size={16} />
                   <p className="text-xs font-medium">Leave Type</p>
                 </div>
-                <p className="mt-3 text-sm font-bold text-slate-800">
+                <p className="mt-3 text-sm font-bold text-[var(--color-text-primary)]">
                   {leave.leaveType}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center gap-2 text-slate-400">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--color-text-muted)]">
                   <Clock3 size={16} />
                   <p className="text-xs font-medium">Total Duration</p>
                 </div>
-                <p className="mt-3 text-sm font-bold text-slate-800">
+                <p className="mt-3 text-sm font-bold text-[var(--color-text-primary)]">
                   {leave.days} {leave.days === 1 ? "Day" : "Days"}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center gap-2 text-slate-400">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--color-text-muted)]">
                   <CalendarDays size={16} />
                   <p className="text-xs font-medium">From Date</p>
                 </div>
-                <p className="mt-3 text-sm font-bold text-slate-800">
+                <p className="mt-3 text-sm font-bold text-[var(--color-text-primary)]">
                   {formatDate(leave.fromDate)}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center gap-2 text-slate-400">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--color-text-muted)]">
                   <CalendarDays size={16} />
                   <p className="text-xs font-medium">To Date</p>
                 </div>
-                <p className="mt-3 text-sm font-bold text-slate-800">
+                <p className="mt-3 text-sm font-bold text-[var(--color-text-primary)]">
                   {formatDate(leave.toDate)}
                 </p>
               </div>
@@ -186,18 +191,18 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
 
           {/* Application Information */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-4">
-              <p className="text-xs font-medium text-slate-400">Applied On</p>
-              <p className="mt-2 text-sm font-semibold text-slate-700">
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+              <p className="text-xs font-medium text-[var(--color-text-muted)]">Applied On</p>
+              <p className="mt-2 text-sm font-semibold text-[var(--color-text-primary)]">
                 {formatDate(leave.appliedOn)}
               </p>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-4">
-              <p className="text-xs font-medium text-slate-400">
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+              <p className="text-xs font-medium text-[var(--color-text-muted)]">
                 Application ID
               </p>
-              <p className="mt-2 text-sm font-semibold text-slate-700">
+              <p className="mt-2 text-sm font-semibold text-[var(--color-text-primary)]">
                 #{leave.id}
               </p>
             </div>
@@ -206,14 +211,14 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
           {/* Leave Reason */}
           <div>
             <div className="mb-3 flex items-center gap-2">
-              <MessageSquareText size={17} className="text-blue-600" />
-              <h4 className="text-sm font-bold text-slate-800">
+              <MessageSquareText size={17} className="text-[var(--color-accent-dark)]" />
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">
                 Reason for Leave
               </h4>
             </div>
 
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-              <p className="text-sm leading-7 text-slate-600">
+            <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+              <p className="text-sm leading-7 text-[var(--color-text-secondary)]">
                 {leave.reason || "No reason provided."}
               </p>
             </div>
@@ -222,8 +227,8 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
           {/* Admin Remarks */}
           <div>
             <div className="mb-3 flex items-center gap-2">
-              <ShieldCheck size={17} className="text-blue-600" />
-              <h4 className="text-sm font-bold text-slate-800">
+              <ShieldCheck size={17} className="text-[var(--color-accent-dark)]" />
+              <h4 className="text-sm font-bold text-[var(--color-text-primary)]">
                 Admin Remarks
               </h4>
             </div>
@@ -235,16 +240,16 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
                   onChange={(e) => setRemark(e.target.value)}
                   placeholder="Enter approval or rejection remarks..."
                   rows={3}
-                  className="w-full resize-none rounded-xl border border-slate-200 p-4 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+                  className="w-full resize-none rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 text-sm text-[var(--color-text-primary)] outline-none transition placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
                 />
 
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-[var(--color-text-muted)]">
                   A rejection remark is required before rejecting this request.
                 </p>
               </>
             ) : (
-              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                <p className="text-sm leading-6 text-slate-600">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+                <p className="text-sm leading-6 text-[var(--color-text-secondary)]">
                   {leave.adminRemark || "No remarks provided."}
                 </p>
               </div>
@@ -253,10 +258,10 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
 
           {/* Footer Actions */}
           {leave.status === "Pending" ? (
-            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-between">
+            <div className="flex flex-col-reverse gap-3 border-t border-[var(--color-border)] pt-5 sm:flex-row sm:justify-between">
               <button
                 onClick={onClose}
-                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)]"
               >
                 Cancel
               </button>
@@ -264,7 +269,7 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
               <div className="flex flex-col gap-3 sm:flex-row">
                 <button
                   onClick={handleReject}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--color-danger)]/25 px-5 py-3 text-sm font-semibold text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]"
                 >
                   <XCircle size={17} />
                   Reject Request
@@ -272,7 +277,7 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
 
                 <button
                   onClick={handleApprove}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/10 transition hover:bg-emerald-700"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg"
                 >
                   <CheckCircle size={17} />
                   Approve Leave
@@ -280,10 +285,10 @@ function LeaveDetailsModal({ leave, onClose, onDecision }) {
               </div>
             </div>
           ) : (
-            <div className="border-t border-slate-100 pt-5">
+            <div className="border-t border-[var(--color-border)] pt-5">
               <button
                 onClick={onClose}
-                className="w-full rounded-xl border border-blue-100 bg-blue-50 py-3 text-sm font-semibold text-blue-600 transition-all duration-200 hover:border-blue-200 hover:bg-blue-100 hover:text-blue-700 active:scale-[0.99]"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition-all duration-200 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] active:scale-[0.99]"
               >
                 Close Details
               </button>

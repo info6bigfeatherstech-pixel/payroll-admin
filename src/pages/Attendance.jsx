@@ -11,13 +11,14 @@ import {
 } from "lucide-react";
 
 import { attendanceData } from "../data/attendanceData";
+import { useWorkspace } from "../context/WorkspaceContext";
 
 import AttendanceStats from "../components/attendance/AttendanceStats";
 import AttendanceTable from "../components/attendance/AttendanceTable";
 import ManualAttendanceModal from "../components/attendance/ManualAttendanceModal";
 
 function Attendance() {
-  const [records, setRecords] = useState(attendanceData);
+  const { attendance: records, setAttendance: setRecords } = useWorkspace();
   const [selectedDate, setSelectedDate] = useState("2026-12-21");
   const [editingRecord, setEditingRecord] = useState(null);
 
@@ -33,6 +34,28 @@ function Attendance() {
     );
 
     setEditingRecord(null);
+  };
+
+  const handleExport = () => {
+    if (!filteredRecords.length) return;
+    const headers = Object.keys(filteredRecords[0]);
+    const rows = [
+      headers.join(","),
+      ...filteredRecords.map((record) =>
+        headers
+          .map((header) => `"${String(record[header] ?? "").replace(/"/g, '""')}"`)
+          .join(","),
+      ),
+    ];
+    const blob = new Blob(["\uFEFF", rows.join("\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `attendance-${selectedDate}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const resetAttendance = () => {
@@ -53,25 +76,27 @@ function Attendance() {
   return (
     <div className="space-y-7">
       {/* Page Header */}
-      <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:p-8">
-        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-blue-50 blur-3xl" />
-
-        <div className="absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-indigo-50/70 blur-3xl" />
+      <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-6 shadow-sm sm:p-8">
+        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" />
+        <div className="absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-[var(--color-surface-hover)] blur-3xl" />
 
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-1.5">
-              <CalendarDays size={15} className="text-primary" />
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent-light)] px-3 py-1.5">
+              <CalendarDays
+                size={15}
+                className="text-[var(--color-accent-dark)]"
+              />
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-accent-dark)]">
                 Workforce Management
               </span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
               Attendance Management
             </h1>
 
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
               Monitor employee attendance, track daily presence, and manage
               attendance records from one place.
             </p>
@@ -80,17 +105,15 @@ function Attendance() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={resetAttendance}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
             >
               <RefreshCw size={16} />
               Reset Demo
             </button>
 
             <button
-              onClick={() =>
-                alert("Attendance export will be implemented later.")
-              }
-              className="flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark"
+              onClick={handleExport}
+              className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-md"
             >
               <Download size={17} />
               Export Report
@@ -102,24 +125,24 @@ function Attendance() {
       {/* Daily Overview Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-lg font-bold text-slate-800">
+          <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
             Daily Attendance Overview
           </h2>
 
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[var(--color-text-muted)]">
             Attendance summary and employee records for the selected date.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm">
-          <div className="rounded-lg bg-blue-50 p-2 text-primary">
+        <div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 shadow-sm">
+          <div className="rounded-lg bg-[var(--color-accent-light)] p-2 text-[var(--color-accent-dark)]">
             <CalendarDays size={18} />
           </div>
 
           <div className="min-w-0">
             <label
               htmlFor="attendance-date"
-              className="block text-[10px] font-bold uppercase tracking-wider text-slate-400"
+              className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-light)]"
             >
               Select Date
             </label>
@@ -129,34 +152,37 @@ function Attendance() {
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="mt-0.5 w-full border-none bg-transparent text-sm font-semibold text-slate-700 outline-none"
+              className="mt-0.5 w-full border-none bg-transparent text-sm font-semibold text-[var(--color-text-secondary)] outline-none"
             />
           </div>
         </div>
       </div>
 
       {/* Selected Date Information */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-white p-2.5 text-primary shadow-sm">
+          <div className="rounded-xl bg-[var(--color-surface)] p-2.5 text-[var(--color-accent-dark)] shadow-sm">
             <Clock3 size={20} />
           </div>
 
           <div>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-[var(--color-text-muted)]">
               Attendance Date
             </p>
 
-            <p className="mt-0.5 text-sm font-bold text-slate-800">
+            <p className="mt-0.5 text-sm font-bold text-[var(--color-text-primary)]">
               {formattedDate}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm">
-          <ShieldCheck size={15} className="text-emerald-500" />
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary)] shadow-sm">
+          <ShieldCheck
+            size={15}
+            className="text-[var(--color-success)]"
+          />
           Daily Records
-          <span className="ml-1 rounded-md bg-blue-50 px-2 py-1 font-bold text-primary">
+          <span className="ml-1 rounded-md bg-[var(--color-accent-soft)] px-2 py-1 font-bold text-[var(--color-accent-dark)]">
             {filteredRecords.length}
           </span>
         </div>
@@ -165,10 +191,18 @@ function Attendance() {
       {/* Statistics */}
       <section>
         <div className="mb-4 flex items-center gap-2">
-          <Users size={18} className="text-primary" />
-          <h2 className="text-base font-bold text-slate-800">
-            Attendance Summary
-          </h2>
+          <div className="rounded-lg bg-[var(--color-accent-light)] p-2 text-[var(--color-accent-dark)]">
+            <Users size={17} />
+          </div>
+
+          <div>
+            <h2 className="text-base font-bold text-[var(--color-text-primary)]">
+              Attendance Summary
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+              Workforce attendance breakdown for the selected day
+            </p>
+          </div>
         </div>
 
         <AttendanceStats records={filteredRecords} />
@@ -178,22 +212,25 @@ function Attendance() {
       <section className="space-y-4">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-base font-bold text-slate-800">
+            <h2 className="text-base font-bold text-[var(--color-text-primary)]">
               Employee Attendance Records
             </h2>
 
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
               View attendance details and make manual corrections.
             </p>
           </div>
 
-          <div className="flex items-center gap-1 text-xs font-semibold text-slate-400">
+          <div className="flex items-center gap-1 text-xs font-semibold text-[var(--color-text-muted)]">
             <ArrowUpRight size={15} />
             Attendance Details
           </div>
         </div>
 
-        <AttendanceTable records={filteredRecords} onEdit={setEditingRecord} />
+        <AttendanceTable
+          records={filteredRecords}
+          onEdit={setEditingRecord}
+        />
       </section>
 
       {/* Correction Modal */}

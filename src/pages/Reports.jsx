@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { CalendarDays, FileSpreadsheet } from "lucide-react";
 
 import ReportStats from "../components/reports/ReportStats";
 import ReportFilters from "../components/reports/ReportFilters";
@@ -69,18 +70,29 @@ const Reports = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">
-            Reports
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            View and analyze your organization's reports.
-          </p>
+      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
+        <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-[var(--color-text-secondary)]">
+              <FileSpreadsheet size={14} className="text-[var(--color-accent-dark)]" />
+              WORKSPACE INSIGHTS
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
+              Reports &amp; Analytics
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
+              Review attendance, payroll and leave activity for your organization.
+            </p>
+          </div>
+          <div className="inline-flex w-fit items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-4 py-3 text-xs font-semibold text-[var(--color-text-secondary)]">
+            <CalendarDays size={17} className="text-[var(--color-accent-dark)]" />
+            {new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Overview Cards */}
       <ReportStats summary={reportSummary} />

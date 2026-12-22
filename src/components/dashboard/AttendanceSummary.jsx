@@ -15,12 +15,31 @@ import {
 
 import { attendanceDistribution } from "../../data/dummyData";
 
-const COLORS = ["#10B981", "#F43F5E", "#8B5CF6"];
+const COLORS = [
+  "var(--color-success)",
+  "var(--color-danger)",
+  "var(--color-info)",
+];
 
 const iconMap = {
   Present: UserCheck,
   Absent: UserX,
   "On Leave": Clock3,
+};
+
+const colorStyles = {
+  Present: {
+    bg: "bg-[var(--color-success-bg)]",
+    text: "text-[var(--color-success)]",
+  },
+  Absent: {
+    bg: "bg-[var(--color-danger-bg)]",
+    text: "text-[var(--color-danger)]",
+  },
+  "On Leave": {
+    bg: "bg-[var(--color-info-bg)]",
+    text: "text-[var(--color-info)]",
+  },
 };
 
 function AttendanceSummary() {
@@ -38,21 +57,21 @@ function AttendanceSummary() {
     : "0.0";
 
   return (
-    <div className="h-full rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+    <div className="h-full rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-shadow duration-300 hover:shadow-lg hover:shadow-black/[0.03] sm:p-6">
 
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-base font-bold text-slate-800">
+          <h3 className="text-base font-semibold tracking-tight text-[var(--color-text-primary)]">
             Attendance Summary
           </h3>
 
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
             Today's attendance distribution
           </p>
         </div>
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
           <Users size={20} />
         </div>
       </div>
@@ -85,80 +104,86 @@ function AttendanceSummary() {
             <Tooltip
               formatter={(value, name) => [value, name]}
               contentStyle={{
-                borderRadius: "12px",
-                border: "1px solid #E2E8F0",
+                borderRadius: "14px",
+                border: "1px solid var(--color-border)",
+                backgroundColor: "var(--color-surface)",
+                color: "var(--color-text-primary)",
                 fontSize: "12px",
-                boxShadow: "0 8px 25px rgba(15, 23, 42, 0.08)",
+                boxShadow: "0 8px 25px rgba(41, 41, 41, 0.06)",
               }}
             />
           </PieChart>
         </ResponsiveContainer>
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-bold tracking-tight text-slate-900">
+          <span className="text-[32px] font-semibold tracking-tight text-[var(--color-text-primary)]">
             {attendanceRate}%
           </span>
 
-          <span className="mt-1 text-xs font-medium text-slate-400">
+          <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
             Present Rate
           </span>
         </div>
       </div>
 
       {/* Total Employees */}
-      <div className="mb-5 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+      <div className="mb-6 flex items-center justify-between rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3.5">
         <div>
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-medium text-[var(--color-text-secondary)]">
             Total Employees
           </p>
-          <p className="mt-1 text-xl font-bold text-slate-800">
+
+          <p className="mt-1 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             {total}
           </p>
         </div>
 
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] text-[var(--color-accent)]">
           <Users size={19} />
         </div>
       </div>
 
       {/* Attendance Breakdown */}
-      <div className="space-y-4">
+      <div className="space-y-5">
         {attendanceDistribution.map((item, index) => {
           const Icon = iconMap[item.name] || Users;
+
+          const styles = colorStyles[item.name] || {
+            bg: "bg-[var(--color-surface-secondary)]",
+            text: "text-[var(--color-text-secondary)]",
+          };
+
           const percentage = total > 0
             ? ((item.value / total) * 100).toFixed(1)
             : "0.0";
 
           return (
             <div key={item.name}>
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2.5 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div
-                    className="flex h-8 w-8 items-center justify-center rounded-lg"
-                    style={{
-                      backgroundColor: `${COLORS[index % COLORS.length]}15`,
-                      color: COLORS[index % COLORS.length],
-                    }}
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl ${styles.bg} ${styles.text}`}
                   >
                     <Icon size={16} />
                   </div>
 
                   <div>
-                    <p className="text-xs font-semibold text-slate-700">
+                    <p className="text-xs font-semibold text-[var(--color-text-primary)]">
                       {item.name}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+
+                    <p className="text-[10px] text-[var(--color-text-light)]">
                       {percentage}% of workforce
                     </p>
                   </div>
                 </div>
 
-                <span className="text-sm font-bold text-slate-800">
+                <span className="text-sm font-bold text-[var(--color-text-primary)]">
                   {item.value}
                 </span>
               </div>
 
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]">
                 <div
                   className="h-full rounded-full transition-all duration-700"
                   style={{

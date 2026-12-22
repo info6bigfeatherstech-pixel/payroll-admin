@@ -21,6 +21,25 @@ const TaskStats = ({ tasks }) => {
     (task) => task.status === "Completed"
   ).length;
 
+  const colorStyles = {
+    blue: {
+      icon: "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
+      progress: "bg-[var(--color-accent)]",
+    },
+    orange: {
+      icon: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+      progress: "bg-[var(--color-warning)]",
+    },
+    purple: {
+      icon: "bg-[var(--color-info-bg)] text-[var(--color-info)]",
+      progress: "bg-[var(--color-info)]",
+    },
+    green: {
+      icon: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
+      progress: "bg-[var(--color-success)]",
+    },
+  };
+
   const stats = [
     {
       title: "Total Tasks",
@@ -29,8 +48,6 @@ const TaskStats = ({ tasks }) => {
       percentage: 100,
       icon: ListTodo,
       color: "blue",
-      iconStyle: "bg-blue-50 text-blue-600",
-      progressStyle: "bg-blue-500",
     },
     {
       title: "Pending Tasks",
@@ -41,8 +58,6 @@ const TaskStats = ({ tasks }) => {
         : 0,
       icon: AlertCircle,
       color: "orange",
-      iconStyle: "bg-orange-50 text-orange-600",
-      progressStyle: "bg-orange-500",
     },
     {
       title: "In Progress",
@@ -53,8 +68,6 @@ const TaskStats = ({ tasks }) => {
         : 0,
       icon: Clock,
       color: "purple",
-      iconStyle: "bg-purple-50 text-purple-600",
-      progressStyle: "bg-purple-500",
     },
     {
       title: "Completed",
@@ -65,40 +78,39 @@ const TaskStats = ({ tasks }) => {
         : 0,
       icon: CheckCircle,
       color: "green",
-      iconStyle: "bg-green-50 text-green-600",
-      progressStyle: "bg-green-500",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
+        const styles = colorStyles[stat.color];
 
         return (
           <div
             key={stat.title}
-            className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+            className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"
           >
             {/* Card Header */}
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm font-semibold text-slate-500">
+                <p className="text-sm font-semibold text-[var(--color-text-secondary)]">
                   {stat.title}
                 </p>
 
-                <h3 className="mt-3 text-3xl font-bold tracking-tight text-slate-800">
+                <h3 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
                   {stat.value}
                 </h3>
 
-                <p className="mt-1.5 text-xs text-slate-400">
+                <p className="mt-1.5 text-xs text-[var(--color-text-muted)]">
                   {stat.subtitle}
                 </p>
               </div>
 
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 transition-transform duration-300 group-hover:scale-110">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-surface-secondary)] transition-transform duration-300 group-hover:scale-105">
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.iconStyle}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg ${styles.icon}`}
                 >
                   <Icon size={21} strokeWidth={2} />
                 </div>
@@ -106,20 +118,20 @@ const TaskStats = ({ tasks }) => {
             </div>
 
             {/* Progress */}
-            <div className="mt-6">
+            <div className="mt-4">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-400">
+                <span className="text-xs font-medium text-[var(--color-text-muted)]">
                   Task distribution
                 </span>
 
-                <span className="text-xs font-bold text-slate-600">
+                <span className="text-xs font-bold text-[var(--color-text-secondary)]">
                   {stat.percentage.toFixed(0)}%
                 </span>
               </div>
 
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${stat.progressStyle}`}
+                  className={`h-full rounded-full transition-all duration-500 ${styles.progress}`}
                   style={{
                     width: `${stat.percentage}%`,
                   }}
@@ -128,14 +140,14 @@ const TaskStats = ({ tasks }) => {
             </div>
 
             {/* Bottom Indicator */}
-            <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-              <span className="text-xs font-medium text-slate-400">
+            <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-3">
+              <span className="text-xs font-medium text-[var(--color-text-muted)]">
                 Task Summary
               </span>
 
               <ArrowUpRight
                 size={17}
-                className="text-slate-300 transition-colors group-hover:text-blue-600"
+                className="text-[var(--color-text-light)] transition-colors group-hover:text-[var(--color-accent-dark)]"
               />
             </div>
           </div>

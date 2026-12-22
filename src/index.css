@@ -4,14 +4,81 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ========================================
+   GLOBAL COLOR VARIABLES
+======================================== */
+
 :root {
   font-family: 'Inter', sans-serif;
-  color: #1e293b;
-  background: #f8fafc;
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+
+  /* Main surfaces */
+  --color-workspace: #fbfaf5;
+  --color-workspace-rgb: 251 250 245;
+  --color-surface: #fbfaf5;
+  --color-surface-rgb: 251 250 245;
+  --color-surface-secondary: #f5f3eb;
+  --color-surface-secondary-rgb: 245 243 235;
+  --color-surface-hover: #eeece3;
+
+  /* Primary */
+  --color-primary: #292929;
+  --color-primary-rgb: 41 41 41;
+  --color-primary-hover: #414039;
+
+  /* Accent */
+  --color-accent: #d6bd58;
+  --color-accent-rgb: 214 189 88;
+  --color-accent-light: #f0ead7;
+  --color-accent-soft: #eee8d5;
+  --color-accent-dark: #8c793b;
+  --color-accent-dark-rgb: 140 121 59;
+
+  /* Text */
+  --color-text-primary: #292929;
+  --color-text-secondary: #625e53;
+  --color-text-muted: #918c80;
+  --color-text-light: #a49e8d;
+
+  /* Borders */
+  --color-border: #e9e4d8;
+  --color-border-rgb: 233 228 216;
+  --color-border-hover: #cfc7b3;
+
+  /* Status */
+  --color-success: #829477;
+  --color-success-rgb: 130 148 119;
+  --color-success-bg: #edf1e9;
+
+  --color-warning: #c49a52;
+  --color-warning-bg: #f6f0e3;
+
+  --color-danger: #c87968;
+  --color-danger-rgb: 200 121 104;
+  --color-danger-bg: #fbefeb;
+
+  --color-info: #8c879c;
+  --color-info-rgb: 140 135 156;
+  --color-info-bg: #f0eef4;
+
+  /* Shared controls and card surfaces */
+  --color-field: #f5f3eb;
+  --color-card: #fbfaf5;
+
+  /* Layout */
+  --color-sidebar: #fbfaf5;
+  --color-navbar: #fbfaf5;
+  --color-overlay: rgba(36, 35, 31, 0.55);
+
+  /* Default theme */
+  color: var(--color-text-primary);
+  background: var(--color-workspace);
 }
+
+/* ========================================
+   GLOBAL RESET
+======================================== */
 
 * {
   margin: 0;
@@ -22,7 +89,8 @@
 body {
   min-width: 320px;
   min-height: 100vh;
-  background: #f8fafc;
+  background: var(--color-workspace);
+  color: var(--color-text-primary);
 }
 
 button,
@@ -41,14 +109,31 @@ a {
   color: inherit;
 }
 
+/* ========================================
+   GLOBAL SELECTION
+======================================== */
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-primary);
+}
+
+/* ========================================
+   GLOBAL SCROLLBAR
+======================================== */
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--color-border-hover);
   border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-light);
 }
 
 ::-webkit-scrollbar-track {

@@ -6,9 +6,11 @@ import {
   Users,
   CalendarDays,
   Flag,
-  AlignLeft,
   CheckCircle2,
   Crown,
+  AlignLeft,
+  CalendarCheck,
+  ShieldCheck,
 } from "lucide-react";
 
 import { employeesForTasks } from "../../data/taskData";
@@ -27,6 +29,7 @@ const TaskForm = ({ onClose, onSubmit }) => {
   const [error, setError] = useState("");
 
   const today = new Date();
+
   const minDate = [
     today.getFullYear(),
     String(today.getMonth() + 1).padStart(2, "0"),
@@ -35,6 +38,33 @@ const TaskForm = ({ onClose, onSubmit }) => {
 
   const selectedEmployees = employeesForTasks.filter((employee) =>
     formData.assignedEmployeeIds.includes(employee.id)
+  );
+
+  const inputClass =
+    "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 pl-11 text-sm font-medium text-[var(--color-text-primary)] outline-none transition-all placeholder:font-normal placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
+
+  const labelClass =
+    "block text-sm font-semibold text-[var(--color-text-secondary)]";
+
+  const iconClass =
+    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-light)]";
+
+  const SectionHeading = ({ icon: Icon, title, description }) => (
+    <div className="mb-5 flex items-center gap-3">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+        <Icon size={19} />
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
+          {title}
+        </h3>
+
+        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+          {description}
+        </p>
+      </div>
+    </div>
   );
 
   const handleChange = (e) => {
@@ -48,7 +78,6 @@ const TaskForm = ({ onClose, onSubmit }) => {
     setError("");
   };
 
-  // Change assignment type
   const handleAssignmentTypeChange = (type) => {
     setFormData((prev) => ({
       ...prev,
@@ -60,7 +89,6 @@ const TaskForm = ({ onClose, onSubmit }) => {
     setError("");
   };
 
-  // Select individual employee
   const handleIndividualSelect = (employeeId) => {
     setFormData((prev) => ({
       ...prev,
@@ -71,7 +99,6 @@ const TaskForm = ({ onClose, onSubmit }) => {
     setError("");
   };
 
-  // Select multiple team members
   const handleTeamMemberChange = (employeeId) => {
     setFormData((prev) => {
       const isSelected = prev.assignedEmployeeIds.includes(employeeId);
@@ -109,7 +136,6 @@ const TaskForm = ({ onClose, onSubmit }) => {
     }
 
     const assignedEmployees = selectedEmployees;
-
     const primaryEmployee = assignedEmployees[0];
 
     const newTask = {
@@ -119,12 +145,12 @@ const TaskForm = ({ onClose, onSubmit }) => {
 
       assignmentType: formData.assignmentType,
 
-      // Backward-compatible fields
       employeeId: primaryEmployee.id,
       employeeName: primaryEmployee.name,
       department: primaryEmployee.department,
 
       assignedEmployees,
+
       teamLeaderId:
         formData.assignmentType === "individual"
           ? primaryEmployee.id
@@ -137,6 +163,7 @@ const TaskForm = ({ onClose, onSubmit }) => {
 
       progress: 0,
       comments: [],
+
       activity: [
         {
           id: Date.now(),
@@ -152,363 +179,499 @@ const TaskForm = ({ onClose, onSubmit }) => {
 
   return (
     <div
-      className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xl sm:p-5"
-      onClick={onClose}
+      className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div
-        className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
 
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-5 sm:px-7">
+        <div className="relative shrink-0 overflow-hidden bg-[var(--color-primary)] px-6 py-6 sm:px-8">
+          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.04]" />
 
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <ClipboardList size={22} />
-            </div>
+          <div className="absolute -bottom-24 right-32 h-44 w-44 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
 
-            <div>
-              <h2 className="text-lg font-bold text-slate-800">
-                Assign New Task
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Create a task and assign responsibilities.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600 transition hover:bg-blue-100 active:scale-95"
-          >
-            <X size={19} />
-          </button>
-
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-7">
-
-          {/* Task Information */}
-          <section className="space-y-4">
-
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <ClipboardList size={17} className="text-blue-600" />
-              <h3 className="text-sm font-bold text-slate-800">
-                Task Information
-              </h3>
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Task Title *
-              </label>
-
-              <input
-                type="text"
-                name="title"
-                value={formData.title}
-                onChange={handleChange}
-                required
-                placeholder="Enter task title"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Description *
-              </label>
-
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                required
-                rows="3"
-                placeholder="Describe the task and instructions..."
-                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
-              />
-            </div>
-
-          </section>
-
-          {/* Assignment Section */}
-          <section className="space-y-4">
-
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <Users size={17} className="text-blue-600" />
-              <h3 className="text-sm font-bold text-slate-800">
-                Task Assignment
-              </h3>
-            </div>
-
-            {/* Assignment Type */}
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                Assignment Type *
-              </label>
-
-              <div className="grid grid-cols-2 gap-3">
-
-                <button
-                  type="button"
-                  onClick={() => handleAssignmentTypeChange("individual")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
-                    formData.assignmentType === "individual"
-                      ? "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-100"
-                      : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-                  }`}
-                >
-                  <UserRound size={18} />
-                  Individual
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleAssignmentTypeChange("team")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition ${
-                    formData.assignmentType === "team"
-                      ? "border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-100"
-                      : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-                  }`}
-                >
-                  <Users size={18} />
-                  Team
-                </button>
-
+          <div className="relative flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[var(--color-primary)]">
+                <ClipboardList size={23} />
               </div>
-            </div>
 
-            {/* Individual Selection */}
-            {formData.assignmentType === "individual" && (
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                  Select Employee *
-                </label>
-
-                <select
-                  value={formData.assignedEmployeeIds[0] || ""}
-                  onChange={(e) => handleIndividualSelect(e.target.value)}
-                  required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                >
-                  <option value="">Select Employee</option>
-
-                  {employeesForTasks.map((employee) => (
-                    <option key={employee.id} value={employee.id}>
-                      {employee.name} - {employee.department}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* Team Selection */}
-            {formData.assignmentType === "team" && (
-              <div className="space-y-4">
-
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    Select Team Members *
-                  </label>
-
-                  <div className="max-h-52 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
-
-                    {employeesForTasks.map((employee) => {
-                      const checked = formData.assignedEmployeeIds.includes(
-                        employee.id
-                      );
-
-                      return (
-                        <label
-                          key={employee.id}
-                          className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
-                            checked
-                              ? "border-blue-200 bg-blue-50"
-                              : "border-transparent bg-white hover:border-slate-200"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              handleTeamMemberChange(employee.id)
-                            }
-                            className="h-4 w-4 accent-blue-600"
-                          />
-
-                          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-700">
-                            {employee.name
-                              .split(" ")
-                              .map((part) => part[0])
-                              .slice(0, 2)
-                              .join("")}
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-slate-700">
-                              {employee.name}
-                            </p>
-                            <p className="mt-0.5 text-xs text-slate-400">
-                              {employee.id} • {employee.department}
-                            </p>
-                          </div>
-
-                          {checked && (
-                            <CheckCircle2
-                              size={18}
-                              className="text-blue-600"
-                            />
-                          )}
-                        </label>
-                      );
-                    })}
-
-                  </div>
-
-                  <p className="mt-2 text-xs text-slate-500">
-                    {selectedEmployees.length} team member(s) selected
-                  </p>
-                </div>
-
-                {/* Team Leader */}
-                <div>
-                  <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                    <Crown size={16} className="text-amber-500" />
-                    Select Team Leader *
-                  </label>
-
-                  <select
-                    name="teamLeaderId"
-                    value={formData.teamLeaderId}
-                    onChange={handleChange}
-                    required
-                    disabled={selectedEmployees.length === 0}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <option value="">Select Team Leader</option>
-
-                    {selectedEmployees.map((employee) => (
-                      <option key={employee.id} value={employee.id}>
-                        {employee.name} - {employee.department}
-                      </option>
-                    ))}
-                  </select>
-
-                  <p className="mt-1.5 text-xs text-slate-400">
-                    The team leader must be one of the selected members.
-                  </p>
-                </div>
-
-              </div>
-            )}
-
-            {/* Selected Employee Preview */}
-            {selectedEmployees.length > 0 && (
-              <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
-
-                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-blue-700">
-                  Assigned {formData.assignmentType === "team" ? "Team" : "Employee"}
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
+                  Task Management
                 </p>
 
-                <div className="flex flex-wrap gap-2">
-                  {selectedEmployees.map((employee) => (
-                    <span
-                      key={employee.id}
-                      className="rounded-lg border border-blue-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
-                    >
-                      {employee.name}
-                      {employee.id === formData.teamLeaderId && " ★"}
-                    </span>
-                  ))}
-                </div>
+                <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
+                  Assign New Task
+                </h2>
 
+                <p className="mt-1 text-xs text-white/70">
+                  Create a task and assign responsibilities.
+                </p>
               </div>
-            )}
-
-          </section>
-
-          {/* Priority and Due Date */}
-          <section className="space-y-4">
-
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-              <CalendarDays size={17} className="text-blue-600" />
-              <h3 className="text-sm font-bold text-slate-800">
-                Schedule & Priority
-              </h3>
             </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-              <div>
-                <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <Flag size={15} className="text-slate-400" />
-                  Priority
-                </label>
-
-                <select
-                  name="priority"
-                  value={formData.priority}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <CalendarDays size={15} className="text-slate-400" />
-                  Due Date *
-                </label>
-
-                <input
-                  type="date"
-                  name="dueDate"
-                  value={formData.dueDate}
-                  onChange={handleChange}
-                  min={minDate}
-                  required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
-                />
-              </div>
-
-            </div>
-          </section>
-
-          {/* Validation Error */}
-          {error && (
-            <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-medium text-red-600">
-              {error}
-            </div>
-          )}
-
-          {/* Footer */}
-          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
 
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+              className="shrink-0 rounded-xl border border-white/10 bg-white/10 p-2.5 text-white transition hover:rotate-90 hover:bg-white/20"
+              aria-label="Close form"
             >
-              Cancel
+              <X size={20} />
             </button>
+          </div>
+        </div>
 
-            <button
-              type="submit"
-              className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700 active:translate-y-0"
-            >
-              <ClipboardList size={17} />
-              Assign Task
-            </button>
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="flex-1 space-y-8 overflow-y-auto px-6 py-7 sm:px-8">
 
+            {/* Task Information */}
+            <section>
+              <SectionHeading
+                icon={ClipboardList}
+                title="Task Information"
+                description="Enter the task title and detailed instructions"
+              />
+
+              <div className="space-y-5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-5">
+
+                <label className={labelClass}>
+                  Task Title
+                  <span className="ml-1 text-[var(--color-danger)]">*</span>
+
+                  <div className="relative mt-2">
+                    <ClipboardList size={17} className={iconClass} />
+
+                    <input
+                      type="text"
+                      name="title"
+                      value={formData.title}
+                      onChange={handleChange}
+                      required
+                      placeholder="Enter task title"
+                      className={inputClass}
+                    />
+                  </div>
+                </label>
+
+                <label className={labelClass}>
+                  Description
+                  <span className="ml-1 text-[var(--color-danger)]">*</span>
+
+                  <div className="relative mt-2">
+                    <AlignLeft
+                      size={17}
+                      className="pointer-events-none absolute left-4 top-4 text-[var(--color-text-light)]"
+                    />
+
+                    <textarea
+                      name="description"
+                      value={formData.description}
+                      onChange={handleChange}
+                      required
+                      rows={3}
+                      placeholder="Describe the task and instructions..."
+                      className={`${inputClass} resize-none`}
+                    />
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            <div className="border-t border-[var(--color-border)]" />
+
+            {/* Task Assignment */}
+            <section>
+              <SectionHeading
+                icon={Users}
+                title="Task Assignment"
+                description="Choose individual or team assignment"
+              />
+
+              <div className="space-y-5">
+
+                {/* Assignment Type */}
+                <div>
+                  <p className={labelClass}>
+                    Assignment Type
+                    <span className="ml-1 text-[var(--color-danger)]">*</span>
+                  </p>
+
+                  <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleAssignmentTypeChange("individual")
+                      }
+                      className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
+                        formData.assignmentType === "individual"
+                          ? "border-[var(--color-accent)] bg-[var(--color-accent-light)] ring-2 ring-[var(--color-accent)]/15"
+                          : "border-[var(--color-border)] bg-[var(--color-surface-secondary)] hover:border-[var(--color-border-hover)]"
+                      }`}
+                    >
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                        formData.assignmentType === "individual"
+                          ? "bg-[var(--color-accent)] text-[var(--color-primary)]"
+                          : "bg-[var(--color-surface)] text-[var(--color-text-muted)]"
+                      }`}>
+                        <UserRound size={19} />
+                      </div>
+
+                      <div>
+                        <p className="text-sm font-bold text-[var(--color-text-primary)]">
+                          Individual
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                          Assign to one employee
+                        </p>
+                      </div>
+
+                      {formData.assignmentType === "individual" && (
+                        <CheckCircle2
+                          size={18}
+                          className="ml-auto text-[var(--color-accent-dark)]"
+                        />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAssignmentTypeChange("team")}
+                      className={`flex items-center gap-3 rounded-xl border p-4 text-left transition ${
+                        formData.assignmentType === "team"
+                          ? "border-[var(--color-accent)] bg-[var(--color-accent-light)] ring-2 ring-[var(--color-accent)]/15"
+                          : "border-[var(--color-border)] bg-[var(--color-surface-secondary)] hover:border-[var(--color-border-hover)]"
+                      }`}
+                    >
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                        formData.assignmentType === "team"
+                          ? "bg-[var(--color-accent)] text-[var(--color-primary)]"
+                          : "bg-[var(--color-surface)] text-[var(--color-text-muted)]"
+                      }`}>
+                        <Users size={19} />
+                      </div>
+
+                      <div>
+                        <p className="text-sm font-bold text-[var(--color-text-primary)]">
+                          Team
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                          Assign to multiple employees
+                        </p>
+                      </div>
+
+                      {formData.assignmentType === "team" && (
+                        <CheckCircle2
+                          size={18}
+                          className="ml-auto text-[var(--color-accent-dark)]"
+                        />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Individual Selection */}
+                {formData.assignmentType === "individual" && (
+                  <label className={labelClass}>
+                    Select Employee
+                    <span className="ml-1 text-[var(--color-danger)]">*</span>
+
+                    <div className="relative mt-2">
+                      <UserRound size={17} className={iconClass} />
+
+                      <select
+                        value={formData.assignedEmployeeIds[0] || ""}
+                        onChange={(e) =>
+                          handleIndividualSelect(e.target.value)
+                        }
+                        required
+                        className={`${inputClass} appearance-none`}
+                      >
+                        <option value="">Select Employee</option>
+
+                        {employeesForTasks.map((employee) => (
+                          <option key={employee.id} value={employee.id}>
+                            {employee.name} - {employee.department}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </label>
+                )}
+
+                {/* Team Selection */}
+                {formData.assignmentType === "team" && (
+                  <div className="space-y-5">
+
+                    <div>
+                      <p className={labelClass}>
+                        Select Team Members
+                        <span className="ml-1 text-[var(--color-danger)]">*</span>
+                      </p>
+
+                      <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-3">
+                        {employeesForTasks.map((employee) => {
+                          const checked =
+                            formData.assignedEmployeeIds.includes(
+                              employee.id
+                            );
+
+                          return (
+                            <label
+                              key={employee.id}
+                              className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
+                                checked
+                                  ? "border-[var(--color-accent)] bg-[var(--color-accent-light)]"
+                                  : "border-transparent bg-[var(--color-surface)] hover:border-[var(--color-border-hover)]"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  handleTeamMemberChange(employee.id)
+                                }
+                                className="h-4 w-4 accent-[var(--color-accent-dark)]"
+                              />
+
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-xs font-bold text-[var(--color-accent-dark)]">
+                                {employee.name
+                                  .split(" ")
+                                  .map((part) => part[0])
+                                  .slice(0, 2)
+                                  .join("")}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                                  {employee.name}
+                                </p>
+
+                                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                                  {employee.id} • {employee.department}
+                                </p>
+                              </div>
+
+                              {checked && (
+                                <CheckCircle2
+                                  size={18}
+                                  className="text-[var(--color-accent-dark)]"
+                                />
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+                        {selectedEmployees.length} team member(s) selected
+                      </p>
+                    </div>
+
+                    {/* Team Leader */}
+                    <label className={labelClass}>
+                      <span className="flex items-center gap-2">
+                        <Crown
+                          size={16}
+                          className="text-[var(--color-warning)]"
+                        />
+                        Select Team Leader
+                        <span className="text-[var(--color-danger)]">*</span>
+                      </span>
+
+                      <div className="relative mt-2">
+                        <Crown size={17} className={iconClass} />
+
+                        <select
+                          name="teamLeaderId"
+                          value={formData.teamLeaderId}
+                          onChange={handleChange}
+                          required
+                          disabled={selectedEmployees.length === 0}
+                          className={`${inputClass} appearance-none disabled:cursor-not-allowed disabled:opacity-50`}
+                        >
+                          <option value="">Select Team Leader</option>
+
+                          {selectedEmployees.map((employee) => (
+                            <option key={employee.id} value={employee.id}>
+                              {employee.name} - {employee.department}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <p className="mt-1.5 text-xs font-normal text-[var(--color-text-muted)]">
+                        The team leader must be one of the selected members.
+                      </p>
+                    </label>
+                  </div>
+                )}
+
+                {/* Selected Employees Preview */}
+                {selectedEmployees.length > 0 && (
+                  <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wide text-[var(--color-accent-dark)]">
+                          Assigned{" "}
+                          {formData.assignmentType === "team"
+                            ? "Team"
+                            : "Employee"}
+                        </p>
+
+                        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                          Selected task assignees
+                        </p>
+                      </div>
+
+                      <span className="rounded-full bg-[var(--color-accent-light)] px-3 py-1.5 text-xs font-bold text-[var(--color-accent-dark)]">
+                        {selectedEmployees.length} Selected
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {selectedEmployees.map((employee) => (
+                        <span
+                          key={employee.id}
+                          className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary)]"
+                        >
+                          <UserRound
+                            size={14}
+                            className="text-[var(--color-accent-dark)]"
+                          />
+
+                          {employee.name}
+
+                          {employee.id === formData.teamLeaderId && (
+                            <Crown
+                              size={13}
+                              className="text-[var(--color-warning)]"
+                            />
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <div className="border-t border-[var(--color-border)]" />
+
+            {/* Schedule & Priority */}
+            <section>
+              <SectionHeading
+                icon={CalendarCheck}
+                title="Schedule & Priority"
+                description="Set task priority and expected completion date"
+              />
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+                <label className={labelClass}>
+                  Priority
+
+                  <div className="relative mt-2">
+                    <Flag size={17} className={iconClass} />
+
+                    <select
+                      name="priority"
+                      value={formData.priority}
+                      onChange={handleChange}
+                      className={`${inputClass} appearance-none`}
+                    >
+                      <option value="Low">Low</option>
+                      <option value="Medium">Medium</option>
+                      <option value="High">High</option>
+                    </select>
+                  </div>
+                </label>
+
+                <label className={labelClass}>
+                  Due Date
+                  <span className="ml-1 text-[var(--color-danger)]">*</span>
+
+                  <div className="relative mt-2">
+                    <CalendarDays size={17} className={iconClass} />
+
+                    <input
+                      type="date"
+                      name="dueDate"
+                      value={formData.dueDate}
+                      onChange={handleChange}
+                      min={minDate}
+                      required
+                      className={inputClass}
+                    />
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            {/* Validation Error */}
+            {error && (
+              <div className="flex items-start gap-3 rounded-xl border border-[var(--color-danger)]/25 bg-[var(--color-danger-bg)] p-4">
+                <ShieldCheck
+                  size={18}
+                  className="mt-0.5 shrink-0 text-[var(--color-danger)]"
+                />
+
+                <p className="text-xs font-semibold leading-5 text-[var(--color-danger)]">
+                  {error}
+                </p>
+              </div>
+            )}
+
+            {/* Important Notice */}
+            <div className="flex items-start gap-3 rounded-xl border border-[var(--color-warning)]/25 bg-[var(--color-warning-bg)] p-4">
+              <ShieldCheck
+                size={19}
+                className="mt-0.5 shrink-0 text-[var(--color-warning)]"
+              />
+
+              <div>
+                <p className="text-xs font-bold text-[var(--color-text-primary)]">
+                  Task Assignment Notice
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-[var(--color-text-secondary)]">
+                  Make sure the selected employees and team leader are
+                  correct before assigning the task.
+                </p>
+              </div>
+            </div>
           </div>
 
+          {/* Footer */}
+          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <p className="text-xs text-[var(--color-text-muted)]">
+              <span className="text-[var(--color-danger)]">*</span> Required
+              fields
+            </p>
+
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg active:translate-y-0"
+              >
+                <ClipboardList size={16} />
+                Assign Task
+              </button>
+            </div>
+          </div>
         </form>
       </div>
     </div>

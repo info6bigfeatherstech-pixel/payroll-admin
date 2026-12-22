@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 
 import {
   X,
-  ShieldCheck,
   UserRound,
   CalendarCheck,
   Clock3,
@@ -10,6 +9,7 @@ import {
   AlertCircle,
   Save,
   Fingerprint,
+  ShieldCheck,
 } from "lucide-react";
 
 function ManualAttendanceModal({ employee, onClose, onSave }) {
@@ -63,247 +63,318 @@ function ManualAttendanceModal({ employee, onClose, onSave }) {
   };
 
   const statusStyles = {
-    Present: "bg-emerald-50 text-emerald-700",
-    Absent: "bg-rose-50 text-rose-700",
-    Late: "bg-amber-50 text-amber-700",
-    "On Leave": "bg-purple-50 text-purple-700",
+    Present:
+      "bg-[var(--color-success-bg)] text-[var(--color-success)]",
+    Absent:
+      "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
+    Late:
+      "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+    "On Leave":
+      "bg-[var(--color-info-bg)] text-[var(--color-info)]",
   };
 
   const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-blue-100";
+    "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 pl-11 text-sm font-medium text-[var(--color-text-primary)] outline-none transition-all placeholder:font-normal placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
+
+  const labelClass =
+    "block text-sm font-semibold text-[var(--color-text-secondary)]";
+
+  const iconClass =
+    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-light)]";
+
+  const SectionHeading = ({ icon: Icon, title, description }) => (
+    <div className="mb-5 flex items-center gap-3">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+        <Icon size={19} />
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
+          {title}
+        </h3>
+
+        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+          {description}
+        </p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-md sm:p-5">
+    <div
+      className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
 
-      <div className="my-auto max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/50 bg-white shadow-2xl">
+        {/* Header */}
+        <div className="relative shrink-0 overflow-hidden bg-[var(--color-primary)] px-6 py-6 sm:px-8">
+          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.04]" />
 
-        {/* Modal Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-5 py-5 sm:px-6">
+          <div className="absolute -bottom-24 right-32 h-44 w-44 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
 
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-primary">
-              <CalendarCheck size={21} />
-            </div>
-
-            <div>
-              <h2 className="text-lg font-bold text-slate-800">
-                Correct Attendance
-              </h2>
-
-              <p className="mt-1 text-xs text-slate-400">
-                Update employee attendance information
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-200 p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X size={19} />
-          </button>
-
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-6">
-
-          {/* Employee Information */}
-          <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4">
-
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-primary shadow-sm">
-                <UserRound size={21} />
+          <div className="relative flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[var(--color-primary)]">
+                <CalendarCheck size={23} />
               </div>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-slate-800">
-                  {employee?.name}
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
+                  Attendance Management
                 </p>
 
-                <p className="mt-1 text-xs text-slate-500">
-                  {employee?.employeeId} · {employee?.department}
+                <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
+                  Correct Attendance
+                </h2>
+
+                <p className="mt-1 text-xs text-white/70">
+                  Update and manage employee attendance information.
                 </p>
               </div>
-
-              <span className="hidden items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-slate-500 shadow-sm sm:flex">
-                <Fingerprint size={14} />
-                Employee
-              </span>
             </div>
-
-          </div>
-
-          {/* Attendance Status */}
-          <div className="space-y-3">
-
-            <div className="flex items-center gap-2">
-              <CalendarCheck size={17} className="text-primary" />
-
-              <h3 className="text-sm font-bold text-slate-800">
-                Attendance Status
-              </h3>
-            </div>
-
-            <label className="block text-xs font-semibold text-slate-500">
-              Select Status
-
-              <select
-                value={form.status}
-                onChange={(e) => updateField("status", e.target.value)}
-                className={`${inputClass} mt-2 font-medium`}
-              >
-                <option value="Present">Present</option>
-                <option value="Absent">Absent</option>
-                <option value="Late">Late</option>
-                <option value="On Leave">On Leave</option>
-              </select>
-            </label>
-
-            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-white px-4 py-3">
-              <span className="text-xs font-semibold text-slate-500">
-                Selected Status
-              </span>
-
-              <span
-                className={`rounded-full px-3 py-1.5 text-xs font-bold ${statusStyles[form.status]}`}
-              >
-                {form.status}
-              </span>
-            </div>
-
-          </div>
-
-          {/* Time Information */}
-          {form.status !== "Absent" && form.status !== "On Leave" && (
-            <div className="space-y-3">
-
-              <div className="flex items-center gap-2">
-                <Clock3 size={17} className="text-primary" />
-
-                <h3 className="text-sm font-bold text-slate-800">
-                  Working Time
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-
-                <label className="block text-xs font-semibold text-slate-500">
-                  Check In
-
-                  <div className="relative mt-2">
-                    <Clock3
-                      size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-500"
-                    />
-
-                    <input
-                      type="time"
-                      value={form.checkIn}
-                      onChange={(e) =>
-                        updateField("checkIn", e.target.value)
-                      }
-                      className={`${inputClass} pl-10`}
-                    />
-                  </div>
-                </label>
-
-                <label className="block text-xs font-semibold text-slate-500">
-                  Check Out
-
-                  <div className="relative mt-2">
-                    <Clock3
-                      size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-500"
-                    />
-
-                    <input
-                      type="time"
-                      value={form.checkOut}
-                      onChange={(e) =>
-                        updateField("checkOut", e.target.value)
-                      }
-                      className={`${inputClass} pl-10`}
-                    />
-                  </div>
-                </label>
-
-              </div>
-            </div>
-          )}
-
-          {/* Correction Reason */}
-          <div className="space-y-3">
-
-            <div className="flex items-center gap-2">
-              <MessageSquareText size={17} className="text-primary" />
-
-              <h3 className="text-sm font-bold text-slate-800">
-                Correction Details
-              </h3>
-            </div>
-
-            <label className="block text-xs font-semibold text-slate-500">
-              Reason for Correction
-              <span className="ml-1 text-rose-500">*</span>
-
-              <textarea
-                value={form.reason}
-                onChange={(e) => updateField("reason", e.target.value)}
-                placeholder="Explain why this attendance record is being corrected..."
-                rows={4}
-                className={`${inputClass} mt-2 resize-none`}
-                required
-              />
-            </label>
-
-          </div>
-
-          {/* Important Notice */}
-          <div className="flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50/70 p-4">
-
-            <AlertCircle
-              size={19}
-              className="mt-0.5 shrink-0 text-amber-600"
-            />
-
-            <div>
-              <p className="text-xs font-bold text-amber-800">
-                Important Notice
-              </p>
-
-              <p className="mt-1 text-xs leading-5 text-amber-700">
-                Manual attendance changes should be logged with the
-                administrator identity, timestamp, and correction reason
-                in the production system.
-              </p>
-            </div>
-
-          </div>
-
-          {/* Footer */}
-          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
 
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              className="shrink-0 rounded-xl border border-white/10 bg-white/10 p-2.5 text-white transition hover:rotate-90 hover:bg-white/20"
+              aria-label="Close form"
             >
-              Cancel
+              <X size={20} />
             </button>
+          </div>
+        </div>
 
-            <button
-              type="submit"
-              className="flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-primary-dark"
-            >
-              <Save size={16} />
-              Save Correction
-            </button>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-8 overflow-y-auto px-6 py-7 sm:px-8">
 
+            {/* Employee Information */}
+            <section>
+              <SectionHeading
+                icon={UserRound}
+                title="Employee Information"
+                description="Employee details for attendance correction"
+              />
+
+              <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-surface)] text-[var(--color-accent-dark)] shadow-sm">
+                      <UserRound size={23} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <h4 className="truncate text-sm font-bold text-[var(--color-text-primary)]">
+                        {employee?.name}
+                      </h4>
+
+                      <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+                        {employee?.employeeId}
+                      </p>
+
+                      <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                        {employee?.department}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary)]">
+                    <Fingerprint size={15} className="text-[var(--color-accent-dark)]" />
+                    Employee Record
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="border-t border-[var(--color-border)]" />
+
+            {/* Attendance Status */}
+            <section>
+              <SectionHeading
+                icon={CalendarCheck}
+                title="Attendance Status"
+                description="Select the correct attendance status"
+              />
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <label className={labelClass}>
+                  Attendance Status
+
+                  <div className="relative mt-2">
+                    <CalendarCheck size={17} className={iconClass} />
+
+                    <select
+                      value={form.status}
+                      onChange={(e) => updateField("status", e.target.value)}
+                      className={`${inputClass} appearance-none`}
+                    >
+                      <option value="Present">Present</option>
+                      <option value="Absent">Absent</option>
+                      <option value="Late">Late</option>
+                      <option value="On Leave">On Leave</option>
+                    </select>
+
+                    <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-muted)]">
+                      ▼
+                    </span>
+                  </div>
+                </label>
+
+                <div className="flex flex-col justify-end">
+                  <p className={labelClass}>Selected Status</p>
+
+                  <div className="mt-2 flex min-h-[48px] items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3">
+                    <span className="text-xs font-medium text-[var(--color-text-secondary)]">
+                      Current Selection
+                    </span>
+
+                    <span
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold ${statusStyles[form.status]}`}
+                    >
+                      {form.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Working Time */}
+            {form.status !== "Absent" && form.status !== "On Leave" && (
+              <>
+                <div className="border-t border-[var(--color-border)]" />
+
+                <section>
+                  <SectionHeading
+                    icon={Clock3}
+                    title="Working Time"
+                    description="Update employee check-in and check-out time"
+                  />
+
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <label className={labelClass}>
+                      Check In Time
+
+                      <div className="relative mt-2">
+                        <Clock3
+                          size={17}
+                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-success)]"
+                        />
+
+                        <input
+                          type="time"
+                          value={form.checkIn}
+                          onChange={(e) =>
+                            updateField("checkIn", e.target.value)
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+                    </label>
+
+                    <label className={labelClass}>
+                      Check Out Time
+
+                      <div className="relative mt-2">
+                        <Clock3
+                          size={17}
+                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-warning)]"
+                        />
+
+                        <input
+                          type="time"
+                          value={form.checkOut}
+                          onChange={(e) =>
+                            updateField("checkOut", e.target.value)
+                          }
+                          className={inputClass}
+                        />
+                      </div>
+                    </label>
+                  </div>
+                </section>
+              </>
+            )}
+
+            <div className="border-t border-[var(--color-border)]" />
+
+            {/* Correction Details */}
+            <section>
+              <SectionHeading
+                icon={MessageSquareText}
+                title="Correction Details"
+                description="Provide a reason for modifying this attendance record"
+              />
+
+              <label className={labelClass}>
+                Reason for Correction
+                <span className="ml-1 text-[var(--color-danger)]">*</span>
+
+                <div className="relative mt-2">
+                  <MessageSquareText
+                    size={17}
+                    className="absolute left-4 top-4 text-[var(--color-text-light)]"
+                  />
+
+                  <textarea
+                    value={form.reason}
+                    onChange={(e) => updateField("reason", e.target.value)}
+                    placeholder="Explain why this attendance record is being corrected..."
+                    rows={4}
+                    className={`${inputClass} resize-none`}
+                    required
+                  />
+                </div>
+              </label>
+            </section>
+
+            {/* Important Notice */}
+            <div className="flex items-start gap-3 rounded-xl border border-[var(--color-warning)]/25 bg-[var(--color-warning-bg)] p-4">
+              <AlertCircle
+                size={19}
+                className="mt-0.5 shrink-0 text-[var(--color-warning)]"
+              />
+
+              <div>
+                <p className="text-xs font-bold text-[var(--color-text-primary)]">
+                  Important Notice
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-[var(--color-text-secondary)]">
+                  Manual attendance changes should be logged with the
+                  administrator identity, timestamp, and correction reason
+                  in the production system.
+                </p>
+              </div>
+            </div>
           </div>
 
-        </form>
+          {/* Footer */}
+          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <p className="text-xs text-[var(--color-text-muted)]">
+              <span className="text-[var(--color-danger)]">*</span> Required field
+            </p>
 
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg active:translate-y-0"
+              >
+                <Save size={16} />
+                Save Correction
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
     </div>
   );

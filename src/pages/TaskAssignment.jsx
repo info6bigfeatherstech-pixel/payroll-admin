@@ -18,7 +18,7 @@ import TaskForm from "../components/tasks/TaskForm";
 import TaskTable from "../components/tasks/TaskTable";
 import TaskBoard from "../components/tasks/TaskBoard";
 import TaskEditModal from "../components/tasks/TaskEditModal";
-import TaskDetails from "../components/tasks/TaskDetails";
+import TaskViewModal from "../components/tasks/TaskViewModal";
 
 const TaskAssignment = () => {
   const [tasks, setTasks] = useState(initialTasks);
@@ -32,9 +32,7 @@ const TaskAssignment = () => {
 
   const [viewMode, setViewMode] = useState("board");
 
-  const selectedTask = tasks.find(
-    (task) => task.id === selectedTaskId
-  );
+  const selectedTask = tasks.find((task) => task.id === selectedTaskId);
 
   // Add new task
   const handleAddTask = (newTask) => {
@@ -62,10 +60,7 @@ const TaskAssignment = () => {
     if (!confirmDelete) return;
 
     setTasks((prev) => prev.filter((task) => task.id !== id));
-
-    if (selectedTaskId === id) {
-      setSelectedTaskId(null);
-    }
+    if (selectedTaskId === id) setSelectedTaskId(null);
   };
 
   // Change task status
@@ -77,20 +72,9 @@ const TaskAssignment = () => {
     );
   };
 
-  // Open task details
-  const handleViewDetails = (task) => {
-    setSelectedTaskId(task.id);
-  };
-
-  // Back to task directory
-  const handleBackToTasks = () => {
-    setSelectedTaskId(null);
-  };
-
-  // Edit task from details page
   const handleEditFromDetails = (task) => {
-    setEditingTask(task);
     setSelectedTaskId(null);
+    setEditingTask(task);
   };
 
   // Reset demo tasks
@@ -110,30 +94,35 @@ const TaskAssignment = () => {
     setSelectedTaskId(null);
   };
 
+  const inputClass =
+    "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-2.5 text-sm text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
+
   return (
     <div className="space-y-7">
 
       {/* Page Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8">
 
-        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-blue-100/70 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 right-1/3 h-40 w-40 rounded-full bg-indigo-100/60 blur-3xl" />
+        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" />
+
+        <div className="pointer-events-none absolute -bottom-20 right-1/3 h-40 w-40 rounded-full bg-[var(--color-accent-soft)]/60 blur-3xl" />
 
         <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
 
           <div>
             <div className="mb-3 flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-              <span className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-dark)]" />
+
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-accent-dark)]">
                 Workforce Management
               </span>
             </div>
 
-            <h1 className="text-2xl font-bold tracking-tight text-slate-800 sm:text-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
               Task Management
             </h1>
 
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
               Plan work, coordinate employee assignments and track
               every task from creation to completion.
             </p>
@@ -143,7 +132,7 @@ const TaskAssignment = () => {
 
             <button
               onClick={handleResetTasks}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] shadow-sm transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
             >
               <RotateCcw size={16} />
               Reset Demo
@@ -151,7 +140,7 @@ const TaskAssignment = () => {
 
             <button
               onClick={() => setShowAddModal(true)}
-              className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-lg active:translate-y-0"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg active:translate-y-0"
             >
               <Plus size={18} />
               Create Task
@@ -161,29 +150,23 @@ const TaskAssignment = () => {
         </div>
       </div>
 
-      {/* Task Details / Workspace */}
-      {selectedTask ? (
-        <TaskDetails
-          task={selectedTask}
-          onBack={handleBackToTasks}
-          onEdit={handleEditFromDetails}
-        />
-      ) : (
-        <>
+      {/* Task Workspace */}
+      <>
 
           {/* Task Overview */}
           <section className="space-y-4">
 
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
                 <ClipboardList size={20} />
               </div>
 
               <div>
-                <h2 className="text-lg font-bold text-slate-800">
+                <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
                   Workspace Overview
                 </h2>
-                <p className="text-xs text-slate-500">
+
+                <p className="text-xs text-[var(--color-text-secondary)]">
                   Monitor workload and overall task progress.
                 </p>
               </div>
@@ -194,18 +177,19 @@ const TaskAssignment = () => {
           </section>
 
           {/* Task Workspace */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
 
             {/* Workspace Toolbar */}
-            <div className="border-b border-slate-100 p-4 sm:p-5">
+            <div className="border-b border-[var(--color-border)] p-4 sm:p-5">
 
               <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
 
                 <div>
-                  <h2 className="text-lg font-bold text-slate-800">
+                  <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
                     Task Workspace
                   </h2>
-                  <p className="mt-1 text-xs text-slate-500">
+
+                  <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
                     Organize, assign and monitor your team's work.
                   </p>
                 </div>
@@ -216,7 +200,7 @@ const TaskAssignment = () => {
                   <div className="relative">
                     <Search
                       size={16}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
                     />
 
                     <input
@@ -224,14 +208,14 @@ const TaskAssignment = () => {
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Search tasks or employees..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50 sm:w-64"
+                      className={`${inputClass} pl-10 pr-9 sm:w-64`}
                     />
 
                     {search && (
                       <button
                         type="button"
                         onClick={() => setSearch("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-500"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] transition hover:text-[var(--color-danger)]"
                       >
                         <X size={14} />
                       </button>
@@ -242,13 +226,13 @@ const TaskAssignment = () => {
                   <div className="relative">
                     <Filter
                       size={15}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
                     />
 
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
-                      className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-8 text-sm font-medium text-slate-600 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50 sm:w-40"
+                      className={`${inputClass} appearance-none pl-10 pr-8 font-medium sm:w-40`}
                     >
                       <option value="All">All Status</option>
                       <option value="Pending">To Do</option>
@@ -258,15 +242,15 @@ const TaskAssignment = () => {
                   </div>
 
                   {/* View Toggle */}
-                  <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+                  <div className="flex items-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-1">
 
                     <button
                       type="button"
                       onClick={() => setViewMode("board")}
                       className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                         viewMode === "board"
-                          ? "bg-white text-blue-600 shadow-sm"
-                          : "text-slate-500 hover:text-slate-700"
+                          ? "bg-[var(--color-primary)] text-[var(--color-accent)] shadow-sm"
+                          : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
                       }`}
                     >
                       <LayoutGrid size={15} />
@@ -278,8 +262,8 @@ const TaskAssignment = () => {
                       onClick={() => setViewMode("list")}
                       className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                         viewMode === "list"
-                          ? "bg-white text-blue-600 shadow-sm"
-                          : "text-slate-500 hover:text-slate-700"
+                          ? "bg-[var(--color-primary)] text-[var(--color-accent)] shadow-sm"
+                          : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
                       }`}
                     >
                       <List size={15} />
@@ -293,17 +277,19 @@ const TaskAssignment = () => {
 
               {/* Active Filter Summary */}
               {(search || statusFilter !== "All") && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
 
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[var(--color-text-secondary)]">
                     Active filters:
+
                     {search && (
-                      <span className="ml-2 rounded-md bg-blue-50 px-2 py-1 font-semibold text-blue-600">
+                      <span className="ml-2 rounded-md bg-[var(--color-accent-light)] px-2 py-1 font-semibold text-[var(--color-accent-dark)]">
                         Search: {search}
                       </span>
                     )}
+
                     {statusFilter !== "All" && (
-                      <span className="ml-2 rounded-md bg-indigo-50 px-2 py-1 font-semibold text-indigo-600">
+                      <span className="ml-2 rounded-md bg-[var(--color-info-bg)] px-2 py-1 font-semibold text-[var(--color-info)]">
                         {statusFilter}
                       </span>
                     )}
@@ -315,7 +301,7 @@ const TaskAssignment = () => {
                       setSearch("");
                       setStatusFilter("All");
                     }}
-                    className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800"
+                    className="flex items-center gap-1 text-xs font-semibold text-[var(--color-accent-dark)] transition hover:text-[var(--color-primary)]"
                   >
                     <X size={13} />
                     Clear filters
@@ -334,7 +320,7 @@ const TaskAssignment = () => {
                   tasks={tasks}
                   search={search}
                   statusFilter={statusFilter}
-                  onViewDetails={handleViewDetails}
+                  onViewDetails={(task) => setSelectedTaskId(task.id)}
                   onEdit={setEditingTask}
                   onDelete={handleDeleteTask}
                   onStatusChange={handleStatusChange}
@@ -346,7 +332,7 @@ const TaskAssignment = () => {
                   setSearch={setSearch}
                   statusFilter={statusFilter}
                   setStatusFilter={setStatusFilter}
-                  onViewDetails={handleViewDetails}
+                  onViewDetails={(task) => setSelectedTaskId(task.id)}
                   onEdit={setEditingTask}
                   onDelete={handleDeleteTask}
                   onStatusChange={handleStatusChange}
@@ -356,7 +342,14 @@ const TaskAssignment = () => {
             </div>
           </section>
 
-        </>
+      </>
+
+      {selectedTask && (
+        <TaskViewModal
+          task={selectedTask}
+          onClose={() => setSelectedTaskId(null)}
+          onEdit={handleEditFromDetails}
+        />
       )}
 
       {/* Add Task Modal */}

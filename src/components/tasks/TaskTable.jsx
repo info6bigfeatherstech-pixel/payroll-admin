@@ -1,8 +1,5 @@
 import {
-  useState,
-} from "react";
-
-import {
+  Eye,
   Search,
   Pencil,
   Trash2,
@@ -15,7 +12,6 @@ import {
   CheckCircle,
   Clock3,
   AlertCircle,
-  Eye,
   Crown,
 } from "lucide-react";
 
@@ -25,10 +21,10 @@ const TaskTable = ({
   setSearch,
   statusFilter,
   setStatusFilter,
+  onViewDetails,
   onEdit,
   onDelete,
   onStatusChange,
-  onViewDetails,
 }) => {
   const filteredTasks = tasks.filter((task) => {
     const searchValue = String(search || "").toLowerCase();
@@ -66,15 +62,18 @@ const TaskTable = ({
   });
 
   const priorityStyles = {
-    High: "bg-red-50 text-red-700 ring-red-100",
-    Medium: "bg-orange-50 text-orange-700 ring-orange-100",
-    Low: "bg-green-50 text-green-700 ring-green-100",
+    High: "bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-[var(--color-danger)]/20",
+    Medium: "bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-[var(--color-warning)]/20",
+    Low: "bg-[var(--color-success-bg)] text-[var(--color-success)] ring-[var(--color-success)]/20",
   };
 
   const statusStyles = {
-    Pending: "border-orange-100 bg-orange-50 text-orange-700",
-    "In Progress": "border-blue-100 bg-blue-50 text-blue-700",
-    Completed: "border-green-100 bg-green-50 text-green-700",
+    Pending:
+      "border-[var(--color-warning)]/25 bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+    "In Progress":
+      "border-[var(--color-info)]/25 bg-[var(--color-info-bg)] text-[var(--color-info)]",
+    Completed:
+      "border-[var(--color-success)]/25 bg-[var(--color-success-bg)] text-[var(--color-success)]",
   };
 
   const statusIcons = {
@@ -84,11 +83,11 @@ const TaskTable = ({
   };
 
   const avatarColors = [
-    "bg-blue-100 text-blue-700",
-    "bg-purple-100 text-purple-700",
-    "bg-green-100 text-green-700",
-    "bg-orange-100 text-orange-700",
-    "bg-pink-100 text-pink-700",
+    "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
+    "bg-[var(--color-info-bg)] text-[var(--color-info)]",
+    "bg-[var(--color-success-bg)] text-[var(--color-success)]",
+    "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+    "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
   ];
 
   const getInitials = (name) => {
@@ -120,23 +119,27 @@ const TaskTable = ({
     setStatusFilter("All");
   };
 
+  const searchInputClass =
+    "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-2.5 pl-10 pr-9 text-sm text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15 sm:w-64";
+
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
 
       {/* Table Header */}
-      <div className="border-b border-slate-100 p-5 sm:p-6">
+      <div className="border-b border-[var(--color-border)] p-5 sm:p-6">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
 
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
               <ClipboardList size={21} />
             </div>
 
             <div>
-              <h2 className="text-lg font-bold text-slate-800">
+              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
                 Assigned Tasks
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                 Manage and track employee and team assignments.
               </p>
             </div>
@@ -148,7 +151,7 @@ const TaskTable = ({
             <div className="relative">
               <Search
                 size={17}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
               />
 
               <input
@@ -156,13 +159,13 @@ const TaskTable = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search tasks or employees..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50 sm:w-64"
+                className={searchInputClass}
               />
 
               {search && (
                 <button
                   onClick={() => setSearch("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-red-500"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] transition hover:text-[var(--color-danger)]"
                   title="Clear search"
                 >
                   <X size={15} />
@@ -173,13 +176,13 @@ const TaskTable = ({
             <div className="relative">
               <Filter
                 size={16}
-                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
               />
 
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-9 text-sm font-medium text-slate-600 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50 sm:w-44"
+                className="w-full appearance-none rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-2.5 pl-10 pr-9 text-sm font-medium text-[var(--color-text-secondary)] outline-none transition focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15 sm:w-44"
               >
                 <option value="All">All Status</option>
                 <option value="Pending">Pending</option>
@@ -192,14 +195,14 @@ const TaskTable = ({
         </div>
 
         {/* Result Summary */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
-          <p className="text-xs text-slate-500">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-surface-secondary)] px-4 py-3">
+          <p className="text-xs text-[var(--color-text-secondary)]">
             Showing{" "}
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-[var(--color-text-primary)]">
               {filteredTasks.length}
             </span>{" "}
             of{" "}
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-[var(--color-text-primary)]">
               {tasks.length}
             </span>{" "}
             tasks
@@ -208,7 +211,7 @@ const TaskTable = ({
           {(search || statusFilter !== "All") && (
             <button
               onClick={clearFilters}
-              className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 transition hover:text-blue-800"
+              className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent-dark)] transition hover:text-[var(--color-primary)]"
             >
               <X size={14} />
               Clear Filters
@@ -222,7 +225,7 @@ const TaskTable = ({
         <table className="w-full min-w-[1050px] text-left">
 
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/80">
+            <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
               {[
                 "Task Details",
                 "Assigned To",
@@ -233,7 +236,7 @@ const TaskTable = ({
               ].map((heading) => (
                 <th
                   key={heading}
-                  className="px-5 py-4 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+                  className="px-5 py-4 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-secondary)]"
                 >
                   {heading}
                 </th>
@@ -241,10 +244,10 @@ const TaskTable = ({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[var(--color-border)]">
 
             {filteredTasks.length > 0 ? (
-              filteredTasks.map((task, index) => {
+              filteredTasks.map((task) => {
                 const StatusIcon =
                   statusIcons[task.status] || AlertCircle;
 
@@ -270,21 +273,21 @@ const TaskTable = ({
                 return (
                   <tr
                     key={task.id}
-                    className="group transition-colors duration-200 hover:bg-blue-50/40"
+                    className="group transition-colors duration-200 hover:bg-[var(--color-surface-secondary)]"
                   >
 
                     {/* Task Details */}
                     <td className="px-5 py-4">
                       <div className="max-w-[280px]">
-                        <p className="text-sm font-bold text-slate-800 transition group-hover:text-blue-700">
+                        <p className="text-sm font-bold text-[var(--color-text-primary)] transition group-hover:text-[var(--color-accent-dark)]">
                           {task.title}
                         </p>
 
-                        <p className="mt-1.5 truncate text-xs leading-5 text-slate-500">
+                        <p className="mt-1.5 truncate text-xs leading-5 text-[var(--color-text-muted)]">
                           {task.description || "No description provided"}
                         </p>
 
-                        <span className="mt-2 inline-flex rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">
+                        <span className="mt-2 inline-flex rounded-md bg-[var(--color-surface-hover)] px-2 py-1 text-[10px] font-semibold text-[var(--color-text-secondary)]">
                           {isTeam ? "TEAM TASK" : "INDIVIDUAL TASK"}
                         </span>
                       </div>
@@ -294,7 +297,7 @@ const TaskTable = ({
                     <td className="px-5 py-4">
                       <div className="flex min-w-[190px] items-start gap-3">
 
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
                           {isTeam ? (
                             <Users size={19} />
                           ) : (
@@ -305,16 +308,16 @@ const TaskTable = ({
                         <div className="min-w-0">
                           {isTeam ? (
                             <>
-                              <p className="text-sm font-bold text-slate-700">
+                              <p className="text-sm font-bold text-[var(--color-text-primary)]">
                                 Team Assignment
                               </p>
 
-                              <p className="mt-1 text-xs font-medium text-blue-600">
+                              <p className="mt-1 text-xs font-medium text-[var(--color-accent-dark)]">
                                 {assignedEmployees.length} Members
                               </p>
 
                               {teamLeader && (
-                                <p className="mt-1 flex items-center gap-1 text-xs text-amber-600">
+                                <p className="mt-1 flex items-center gap-1 text-xs text-[var(--color-warning)]">
                                   <Crown size={12} />
                                   {teamLeader.name}
                                 </p>
@@ -322,11 +325,11 @@ const TaskTable = ({
                             </>
                           ) : (
                             <>
-                              <p className="whitespace-nowrap text-sm font-semibold text-slate-700">
+                              <p className="whitespace-nowrap text-sm font-semibold text-[var(--color-text-primary)]">
                                 {assignedEmployees[0]?.name || task.employeeName}
                               </p>
 
-                              <p className="mt-1 whitespace-nowrap text-xs text-slate-400">
+                              <p className="mt-1 whitespace-nowrap text-xs text-[var(--color-text-muted)]">
                                 {assignedEmployees[0]?.id || task.employeeId}{" "}
                                 •{" "}
                                 {assignedEmployees[0]?.department || task.department}
@@ -340,7 +343,7 @@ const TaskTable = ({
                                 <div
                                   key={employee.id || employeeIndex}
                                   title={employee.name}
-                                  className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[9px] font-bold ${
+                                  className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-surface)] text-[9px] font-bold ${
                                     avatarColors[
                                       employeeIndex % avatarColors.length
                                     ]
@@ -352,7 +355,7 @@ const TaskTable = ({
                             )}
 
                             {assignedEmployees.length > 4 && (
-                              <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-slate-100 text-[9px] font-bold text-slate-600">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-surface)] bg-[var(--color-surface-hover)] text-[9px] font-bold text-[var(--color-text-secondary)]">
                                 +{assignedEmployees.length - 4}
                               </div>
                             )}
@@ -367,7 +370,7 @@ const TaskTable = ({
                       <span
                         className={`inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-bold ring-1 ring-inset ${
                           priorityStyles[task.priority] ||
-                          "bg-slate-50 text-slate-600 ring-slate-200"
+                          "bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] ring-[var(--color-border)]"
                         }`}
                       >
                         {task.priority || "Normal"}
@@ -376,10 +379,10 @@ const TaskTable = ({
 
                     {/* Due Date */}
                     <td className="px-5 py-4">
-                      <div className="flex items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+                      <div className="flex items-center gap-2 whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
                         <CalendarDays
                           size={15}
-                          className="text-slate-400"
+                          className="text-[var(--color-text-muted)]"
                         />
                         {formatDate(task.dueDate)}
                       </div>
@@ -399,9 +402,9 @@ const TaskTable = ({
                           onChange={(e) =>
                             onStatusChange(task.id, e.target.value)
                           }
-                          className={`appearance-none rounded-lg border py-2 pl-8 pr-7 text-xs font-bold outline-none transition hover:shadow-sm focus:ring-2 focus:ring-blue-100 ${
+                          className={`appearance-none rounded-lg border py-2 pl-8 pr-7 text-xs font-bold outline-none transition hover:shadow-sm focus:ring-2 focus:ring-[var(--color-accent)]/20 ${
                             statusStyles[task.status] ||
-                            "border-slate-200 bg-slate-50 text-slate-600"
+                            "border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]"
                           }`}
                         >
                           <option value="Pending">Pending</option>
@@ -419,7 +422,8 @@ const TaskTable = ({
                         <button
                           onClick={() => onViewDetails?.(task)}
                           title="View Task Details"
-                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-600 transition-all hover:border-indigo-200 hover:bg-indigo-100 hover:shadow-sm active:scale-95"
+                          aria-label={`View details for ${task.title}`}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] active:scale-95"
                         >
                           <Eye size={16} />
                         </button>
@@ -427,7 +431,7 @@ const TaskTable = ({
                         <button
                           onClick={() => onEdit(task)}
                           title="Edit Task"
-                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600 transition-all hover:border-blue-200 hover:bg-blue-100 hover:shadow-sm active:scale-95"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-accent)]/40 bg-[var(--color-accent-light)] text-[var(--color-accent-dark)] transition-all hover:border-[var(--color-accent)] hover:shadow-sm active:scale-95"
                         >
                           <Pencil size={16} />
                         </button>
@@ -435,7 +439,7 @@ const TaskTable = ({
                         <button
                           onClick={() => onDelete(task.id)}
                           title="Delete Task"
-                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-100 bg-red-50 text-red-600 transition-all hover:border-red-200 hover:bg-red-100 hover:shadow-sm active:scale-95"
+                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-danger)]/25 bg-[var(--color-danger-bg)] text-[var(--color-danger)] transition-all hover:border-[var(--color-danger)]/50 hover:shadow-sm active:scale-95"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -451,22 +455,22 @@ const TaskTable = ({
               <tr>
                 <td colSpan="6" className="px-5 py-16 text-center">
 
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-50 text-slate-400">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
                     <UserRound size={28} />
                   </div>
 
-                  <h3 className="mt-4 text-sm font-bold text-slate-700">
+                  <h3 className="mt-4 text-sm font-bold text-[var(--color-text-primary)]">
                     No Tasks Found
                   </h3>
 
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                     Try changing your search or status filter.
                   </p>
 
                   {(search || statusFilter !== "All") && (
                     <button
                       onClick={clearFilters}
-                      className="mt-4 rounded-lg bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
+                      className="mt-4 rounded-lg bg-[var(--color-accent-light)] px-4 py-2 text-xs font-semibold text-[var(--color-accent-dark)] transition hover:bg-[var(--color-accent-soft)]"
                     >
                       Clear Filters
                     </button>
@@ -482,17 +486,17 @@ const TaskTable = ({
       </div>
 
       {/* Footer */}
-      <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)]/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
 
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[var(--color-text-secondary)]">
           Displaying{" "}
-          <span className="font-bold text-slate-700">
+          <span className="font-bold text-[var(--color-text-primary)]">
             {filteredTasks.length}
           </span>{" "}
           task records
         </p>
 
-        <p className="text-xs font-medium text-slate-400">
+        <p className="text-xs font-medium text-[var(--color-text-muted)]">
           Task Management System
         </p>
 

@@ -3,9 +3,9 @@ import {
   UserCheck,
   UserX,
   CalendarClock,
-  TrendingUp,
   ArrowUpRight,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const iconMap = {
   blue: Users,
@@ -16,28 +16,32 @@ const iconMap = {
 
 const colorMap = {
   blue: {
-    bg: "bg-blue-50",
-    text: "text-blue-600",
-    border: "group-hover:border-blue-200",
-    glow: "bg-blue-500",
+    bg: "bg-[var(--color-accent-light)]",
+    text: "text-[var(--color-accent-dark)]",
+    glow: "bg-[var(--color-accent)]",
+    card: "bg-[var(--color-surface)]",
+    border: "hover:border-[var(--color-border-hover)]",
   },
   green: {
-    bg: "bg-emerald-50",
-    text: "text-emerald-600",
-    border: "group-hover:border-emerald-200",
-    glow: "bg-emerald-500",
+    bg: "bg-[var(--color-success-bg)]",
+    text: "text-[var(--color-success)]",
+    glow: "bg-[var(--color-success)]",
+    card: "bg-[var(--color-surface)]",
+    border: "hover:border-[var(--color-success)]",
   },
   red: {
-    bg: "bg-rose-50",
-    text: "text-rose-600",
-    border: "group-hover:border-rose-200",
-    glow: "bg-rose-500",
+    bg: "bg-[var(--color-danger-bg)]",
+    text: "text-[var(--color-danger)]",
+    glow: "bg-[var(--color-danger)]",
+    card: "bg-[var(--color-surface)]",
+    border: "hover:border-[var(--color-danger)]",
   },
   purple: {
-    bg: "bg-violet-50",
-    text: "text-violet-600",
-    border: "group-hover:border-violet-200",
-    glow: "bg-violet-500",
+    bg: "bg-[var(--color-info-bg)]",
+    text: "text-[var(--color-info)]",
+    glow: "bg-[var(--color-info)]",
+    card: "bg-[var(--color-surface)]",
+    border: "hover:border-[var(--color-info)]",
   },
 };
 
@@ -46,52 +50,63 @@ function StatCard({ stat }) {
   const colors = colorMap[stat.color] || colorMap.blue;
 
   return (
-    <div
-      className={`group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${colors.border}`}
+    <Link
+      to={stat.href || "/employees"}
+      aria-label={`${stat.title}: ${stat.value}. ${stat.change}`}
+      className={`group relative block overflow-hidden rounded-2xl border border-[var(--color-border)] ${colors.card} p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--color-accent)]/25 ${colors.border}`}
     >
-      {/* Decorative accent */}
+      {/* Decorative Background */}
       <div
-        className={`absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-[0.04] blur-xl transition-all duration-300 group-hover:opacity-10 ${colors.glow}`}
+        className={`pointer-events-none absolute -right-9 -top-9 h-28 w-28 rounded-full opacity-20 blur-2xl transition-all duration-300 group-hover:opacity-40 ${colors.glow}`}
       />
 
       <div className="relative flex items-start justify-between">
+
+        {/* Icon */}
         <div
-          className={`flex h-12 w-12 items-center justify-center rounded-xl ${colors.bg} ${colors.text} transition-transform duration-300 group-hover:scale-110`}
+          className={`flex h-10 w-10 items-center justify-center rounded-xl ${colors.bg} ${colors.text} transition-transform duration-300 group-hover:scale-105`}
         >
-          <Icon size={23} strokeWidth={2} />
+          <Icon size={20} strokeWidth={1.9} />
         </div>
 
-        <div className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700">
-          <TrendingUp size={13} />
+        {/* Growth Indicator */}
+        <div className="flex items-center gap-1 rounded-full bg-[var(--color-success-bg)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--color-success)]">
+          <ArrowUpRight size={13} />
           {stat.change}
         </div>
+
       </div>
 
-      <div className="relative mt-6">
-        <p className="text-sm font-medium text-slate-500">
+      {/* Statistics */}
+      <div className="relative mt-5">
+
+        <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">
           {stat.title}
         </p>
 
         <div className="mt-1 flex items-end justify-between gap-2">
-          <h3 className="text-3xl font-bold tracking-tight text-slate-900">
+
+          <h3 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             {stat.value}
           </h3>
 
-          <div className="mb-1 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-50 text-slate-400 transition-colors group-hover:bg-slate-100 group-hover:text-slate-700">
-            <ArrowUpRight size={16} />
+          <div className="mb-1 flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)] transition-all duration-200 group-hover:bg-[var(--color-primary)] group-hover:text-[var(--color-accent)]">
+            <ArrowUpRight size={17} />
           </div>
+
         </div>
 
-        <p className="mt-2 text-xs leading-5 text-slate-400">
+        <p className="mt-2 text-[11px] leading-5 text-[var(--color-text-muted)]">
           {stat.description}
         </p>
+
       </div>
 
-      {/* Bottom accent */}
+      {/* Bottom Accent */}
       <div
-        className={`absolute bottom-0 left-0 h-[3px] w-0 transition-all duration-300 group-hover:w-full ${colors.glow}`}
+        className={`absolute bottom-0 left-0 h-0.5 w-0 transition-all duration-300 group-hover:w-full ${colors.glow}`}
       />
-    </div>
+    </Link>
   );
 }
 

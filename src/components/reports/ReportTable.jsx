@@ -15,15 +15,15 @@ const ReportTable = ({ reportType, data, onExport }) => {
     switch (status) {
       case "Paid":
       case "Approved":
-        return "bg-green-100 text-green-700";
+        return "bg-[var(--color-success-bg)] text-[var(--color-success)]";
       case "Processed":
-        return "bg-blue-100 text-blue-700";
+        return "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]";
       case "Pending":
-        return "bg-orange-100 text-orange-700";
+        return "bg-[var(--color-warning-bg)] text-[var(--color-warning)]";
       case "Rejected":
-        return "bg-red-100 text-red-700";
+        return "bg-[var(--color-danger-bg)] text-[var(--color-danger)]";
       default:
-        return "bg-gray-100 text-gray-700";
+        return "bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]";
     }
   };
 
@@ -74,7 +74,7 @@ const ReportTable = ({ reportType, data, onExport }) => {
     if (key === "status") {
       return (
         <span
-          className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusStyle(value)}`}
+          className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusStyle(value)}`}
         >
           {value}
         </span>
@@ -85,18 +85,18 @@ const ReportTable = ({ reportType, data, onExport }) => {
   };
 
   return (
-    <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden">
-      <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100">
+    <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
+      <div className="flex flex-col gap-3 border-b border-[var(--color-border)] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
-            <FileSpreadsheet size={20} />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+            <FileSpreadsheet size={19} />
           </div>
 
           <div>
-            <h3 className="font-semibold text-gray-800">
+            <h3 className="font-bold text-[var(--color-text-primary)]">
               {reportTitles[reportType]}
             </h3>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
               {data.length} records found
             </p>
           </div>
@@ -105,7 +105,7 @@ const ReportTable = ({ reportType, data, onExport }) => {
         <button
           onClick={onExport}
           disabled={!data.length}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-white text-sm hover:bg-primary-dark transition disabled:opacity-50"
+          className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Download size={16} />
           Export CSV
@@ -114,12 +114,12 @@ const ReportTable = ({ reportType, data, onExport }) => {
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-left">
-          <thead className="bg-gray-50 text-gray-600">
+          <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]">
             <tr>
               {currentColumns.map((column) => (
                 <th
                   key={column.key}
-                  className="px-5 py-4 font-semibold whitespace-nowrap"
+                  className="whitespace-nowrap px-5 py-4 text-[10px] font-bold uppercase tracking-[0.12em]"
                 >
                   {column.label}
                 </th>
@@ -127,17 +127,17 @@ const ReportTable = ({ reportType, data, onExport }) => {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-[var(--color-border)]">
             {data.length > 0 ? (
               data.map((row) => (
                 <tr
                   key={row.id}
-                  className="hover:bg-gray-50 transition"
+                  className="transition-colors hover:bg-[var(--color-surface-hover)]"
                 >
                   {currentColumns.map((column) => (
                     <td
                       key={column.key}
-                      className="px-5 py-4 text-gray-700 whitespace-nowrap"
+                      className="whitespace-nowrap px-5 py-4 text-sm text-[var(--color-text-secondary)]"
                     >
                       {renderValue(column.key, row[column.key])}
                     </td>
@@ -148,7 +148,7 @@ const ReportTable = ({ reportType, data, onExport }) => {
               <tr>
                 <td
                   colSpan={currentColumns.length}
-                  className="text-center py-10 text-gray-500"
+                  className="px-5 py-14 text-center text-sm text-[var(--color-text-muted)]"
                 >
                   No report records found.
                 </td>
@@ -157,7 +157,7 @@ const ReportTable = ({ reportType, data, onExport }) => {
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -27,28 +27,28 @@ const TaskBoard = ({
       title: "To Do",
       status: "Pending",
       icon: AlertCircle,
-      color: "text-orange-600",
-      bg: "bg-orange-50",
-      border: "border-orange-200",
-      dot: "bg-orange-500",
+      color: "text-[var(--color-warning)]",
+      bg: "bg-[var(--color-warning-bg)]",
+      border: "border-[var(--color-warning)]/25",
+      lane: "border-l-[var(--color-warning)]",
     },
     {
       title: "In Progress",
       status: "In Progress",
       icon: Clock3,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
-      border: "border-blue-200",
-      dot: "bg-blue-500",
+      color: "text-[var(--color-accent-dark)]",
+      bg: "bg-[var(--color-accent-light)]",
+      border: "border-[var(--color-accent)]/35",
+      lane: "border-l-[var(--color-accent)]",
     },
     {
       title: "Completed",
       status: "Completed",
       icon: CheckCircle2,
-      color: "text-green-600",
-      bg: "bg-green-50",
-      border: "border-green-200",
-      dot: "bg-green-500",
+      color: "text-[var(--color-success)]",
+      bg: "bg-[var(--color-success-bg)]",
+      border: "border-[var(--color-success)]/25",
+      lane: "border-l-[var(--color-success)]",
     },
   ];
 
@@ -222,7 +222,7 @@ const TaskBoard = ({
       </div>
 
       {/* Kanban Columns */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {columns.map((column) => {
           const ColumnIcon = column.icon;
 
@@ -235,10 +235,10 @@ const TaskBoard = ({
               key={column.status}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => handleDrop(event, column.status)}
-              className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4"
+              className={`min-w-0 overflow-hidden rounded-2xl border border-l-4 border-[var(--color-border)] bg-[var(--color-surface-secondary)] shadow-sm ${column.lane}`}
             >
               {/* Column Header */}
-              <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3.5 sm:px-5">
                 <div className="flex items-center gap-2.5">
                   <div
                     className={`flex h-9 w-9 items-center justify-center rounded-xl ${column.bg} ${column.color}`}
@@ -247,10 +247,10 @@ const TaskBoard = ({
                   </div>
 
                   <div>
-                    <h3 className="text-sm font-bold text-slate-800">
+                    <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
                       {column.title}
                     </h3>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[var(--color-text-muted)]">
                       {columnTasks.length} tasks
                     </p>
                   </div>
@@ -264,7 +264,7 @@ const TaskBoard = ({
               </div>
 
               {/* Task Cards */}
-              <div className="min-h-[180px] space-y-3">
+              <div className="grid grid-cols-1 gap-3 p-3 sm:p-4">
                 {columnTasks.length > 0 ? (
                   columnTasks.map((task) => {
                     const employees = getEmployees(task);
@@ -287,7 +287,7 @@ const TaskBoard = ({
                         draggable
                         onDragStart={(event) => handleDragStart(event, task.id)}
                         onClick={() => onViewDetails?.(task)}
-                        className="group cursor-pointer rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+                        className="group cursor-pointer rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-lg hover:shadow-black/[0.04] focus-within:ring-2 focus-within:ring-[var(--color-accent)]/30"
                       >
                         {/* Card Top */}
                         <div className="flex items-start justify-between gap-2">
@@ -300,7 +300,7 @@ const TaskBoard = ({
                             {task.priority || "Normal"} Priority
                           </span>
 
-                          <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+                          <div className="flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                             <button
                               type="button"
                               title="Edit Task"
@@ -328,23 +328,23 @@ const TaskBoard = ({
                         </div>
 
                         {/* Task Title */}
-                        <h4 className="mt-3 text-sm font-bold leading-5 text-slate-800 transition group-hover:text-blue-700">
+                        <h4 className="mt-3 text-sm font-bold leading-5 text-[var(--color-text-primary)] transition group-hover:text-[var(--color-accent-dark)]">
                           {task.title}
                         </h4>
 
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-500">
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-[var(--color-text-secondary)]">
                           {task.description || "No description provided."}
                         </p>
 
                         {/* Task ID and Assignment Type */}
                         <div className="mt-3 flex items-center gap-2">
-                          <span className="text-[10px] font-semibold text-slate-400">
+                          <span className="text-[10px] font-semibold text-[var(--color-text-muted)]">
                             TASK-{task.id}
                           </span>
 
-                          <span className="h-1 w-1 rounded-full bg-slate-300" />
+                          <span className="h-1 w-1 rounded-full bg-[var(--color-border-hover)]" />
 
-                          <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+                          <span className="flex items-center gap-1 text-[10px] font-semibold text-[var(--color-text-secondary)]">
                             {isTeam ? (
                               <Users size={12} />
                             ) : (
@@ -352,6 +352,32 @@ const TaskBoard = ({
                             )}
                             {isTeam ? "Team" : "Individual"}
                           </span>
+                        </div>
+
+                        {/* Assigned team */}
+                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[var(--color-surface-secondary)] px-3 py-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <div className="flex -space-x-2">
+                              {employees.slice(0, 3).map((employee, index) => (
+                                <span
+                                  key={employee.id || index}
+                                  title={employee.name}
+                                  className={`flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--color-surface-secondary)] text-[9px] font-bold ${avatarColors[index % avatarColors.length]}`}
+                                >
+                                  {getInitials(employee.name)}
+                                </span>
+                              ))}
+                            </div>
+                            <span className="truncate text-[11px] font-semibold text-[var(--color-text-secondary)]">
+                              {employees[0]?.name || "Unassigned"}
+                              {employees.length > 1 ? ` +${employees.length - 1}` : ""}
+                            </span>
+                          </div>
+                          {isTeam && task.teamLeaderId && (
+                            <span className="shrink-0 rounded-md bg-[var(--color-accent-light)] px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-[var(--color-accent-dark)]">
+                              Lead set
+                            </span>
+                          )}
                         </div>
 
                         {/* Progress */}
@@ -365,12 +391,12 @@ const TaskBoard = ({
                             </span>
                           </div>
 
-                          <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]">
                             <div
                               className={`h-full rounded-full transition-all ${
                                 task.status === "Completed"
                                   ? "bg-green-500"
-                                  : "bg-blue-500"
+                                  : "bg-[var(--color-accent)]"
                               }`}
                               style={{ width: `${progress}%` }}
                             />
@@ -407,16 +433,20 @@ const TaskBoard = ({
 
                         {/* Card Footer */}
                         <div
-                          className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-semibold ${dueDateInfo.color} ${dueDateInfo.bg}`}
+                          className={`mt-4 flex w-full items-center justify-between gap-1.5 border-t border-[var(--color-border)] pt-3 text-[10px] font-semibold ${dueDateInfo.color}`}
                         >
-                          <CalendarDays size={13} />
-                          {dueDateInfo.label}
+                          <span className="flex items-center gap-1.5">
+                            <CalendarDays size={13} />Due date
+                          </span>
+                          <span className={`rounded-lg px-2.5 py-1 ${dueDateInfo.bg}`}>
+                            {dueDateInfo.label}
+                          </span>
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  <div className="flex min-h-[160px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-white/70 px-4 text-center">
+                  <div className="col-span-full flex min-h-[112px] flex-col items-center justify-center rounded-xl border border-dashed border-[var(--color-border-hover)] bg-[var(--color-surface)] px-4 text-center">
                     <ClipboardList size={25} className="text-slate-300" />
                     <p className="mt-3 text-xs font-semibold text-slate-500">
                       No tasks here

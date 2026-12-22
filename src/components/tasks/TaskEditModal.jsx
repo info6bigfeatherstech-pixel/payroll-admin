@@ -142,24 +142,33 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
   );
 
   return (
-    <div className="fixed left-0 top-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xl sm:p-5">
-      <div className="my-auto w-full max-w-2xl overflow-hidden rounded-3xl border border-white/60 bg-white shadow-2xl">
+    <div
+      className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-md sm:p-5"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="my-auto flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
 
         {/* Header */}
-        <div className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-r from-blue-50 via-white to-indigo-50 px-6 py-5 sm:px-8">
-          <div className="absolute -right-10 -top-12 h-36 w-36 rounded-full bg-blue-200/30 blur-2xl" />
+        <div className="relative shrink-0 overflow-hidden bg-[var(--color-primary)] px-6 py-6 sm:px-8">
+          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.04]" />
+          <div className="absolute -bottom-24 right-32 h-44 w-44 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
 
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-200">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[var(--color-primary)]">
                 <ClipboardList size={23} />
               </div>
 
               <div>
-                <h2 className="text-xl font-bold text-slate-800">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
+                  Task Management
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
                   Edit Task
                 </h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-xs text-white/70">
                   Update task details and assignment.
                 </p>
               </div>
@@ -168,7 +177,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              className="rounded-xl border border-white/10 bg-white/10 p-2.5 text-white transition hover:bg-white/20"
             >
               <X size={19} />
             </button>
@@ -177,33 +186,33 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
 
         <form
           onSubmit={handleSubmit}
-          className="max-h-[75vh] space-y-6 overflow-y-auto p-6 sm:p-8"
+          className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6 sm:p-8"
         >
           {/* Task Information */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <AlignLeft size={18} className="text-blue-600" />
-              <h3 className="font-bold text-slate-800">
+              <AlignLeft size={18} className="text-[var(--color-accent-dark)]" />
+              <h3 className="font-bold text-[var(--color-text-primary)]">
                 Task Information
               </h3>
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
+              <label className="mb-2 block text-sm font-semibold text-[var(--color-text-secondary)]">
                 Task Title *
               </label>
-              <input
+                        <input
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
                 required
                 placeholder="Enter task title"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none transition placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
+              <label className="mb-2 block text-sm font-semibold text-[var(--color-text-secondary)]">
                 Description *
               </label>
               <textarea
@@ -213,16 +222,16 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                 required
                 rows="3"
                 placeholder="Describe the task..."
-                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                className="w-full resize-none rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none transition placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
               />
             </div>
           </div>
 
           {/* Assignment */}
-          <div className="space-y-4 rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">
+          <div className="space-y-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 sm:p-5">
             <div className="flex items-center gap-2">
-              <Users size={18} className="text-blue-600" />
-              <h3 className="font-bold text-slate-800">
+              <Users size={18} className="text-[var(--color-accent-dark)]" />
+              <h3 className="font-bold text-[var(--color-text-primary)]">
                 Task Assignment
               </h3>
             </div>
@@ -233,8 +242,8 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                 onClick={() => handleAssignmentType("individual")}
                 className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition ${
                   formData.assignmentType === "individual"
-                    ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-200"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-accent)] shadow-md shadow-black/10"
+                    : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)]"
                 }`}
               >
                 <UserRound size={17} />
@@ -246,8 +255,8 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                 onClick={() => handleAssignmentType("team")}
                 className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition ${
                   formData.assignmentType === "team"
-                    ? "border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-200"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-accent)] shadow-md shadow-black/10"
+                    : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-border-hover)]"
                 }`}
               >
                 <Users size={17} />
@@ -257,7 +266,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
 
             {formData.assignmentType === "individual" ? (
               <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                <label className="mb-2 block text-sm font-semibold text-[var(--color-text-secondary)]">
                   Select Employee *
                 </label>
 
@@ -271,7 +280,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                     }))
                   }
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
                 >
                   <option value="">Choose employee</option>
                   {employeesForTasks.map((employee) => (
@@ -284,15 +293,15 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
             ) : (
               <>
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  <label className="mb-2 block text-sm font-semibold text-[var(--color-text-secondary)]">
                     Select Team Members *
                   </label>
 
-                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="max-h-48 space-y-2 overflow-y-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
                     {employeesForTasks.map((employee) => (
                       <label
                         key={employee.id}
-                        className="flex cursor-pointer items-center gap-3 rounded-lg p-2.5 transition hover:bg-blue-50"
+                        className="flex cursor-pointer items-center gap-3 rounded-lg p-2.5 transition hover:bg-[var(--color-surface-hover)]"
                       >
                         <input
                           type="checkbox"
@@ -302,10 +311,10 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                           onChange={() =>
                             handleEmployeeSelection(employee.id)
                           }
-                          className="h-4 w-4 rounded accent-blue-600"
+                          className="h-4 w-4 rounded accent-[var(--color-accent-dark)]"
                         />
 
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-accent-light)] text-xs font-bold text-[var(--color-accent-dark)]">
                           {employee.name
                             .split(" ")
                             .map((word) => word[0])
@@ -314,10 +323,10 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                         </div>
 
                         <div>
-                          <p className="text-sm font-semibold text-slate-700">
+                          <p className="text-sm font-semibold text-[var(--color-text-primary)]">
                             {employee.name}
                           </p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-[var(--color-text-muted)]">
                             {employee.department}
                           </p>
                         </div>
@@ -328,8 +337,8 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
 
                 {selectedEmployees.length > 0 && (
                   <div>
-                    <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                      <Crown size={16} className="text-amber-500" />
+                    <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--color-text-secondary)]">
+                      <Crown size={16} className="text-[var(--color-warning)]" />
                       Select Team Leader *
                     </label>
 
@@ -338,7 +347,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                       value={formData.teamLeaderId}
                       onChange={handleChange}
                       required
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                      className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
                     >
                       {selectedEmployees.map((employee) => (
                         <option key={employee.id} value={employee.id}>
@@ -352,8 +361,8 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
             )}
 
             {selectedEmployees.length > 0 && (
-              <div className="rounded-xl border border-blue-100 bg-white p-3">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Selected Employees ({selectedEmployees.length})
                 </p>
 
@@ -361,7 +370,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                   {selectedEmployees.map((employee) => (
                     <span
                       key={employee.id}
-                      className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"
+                      className="rounded-lg bg-[var(--color-accent-light)] px-3 py-1.5 text-xs font-semibold text-[var(--color-accent-dark)]"
                     >
                       {employee.name}
                       {formData.assignmentType === "team" &&
@@ -377,8 +386,8 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
           {/* Priority and Status */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
-                <Flag size={16} className="text-orange-500" />
+              <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--color-text-secondary)]">
+                <Flag size={16} className="text-[var(--color-warning)]" />
                 Priority
               </label>
 
@@ -386,7 +395,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                 name="priority"
                 value={formData.priority}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
               >
                 <option value="Low">Low</option>
                 <option value="Medium">Medium</option>
@@ -395,7 +404,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
+              <label className="mb-2 block text-sm font-semibold text-[var(--color-text-secondary)]">
                 Status
               </label>
 
@@ -403,7 +412,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
                 name="status"
                 value={formData.status}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
               >
                 <option value="Pending">Pending</option>
                 <option value="In Progress">In Progress</option>
@@ -414,8 +423,8 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
 
           {/* Due Date */}
           <div>
-            <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700">
-              <CalendarDays size={16} className="text-blue-600" />
+            <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--color-text-secondary)]">
+              <CalendarDays size={16} className="text-[var(--color-accent-dark)]" />
               Due Date *
             </label>
 
@@ -425,16 +434,16 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
               value={formData.dueDate}
               onChange={handleChange}
               required
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
             />
           </div>
 
           {/* Footer */}
-          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 border-t border-[var(--color-border)] pt-5 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
             >
               Cancel
             </button>
@@ -442,7 +451,7 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
             <button
               type="submit"
               disabled={selectedEmployees.length === 0}
-              className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-[var(--color-primary)] px-6 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
             >
               Update Task
             </button>

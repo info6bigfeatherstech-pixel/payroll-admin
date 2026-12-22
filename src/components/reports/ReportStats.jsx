@@ -11,48 +11,48 @@ const ReportStats = ({ summary }) => {
       title: "Total Employees",
       value: summary.totalEmployees,
       icon: Users,
-      color: "bg-blue-100 text-blue-600",
+      color: "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
     },
     {
       title: "Present Today",
       value: summary.presentToday,
       icon: UserCheck,
-      color: "bg-green-100 text-green-600",
+      color: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
     },
     {
       title: "Leave Requests",
       value: summary.leaveRequests,
       icon: CalendarDays,
-      color: "bg-orange-100 text-orange-600",
+      color: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
     },
     {
       title: "Payroll Processed",
       value: summary.payrollProcessed,
       icon: Wallet,
-      color: "bg-purple-100 text-purple-600",
+      color: "bg-[var(--color-info-bg)] text-[var(--color-info)]",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((item) => {
         const Icon = item.icon;
 
         return (
           <div
             key={item.title}
-            className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm"
+            className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md hover:shadow-black/[0.04]"
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">{item.title}</p>
-                <h3 className="text-2xl font-bold text-gray-800 mt-2">
+                <p className="text-sm font-medium text-[var(--color-text-secondary)]">{item.title}</p>
+                <h3 className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
                   {item.value}
                 </h3>
               </div>
 
-              <div className={`p-3 rounded-xl ${item.color}`}>
-                <Icon size={23} />
+              <div className={`rounded-xl p-2.5 transition-transform duration-300 group-hover:scale-105 ${item.color}`}>
+                <Icon size={19} />
               </div>
             </div>
           </div>

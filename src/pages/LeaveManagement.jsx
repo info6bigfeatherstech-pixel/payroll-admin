@@ -158,60 +158,60 @@ function LeaveManagement() {
       {/* Overview Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <ClipboardList size={21} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+              <ClipboardList size={19} />
             </div>
             <ArrowUpRight size={18} className="text-slate-300" />
           </div>
-          <p className="mt-5 text-sm font-medium text-slate-500">
+          <p className="mt-4 text-[13px] font-medium text-[var(--color-text-secondary)]">
             Total Leave Requests
           </p>
-          <h3 className="mt-1 text-3xl font-bold text-slate-800">
+          <h3 className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
             {leaves.length}
           </h3>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
             All submitted applications
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-              <Clock3 size={21} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-warning-bg)] text-[var(--color-warning)]">
+              <Clock3 size={19} />
             </div>
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
               Awaiting
             </span>
           </div>
-          <p className="mt-5 text-sm font-medium text-slate-500">
+          <p className="mt-4 text-[13px] font-medium text-[var(--color-text-secondary)]">
             Pending Approval
           </p>
-          <h3 className="mt-1 text-3xl font-bold text-slate-800">
+          <h3 className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
             {pendingCount}
           </h3>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
             Requests requiring attention
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="flex items-center justify-between">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck size={21} />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-success-bg)] text-[var(--color-success)]">
+              <ShieldCheck size={19} />
             </div>
             <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
               Approved
             </span>
           </div>
-          <p className="mt-5 text-sm font-medium text-slate-500">
+          <p className="mt-4 text-[13px] font-medium text-[var(--color-text-secondary)]">
             Approved Requests
           </p>
-          <h3 className="mt-1 text-3xl font-bold text-slate-800">
+          <h3 className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
             {approvedCount}
           </h3>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
             Successfully approved leaves
           </p>
         </div>

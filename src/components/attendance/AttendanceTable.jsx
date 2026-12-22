@@ -14,10 +14,14 @@ import {
 } from "lucide-react";
 
 const statusStyles = {
-  Present: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100",
-  Absent: "bg-rose-50 text-rose-700 ring-1 ring-rose-100",
-  Late: "bg-amber-50 text-amber-700 ring-1 ring-amber-100",
-  "On Leave": "bg-purple-50 text-purple-700 ring-1 ring-purple-100",
+  Present:
+    "bg-[var(--color-success-bg)] text-[var(--color-success)] ring-1 ring-[var(--color-success)]/20",
+  Absent:
+    "bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-1 ring-[var(--color-danger)]/20",
+  Late:
+    "bg-[var(--color-warning-bg)] text-[var(--color-warning)] ring-1 ring-[var(--color-warning)]/20",
+  "On Leave":
+    "bg-[var(--color-info-bg)] text-[var(--color-info)] ring-1 ring-[var(--color-info)]/20",
 };
 
 function AttendanceTable({ records, onEdit }) {
@@ -48,30 +52,30 @@ function AttendanceTable({ records, onEdit }) {
       .toUpperCase();
 
   const avatarColors = [
-    "bg-blue-50 text-blue-700",
-    "bg-purple-50 text-purple-700",
-    "bg-emerald-50 text-emerald-700",
-    "bg-orange-50 text-orange-700",
-    "bg-pink-50 text-pink-700",
+    "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
+    "bg-[var(--color-info-bg)] text-[var(--color-info)]",
+    "bg-[var(--color-success-bg)] text-[var(--color-success)]",
+    "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+    "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
   ];
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-card">
+    <div className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
 
       {/* Table Header */}
-      <div className="flex flex-col justify-between gap-5 border-b border-slate-100 p-5 sm:p-6 lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-5 border-b border-[var(--color-border)] p-5 sm:p-6 lg:flex-row lg:items-center">
 
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-primary">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
             <CalendarDays size={21} />
           </div>
 
           <div>
-            <h3 className="text-base font-bold text-slate-800">
+            <h3 className="text-base font-bold text-[var(--color-text-primary)]">
               Employee Attendance
             </h3>
 
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
               Manage and review daily attendance records
             </p>
           </div>
@@ -80,20 +84,23 @@ function AttendanceTable({ records, onEdit }) {
         <div className="flex flex-col gap-3 sm:flex-row">
 
           {/* Search */}
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 transition focus-within:border-primary focus-within:bg-white">
-            <Search size={17} className="shrink-0 text-slate-400" />
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 transition focus-within:border-[var(--color-accent-dark)] focus-within:bg-[var(--color-surface)]">
+            <Search
+              size={17}
+              className="shrink-0 text-[var(--color-text-muted)]"
+            />
 
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search employee..."
-              className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 sm:w-44"
+              className="w-full bg-transparent text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)] sm:w-44"
             />
 
             {search && (
               <button
                 onClick={() => setSearch("")}
-                className="text-slate-400 transition hover:text-slate-700"
+                className="text-[var(--color-text-muted)] transition hover:text-[var(--color-text-primary)]"
                 title="Clear search"
               >
                 <X size={15} />
@@ -102,13 +109,16 @@ function AttendanceTable({ records, onEdit }) {
           </div>
 
           {/* Status Filter */}
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
-            <Filter size={15} className="text-slate-400" />
+          <div className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3">
+            <Filter
+              size={15}
+              className="text-[var(--color-text-muted)]"
+            />
 
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="min-w-0 bg-transparent py-2.5 text-sm font-medium text-slate-600 outline-none"
+              className="min-w-0 bg-transparent py-2.5 text-sm font-medium text-[var(--color-text-secondary)] outline-none"
             >
               <option value="All">All Status</option>
               <option value="Present">Present</option>
@@ -122,21 +132,24 @@ function AttendanceTable({ records, onEdit }) {
       </div>
 
       {/* Result Summary */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50/60 px-5 py-3 sm:px-6">
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <Users size={15} className="text-slate-400" />
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--color-surface-secondary)] px-5 py-3 sm:px-6">
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
+          <Users
+            size={15}
+            className="text-[var(--color-text-muted)]"
+          />
           Showing
-          <span className="font-bold text-slate-700">
+          <span className="font-bold text-[var(--color-text-primary)]">
             {filteredRecords.length}
           </span>
           of
-          <span className="font-bold text-slate-700">
+          <span className="font-bold text-[var(--color-text-primary)]">
             {records.length}
           </span>
           records
         </div>
 
-        <span className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-muted)]">
           <ArrowUpRight size={14} />
           Daily Attendance
         </span>
@@ -144,10 +157,9 @@ function AttendanceTable({ records, onEdit }) {
 
       {/* Table */}
       <div className="overflow-x-auto">
-
         <table className="w-full min-w-[1000px] text-left">
 
-          <thead className="border-b border-slate-100 bg-white">
+          <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
             <tr>
               {[
                 "Employee",
@@ -161,7 +173,7 @@ function AttendanceTable({ records, onEdit }) {
               ].map((heading) => (
                 <th
                   key={heading}
-                  className="whitespace-nowrap px-5 py-4 text-[11px] font-bold uppercase tracking-wider text-slate-400"
+                  className="whitespace-nowrap px-5 py-4 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]"
                 >
                   {heading}
                 </th>
@@ -169,12 +181,12 @@ function AttendanceTable({ records, onEdit }) {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[var(--color-border)]">
 
             {filteredRecords.map((employee, index) => (
               <tr
                 key={employee.id}
-                className="group transition-colors duration-200 hover:bg-blue-50/30"
+                className="group transition-colors duration-200 hover:bg-[var(--color-surface-secondary)]"
               >
 
                 {/* Employee */}
@@ -190,11 +202,11 @@ function AttendanceTable({ records, onEdit }) {
                     </div>
 
                     <div>
-                      <p className="whitespace-nowrap text-sm font-bold text-slate-700">
+                      <p className="whitespace-nowrap text-sm font-bold text-[var(--color-text-primary)]">
                         {employee.name}
                       </p>
 
-                      <p className="mt-1 text-xs font-medium text-slate-400">
+                      <p className="mt-1 text-xs font-medium text-[var(--color-text-muted)]">
                         {employee.employeeId}
                       </p>
                     </div>
@@ -204,30 +216,36 @@ function AttendanceTable({ records, onEdit }) {
 
                 {/* Department */}
                 <td className="px-5 py-4">
-                  <span className="whitespace-nowrap text-sm font-medium text-slate-600">
+                  <span className="whitespace-nowrap text-sm font-medium text-[var(--color-text-secondary)]">
                     {employee.department}
                   </span>
                 </td>
 
                 {/* Check In */}
                 <td className="px-5 py-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                    <Clock3 size={14} className="text-emerald-500" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
+                    <Clock3
+                      size={14}
+                      className="text-[var(--color-success)]"
+                    />
                     {employee.checkIn || "--"}
                   </div>
                 </td>
 
                 {/* Check Out */}
                 <td className="px-5 py-4">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                    <Clock3 size={14} className="text-orange-400" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
+                    <Clock3
+                      size={14}
+                      className="text-[var(--color-warning)]"
+                    />
                     {employee.checkOut || "--"}
                   </div>
                 </td>
 
                 {/* Working Hours */}
                 <td className="px-5 py-4">
-                  <span className="whitespace-nowrap text-sm font-semibold text-slate-600">
+                  <span className="whitespace-nowrap text-sm font-semibold text-[var(--color-text-secondary)]">
                     {employee.workingHours || "--"}
                   </span>
                 </td>
@@ -237,14 +255,23 @@ function AttendanceTable({ records, onEdit }) {
                   <div className="flex items-center gap-2 whitespace-nowrap">
 
                     {employee.method === "Biometric" ? (
-                      <Fingerprint size={16} className="text-blue-600" />
+                      <Fingerprint
+                        size={16}
+                        className="text-[var(--color-accent-dark)]"
+                      />
                     ) : employee.method === "Face Recognition" ? (
-                      <ScanFace size={16} className="text-purple-600" />
+                      <ScanFace
+                        size={16}
+                        className="text-[var(--color-info)]"
+                      />
                     ) : (
-                      <CalendarDays size={16} className="text-slate-400" />
+                      <CalendarDays
+                        size={16}
+                        className="text-[var(--color-text-muted)]"
+                      />
                     )}
 
-                    <span className="text-xs font-semibold text-slate-600">
+                    <span className="text-xs font-semibold text-[var(--color-text-secondary)]">
                       {employee.method || "Manual"}
                     </span>
                   </div>
@@ -255,7 +282,7 @@ function AttendanceTable({ records, onEdit }) {
                   <span
                     className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ${
                       statusStyles[employee.status] ||
-                      "bg-slate-100 text-slate-600"
+                      "bg-[var(--color-surface-hover)] text-[var(--color-text-secondary)]"
                     }`}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -268,7 +295,7 @@ function AttendanceTable({ records, onEdit }) {
                   <button
                     onClick={() => onEdit(employee)}
                     title="Edit attendance"
-                    className="rounded-xl border border-slate-200 p-2.5 text-slate-500 transition hover:border-blue-200 hover:bg-blue-50 hover:text-primary"
+                    className="rounded-xl border border-[var(--color-border)] p-2.5 text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-accent-light)] hover:text-[var(--color-accent-dark)]"
                   >
                     <Pencil size={15} />
                   </button>
@@ -282,15 +309,15 @@ function AttendanceTable({ records, onEdit }) {
               <tr>
                 <td colSpan="8" className="px-5 py-16 text-center">
 
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-400">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
                     <Search size={24} />
                   </div>
 
-                  <h3 className="mt-4 text-sm font-bold text-slate-700">
+                  <h3 className="mt-4 text-sm font-bold text-[var(--color-text-primary)]">
                     No attendance records found
                   </h3>
 
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                     Try changing your search or status filter.
                   </p>
 
@@ -300,7 +327,7 @@ function AttendanceTable({ records, onEdit }) {
                         setSearch("");
                         setStatusFilter("All");
                       }}
-                      className="mt-4 text-xs font-bold text-primary hover:underline"
+                      className="mt-4 text-xs font-bold text-[var(--color-accent-dark)] hover:underline"
                     >
                       Clear all filters
                     </button>
@@ -315,13 +342,13 @@ function AttendanceTable({ records, onEdit }) {
       </div>
 
       {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] px-5 py-4 sm:px-6">
 
-        <p className="text-xs font-medium text-slate-400">
+        <p className="text-xs font-medium text-[var(--color-text-muted)]">
           Showing {filteredRecords.length} attendance records
         </p>
 
-        <span className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-500">
+        <span className="rounded-lg bg-[var(--color-surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)]">
           Attendance Overview
         </span>
 

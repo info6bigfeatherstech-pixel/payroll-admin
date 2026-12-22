@@ -88,13 +88,13 @@ function LeaveStats({ leaves }) {
         return (
           <div
             key={stat.title}
-            className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+            className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
           >
             <div className="flex items-center justify-between">
               <div
-                className={`flex h-12 w-12 items-center justify-center rounded-xl ${style.icon}`}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}
               >
-                <Icon size={22} strokeWidth={2} />
+                <Icon size={19} strokeWidth={2} />
               </div>
 
               <ArrowUpRight
@@ -103,21 +103,21 @@ function LeaveStats({ leaves }) {
               />
             </div>
 
-            <div className="mt-5">
-              <p className="text-sm font-medium text-slate-500">
+            <div className="mt-4">
+              <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">
                 {stat.title}
               </p>
 
-              <h3 className="mt-1 text-3xl font-bold tracking-tight text-slate-800">
+              <h3 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
                 {stat.value}
               </h3>
 
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
                 {stat.description}
               </p>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-4">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-400">
                   Share of requests

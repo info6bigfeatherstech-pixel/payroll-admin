@@ -74,29 +74,29 @@ function AttendanceStats({ records }) {
 
   const styles = {
     blue: {
-      icon: "bg-blue-50 text-blue-600",
-      bar: "bg-blue-500",
-      accent: "bg-blue-50",
+      icon: "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
+      bar: "bg-[var(--color-accent)]",
+      accent: "bg-[var(--color-accent-light)]",
     },
     green: {
-      icon: "bg-emerald-50 text-emerald-600",
-      bar: "bg-emerald-500",
-      accent: "bg-emerald-50",
+      icon: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
+      bar: "bg-[var(--color-success)]",
+      accent: "bg-[var(--color-success-bg)]",
     },
     red: {
-      icon: "bg-rose-50 text-rose-600",
-      bar: "bg-rose-500",
-      accent: "bg-rose-50",
+      icon: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
+      bar: "bg-[var(--color-danger)]",
+      accent: "bg-[var(--color-danger-bg)]",
     },
     orange: {
-      icon: "bg-amber-50 text-amber-600",
-      bar: "bg-amber-500",
-      accent: "bg-amber-50",
+      icon: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+      bar: "bg-[var(--color-warning)]",
+      accent: "bg-[var(--color-warning-bg)]",
     },
     purple: {
-      icon: "bg-purple-50 text-purple-600",
-      bar: "bg-purple-500",
-      accent: "bg-purple-50",
+      icon: "bg-[var(--color-info-bg)] text-[var(--color-info)]",
+      bar: "bg-[var(--color-info)]",
+      accent: "bg-[var(--color-info-bg)]",
     },
   };
 
@@ -109,47 +109,47 @@ function AttendanceStats({ records }) {
         return (
           <div
             key={stat.title}
-            className="group relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-slate-200 hover:shadow-lg"
+            className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"
           >
             <div className="flex items-start justify-between">
               <div
-                className={`flex h-12 w-12 items-center justify-center rounded-xl ${style.icon}`}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}
               >
-                <Icon size={22} strokeWidth={2} />
+                <Icon size={19} strokeWidth={2} />
               </div>
 
               <div className={`rounded-lg p-2 ${style.accent}`}>
                 <ArrowUpRight
                   size={16}
-                  className="text-slate-400 transition group-hover:text-slate-700"
+                  className="text-[var(--color-text-muted)] transition group-hover:text-[var(--color-text-primary)]"
                 />
               </div>
             </div>
 
-            <div className="mt-5">
-              <p className="text-sm font-medium text-slate-500">
+            <div className="mt-4">
+              <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">
                 {stat.title}
               </p>
 
               <div className="mt-1 flex items-end justify-between gap-2">
-                <h3 className="text-3xl font-bold tracking-tight text-slate-800">
+                <h3 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
                   {stat.value}
                 </h3>
 
                 {stat.percentage !== null && (
-                  <span className="mb-1 text-xs font-bold text-slate-500">
+                  <span className="mb-1 text-xs font-bold text-[var(--color-text-muted)]">
                     {stat.percentage}%
                   </span>
                 )}
               </div>
 
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
                 {stat.subtitle}
               </p>
             </div>
 
             {stat.percentage !== null && (
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
                   style={{
