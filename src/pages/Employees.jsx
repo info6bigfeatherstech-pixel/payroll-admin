@@ -33,6 +33,7 @@ function Employees() {
   const canCreate = hasPermission(role, PERMISSIONS.EMPLOYEES_CREATE);
   const canEdit = hasPermission(role, PERMISSIONS.EMPLOYEES_EDIT);
   const canDelete = hasPermission(role, PERMISSIONS.EMPLOYEES_DELETE);
+  const canViewProfile = hasPermission(role, PERMISSIONS.EMPLOYEES_VIEW);
   const canViewCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_VIEW);
   const canEditCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_EDIT);
   const [search, setSearch] = useState("");
@@ -764,6 +765,7 @@ function Employees() {
       {viewingEmployee && createPortal(
         <EmployeeHistoryModal
           employee={viewingEmployee}
+          canViewProfile={canViewProfile}
           canViewCompensation={canViewCompensation}
           onClose={() => setViewingEmployee(null)}
         />,

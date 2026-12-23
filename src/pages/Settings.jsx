@@ -443,92 +443,16 @@ const Settings = () => {
                 Leave Policies
               </h2>
               <p className="mt-1 text-sm text-gray-500">
-                Configure annual leave allowances for employees.
+                Employees share one monthly leave allowance across leave types.
               </p>
 
-              <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Casual Leave (Days / Year)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={settings.leave.casualLeave}
-                    onChange={(e) =>
-                      updateSettings(
-                        "leave",
-                        "casualLeave",
-                        Number(e.target.value),
-                      )
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Sick Leave (Days / Year)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={settings.leave.sickLeave}
-                    onChange={(e) =>
-                      updateSettings(
-                        "leave",
-                        "sickLeave",
-                        Number(e.target.value),
-                      )
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Earned Leave (Days / Year)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={settings.leave.earnedLeave}
-                    onChange={(e) =>
-                      updateSettings(
-                        "leave",
-                        "earnedLeave",
-                        Number(e.target.value),
-                      )
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2.5 outline-none focus:border-primary"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-7 rounded-lg border border-gray-200 p-4">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-sm font-semibold text-gray-800">
-                      Allow Leave Carry Forward
-                    </h3>
-                    <p className="mt-1 text-xs text-gray-500">
-                      Allow unused eligible leave days to move to the next year.
-                    </p>
-                  </div>
-
-                  <input
-                    type="checkbox"
-                    checked={settings.leave.allowCarryForward}
-                    onChange={(e) =>
-                      updateSettings(
-                        "leave",
-                        "allowCarryForward",
-                        e.target.checked,
-                      )
-                    }
-                    className="h-5 w-5 accent-primary"
-                  />
-                </div>
+              <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-5">
+                <p className="text-sm font-semibold text-gray-800">
+                  {initialSettings.leave.monthlyLeaveAllowance} days per employee, per month
+                </p>
+                <p className="mt-1 text-xs leading-5 text-gray-500">
+                  Casual, sick, earned, or unpaid leave uses the same monthly balance. Approved leave days are deducted from the balance.
+                </p>
               </div>
             </div>
           )}

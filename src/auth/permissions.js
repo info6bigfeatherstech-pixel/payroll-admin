@@ -90,6 +90,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.PAYROLL_EXPORT,
     PERMISSIONS.SALARY_RECORDS_VIEW,
     PERMISSIONS.SALARY_RECORDS_EXPORT,
+    PERMISSIONS.REPORTS_VIEW,
+    PERMISSIONS.REPORTS_EXPORT,
   ]),
 
   // Employee permissions are scoped to the signed-in employee's own record.

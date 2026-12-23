@@ -24,9 +24,10 @@ import { useWorkspace } from "../context/WorkspaceContext";
 import LeaveStats from "../components/leaves/LeaveStats";
 import LeaveTable from "../components/leaves/LeaveTable";
 import LeaveDetailsModal from "../components/leaves/LeaveDetailsModal";
+import LeaveBalancePanel from "../components/leaves/LeaveBalancePanel";
 
 function LeaveManagement() {
-  const { role, leaves, setLeaves, addNotification } = useWorkspace();
+  const { role, employees, leaves, setLeaves, addNotification } = useWorkspace();
   const canCreate = hasPermission(role, PERMISSIONS.LEAVES_CREATE);
   const canReset = role === ROLES.SUPER_ADMIN;
   const [selectedLeave, setSelectedLeave] = useState(null);
@@ -246,6 +247,8 @@ function LeaveManagement() {
 
         <LeaveStats leaves={leaves} />
       </section>
+
+      <LeaveBalancePanel employees={employees} leaves={leaves} />
 
       {/* Leave Requests */}
       <section className="space-y-4">

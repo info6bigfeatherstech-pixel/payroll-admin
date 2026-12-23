@@ -15,13 +15,20 @@ const ReportTable = ({ reportType, data, onExport }) => {
     switch (status) {
       case "Paid":
       case "Approved":
+      case "Present":
+      case "Submitted":
         return "bg-[var(--color-success-bg)] text-[var(--color-success)]";
       case "Processed":
         return "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]";
       case "Pending":
+      case "Late":
+      case "Not submitted":
         return "bg-[var(--color-warning-bg)] text-[var(--color-warning)]";
       case "Rejected":
+      case "Absent":
         return "bg-[var(--color-danger-bg)] text-[var(--color-danger)]";
+      case "On Leave":
+        return "bg-[var(--color-info-bg)] text-[var(--color-info)]";
       default:
         return "bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]";
     }
@@ -46,6 +53,32 @@ const ReportTable = ({ reportType, data, onExport }) => {
       { key: "netSalary", label: "Net Salary" },
       { key: "status", label: "Status" },
     ],
+    "salary-history": [
+      { key: "employeeId", label: "Employee ID" },
+      { key: "name", label: "Employee Name" },
+      { key: "department", label: "Department" },
+      { key: "basicSalary", label: "Basic Salary" },
+      { key: "allowances", label: "Allowances" },
+      { key: "deductions", label: "Deductions" },
+      { key: "grossSalary", label: "Gross Salary" },
+      { key: "netSalary", label: "Net Salary" },
+      { key: "paymentDate", label: "Payment Date" },
+      { key: "status", label: "Status" },
+    ],
+    "end-of-day": [
+      { key: "employeeId", label: "Employee ID" },
+      { key: "name", label: "Employee Name" },
+      { key: "department", label: "Department" },
+      { key: "checkIn", label: "Check In" },
+      { key: "checkOut", label: "Check Out" },
+      { key: "workingHours", label: "Working Hours" },
+      { key: "status", label: "Attendance Status" },
+      { key: "method", label: "Method" },
+      { key: "workSummary", label: "Work completed today" },
+      { key: "pendingWork", label: "Pending work / blockers" },
+      { key: "reportStatus", label: "EOD report" },
+      { key: "submittedAt", label: "Submitted at" },
+    ],
     leave: [
       { key: "employeeId", label: "Employee ID" },
       { key: "name", label: "Employee Name" },
@@ -61,17 +94,19 @@ const ReportTable = ({ reportType, data, onExport }) => {
   const reportTitles = {
     attendance: "Attendance Report",
     payroll: "Payroll Report",
+    "salary-history": "Employee Salary History",
+    "end-of-day": "End of Day Report",
     leave: "Leave Report",
   };
 
   const renderValue = (key, value) => {
     if (
-      ["grossSalary", "deductions", "netSalary"].includes(key)
+      ["basicSalary", "allowances", "grossSalary", "deductions", "netSalary"].includes(key)
     ) {
       return formatCurrency(value);
     }
 
-    if (key === "status") {
+    if (key === "status" || key === "reportStatus") {
       return (
         <span
           className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold ${getStatusStyle(value)}`}
@@ -79,6 +114,10 @@ const ReportTable = ({ reportType, data, onExport }) => {
           {value}
         </span>
       );
+    }
+
+    if (key === "workSummary" || key === "pendingWork") {
+      return <span className="block min-w-[220px] max-w-[360px] whitespace-normal leading-5">{value ?? "—"}</span>;
     }
 
     return value ?? "-";
@@ -113,8 +152,8 @@ const ReportTable = ({ reportType, data, onExport }) => {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]">
+        <table className="w-full min-w-max text-left text-sm">
+          <thead className="sticky top-0 z-10 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]">
             <tr>
               {currentColumns.map((column) => (
                 <th
@@ -132,12 +171,12 @@ const ReportTable = ({ reportType, data, onExport }) => {
               data.map((row) => (
                 <tr
                   key={row.id}
-                  className="transition-colors hover:bg-[var(--color-surface-hover)]"
+                  className="transition-colors odd:bg-[var(--color-surface)] even:bg-[var(--color-surface-secondary)]/35 hover:bg-[var(--color-surface-hover)]"
                 >
                   {currentColumns.map((column) => (
                     <td
                       key={column.key}
-                      className="whitespace-nowrap px-5 py-4 text-sm text-[var(--color-text-secondary)]"
+                      className="whitespace-nowrap px-5 py-3.5 text-sm text-[var(--color-text-secondary)]"
                     >
                       {renderValue(column.key, row[column.key])}
                     </td>

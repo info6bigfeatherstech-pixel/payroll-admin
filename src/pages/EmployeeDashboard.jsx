@@ -11,6 +11,7 @@ import { useWorkspace } from "../context/WorkspaceContext";
 import SelfAttendanceCard from "../components/employee/SelfAttendanceCard";
 import EmployeePayslips from "../components/employee/EmployeePayslips";
 import AttendanceCorrectionCard from "../components/employee/AttendanceCorrectionCard";
+import EmployeeEndOfDayReport from "../components/employee/EmployeeEndOfDayReport";
 
 const taskStatusStyles = {
   Pending: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
@@ -103,6 +104,7 @@ function EmployeeDashboard() {
       </section>
 
       <SelfAttendanceCard employee={employee} />
+      <EmployeeEndOfDayReport key={`eod-${employee.employeeId}`} employee={employee} />
 
       <section className="grid gap-3 sm:grid-cols-3">
         {stats.map((stat) => {

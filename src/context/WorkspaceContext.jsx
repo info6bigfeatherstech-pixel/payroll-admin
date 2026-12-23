@@ -3,6 +3,7 @@ import { departments as defaultDepartments, employeeData } from "../data/dummyDa
 import { attendanceData, demoEmployeeMonthlyHistory } from "../data/attendanceData";
 import { initialTasks } from "../data/taskData";
 import { leaveData } from "../data/leaveData";
+import { demoEndOfDayReports } from "../data/endOfDayReportData";
 import { ROLES } from "../auth/permissions";
 
 // Keep one context object during Vite hot reloads. Recreating the context while
@@ -56,6 +57,15 @@ export function WorkspaceProvider({ children }) {
     const knownIds = new Set(stored.map((leave) => leave.id));
     return [...stored, ...demoLeaveHistory.filter((leave) => !knownIds.has(leave.id))];
   });
+  const [endOfDayReports, setEndOfDayReports] = useState(() => {
+    const stored = readStored("payroll.endOfDayReports", []);
+    const savedReports = Array.isArray(stored) ? stored : [];
+    const savedKeys = new Set(savedReports.map((report) => `${report.employeeId}:${report.date}`));
+    return [
+      ...savedReports,
+      ...demoEndOfDayReports.filter((report) => !savedKeys.has(`${report.employeeId}:${report.date}`)),
+    ];
+  });
   const [employeeDocuments, setEmployeeDocuments] = useState(() => readStored("payroll.employeeDocuments", []));
   const [attendanceCorrectionRequests, setAttendanceCorrectionRequests] = useState(() => readStored("payroll.attendanceCorrectionRequests", []));
   const [notifications, setNotifications] = useState(() => readStored("payroll.notifications", []));
@@ -105,6 +115,14 @@ export function WorkspaceProvider({ children }) {
   }, [leaves]);
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem("payroll.endOfDayReports", JSON.stringify(endOfDayReports));
+    } catch {
+      // Keep end-of-day reports available in memory when browser storage is unavailable.
+    }
+  }, [endOfDayReports]);
+
+  useEffect(() => {
     try { window.localStorage.setItem("payroll.employeeDocuments", JSON.stringify(employeeDocuments)); } catch { /* Keep documents available in memory when browser storage is full. */ }
   }, [employeeDocuments]);
 
@@ -139,7 +157,7 @@ export function WorkspaceProvider({ children }) {
   }, [employees, activeEmployeeId]);
 
   const addNotification = useCallback((employeeId, title, message, type = "info") => setNotifications((current) => [{ id: `NOTICE-${employeeId}-${Date.now()}`, employeeId, title, message, type, createdAt: new Date().toISOString(), read: false }, ...current]), []);
-  const value = useMemo(() => ({ departments, setDepartments, employees, setEmployees, attendance, setAttendance, tasks, setTasks, leaves, setLeaves, employeeDocuments, setEmployeeDocuments, attendanceCorrectionRequests, setAttendanceCorrectionRequests, notifications, setNotifications, addNotification, role, setRole, activeEmployeeId, setActiveEmployeeId }), [departments, employees, attendance, tasks, leaves, employeeDocuments, attendanceCorrectionRequests, notifications, addNotification, role, activeEmployeeId]);
+  const value = useMemo(() => ({ departments, setDepartments, employees, setEmployees, attendance, setAttendance, tasks, setTasks, leaves, setLeaves, endOfDayReports, setEndOfDayReports, employeeDocuments, setEmployeeDocuments, attendanceCorrectionRequests, setAttendanceCorrectionRequests, notifications, setNotifications, addNotification, role, setRole, activeEmployeeId, setActiveEmployeeId }), [departments, employees, attendance, tasks, leaves, endOfDayReports, employeeDocuments, attendanceCorrectionRequests, notifications, addNotification, role, activeEmployeeId]);
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 

@@ -4,6 +4,8 @@ import { CalendarDays, FileSpreadsheet } from "lucide-react";
 import ReportStats from "../components/reports/ReportStats";
 import ReportFilters from "../components/reports/ReportFilters";
 import ReportTable from "../components/reports/ReportTable";
+import EmployeeReportSection from "../components/reports/EmployeeReportSection";
+import { useWorkspace } from "../context/WorkspaceContext";
 
 import {
   reportSummary,
@@ -11,27 +13,93 @@ import {
   payrollReport,
   leaveReport,
 } from "../data/reportData";
+import { salaryRecords } from "../data/salaryRecordData";
+
+const monthNames = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const getTodayDate = () => {
+  const today = new Date();
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+};
 
 const Reports = () => {
+  const { employees, attendance, endOfDayReports } = useWorkspace();
   const [reportType, setReportType] = useState("attendance");
   const [month, setMonth] = useState("12");
   const [year, setYear] = useState("2026");
+  const [selectedDate, setSelectedDate] = useState(getTodayDate);
 
   const reportData = useMemo(() => {
     switch (reportType) {
       case "payroll":
         return payrollReport;
+      case "salary-history":
+        return salaryRecords
+          .filter((record) =>
+            record.month === monthNames[Number(month) - 1] &&
+            String(record.year) === year
+          )
+          .map((record) => ({
+            id: record.id,
+            employeeId: record.employeeId,
+            name: record.employeeName,
+            department: record.department,
+            basicSalary: record.basicSalary,
+            allowances: record.allowances,
+            deductions: record.deductions,
+            grossSalary: Number(record.basicSalary || 0) + Number(record.allowances || 0),
+            netSalary: record.netSalary,
+            paymentDate: record.paymentDate || "Not Paid",
+            status: record.status,
+          }));
+      case "end-of-day": {
+        const attendanceByEmployee = new Map(
+          attendance
+            .filter((record) => record.date === selectedDate)
+            .map((record) => [record.employeeId, record]),
+        );
+        const reportsByEmployee = new Map(
+          endOfDayReports
+            .filter((report) => report.date === selectedDate)
+            .map((report) => [report.employeeId, report]),
+        );
+        return employees.map((employee) => {
+          const record = attendanceByEmployee.get(employee.employeeId);
+          const endOfDayReport = reportsByEmployee.get(employee.employeeId);
+          return {
+            id: `${selectedDate}-${employee.employeeId}`,
+            employeeId: employee.employeeId,
+            name: employee.name,
+            department: employee.department || "—",
+            checkIn: record?.checkIn && record.checkIn !== "--" ? record.checkIn : "—",
+            checkOut: record?.checkOut && record.checkOut !== "--" ? record.checkOut : "—",
+            workingHours: record?.workingHours && record.workingHours !== "--" ? record.workingHours : "—",
+            status: record?.status || "No attendance record",
+            method: record?.method && record.method !== "--" ? record.method : "—",
+            workSummary: endOfDayReport?.workSummary || "—",
+            pendingWork: endOfDayReport?.pendingWork || "—",
+            reportStatus: endOfDayReport ? "Submitted" : "Not submitted",
+            submittedAt: endOfDayReport?.submittedAt
+              ? new Date(endOfDayReport.submittedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+              : "—",
+          };
+        });
+      }
       case "leave":
         return leaveReport;
       default:
         return attendanceReport;
     }
-  }, [reportType]);
+  }, [reportType, month, year, employees, attendance, endOfDayReports, selectedDate]);
 
   const handleReset = () => {
     setReportType("attendance");
     setMonth("12");
     setYear("2026");
+    setSelectedDate(getTodayDate());
   };
 
   const handleExport = () => {
@@ -60,7 +128,8 @@ const Reports = () => {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = `${reportType}-report-${month}-${year}.csv`;
+    const reportPeriod = reportType === "end-of-day" ? selectedDate : `${month}-${year}`;
+    link.download = `${reportType}-report-${reportPeriod}.csv`;
 
     document.body.appendChild(link);
     link.click();
@@ -89,13 +158,15 @@ const Reports = () => {
           </div>
           <div className="inline-flex w-fit items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-4 py-3 text-xs font-semibold text-[var(--color-text-secondary)]">
             <CalendarDays size={17} className="text-[var(--color-accent-dark)]" />
-            {new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
+            {reportType === "end-of-day"
+              ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
+              : new Date(Number(year), Number(month) - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}
           </div>
         </div>
       </section>
 
       {/* Overview Cards */}
-      <ReportStats summary={reportSummary} />
+      {reportType !== "end-of-day" && <ReportStats summary={reportSummary} />}
 
       {/* Report Filters */}
       <ReportFilters
@@ -105,6 +176,8 @@ const Reports = () => {
         setMonth={setMonth}
         year={year}
         setYear={setYear}
+        selectedDate={selectedDate}
+        setSelectedDate={setSelectedDate}
         onReset={handleReset}
       />
 
@@ -114,6 +187,8 @@ const Reports = () => {
         data={reportData}
         onExport={handleExport}
       />
+
+      <EmployeeReportSection />
     </div>
   );
 };

@@ -7,6 +7,8 @@ const ReportFilters = ({
   setMonth,
   year,
   setYear,
+  selectedDate,
+  setSelectedDate,
   onReset,
 }) => {
   const months = [
@@ -28,42 +30,70 @@ const ReportFilters = ({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <select
-            value={reportType}
-            onChange={(e) => setReportType(e.target.value)}
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
-          >
-            <option value="attendance">Attendance Report</option>
-            <option value="payroll">Payroll Report</option>
-            <option value="leave">Leave Report</option>
-          </select>
+        <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:max-w-3xl lg:grid-cols-3">
+          <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+            Report type
+            <select
+              value={reportType}
+              onChange={(e) => setReportType(e.target.value)}
+              className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
+            >
+              <option value="attendance">Attendance Report</option>
+              <option value="payroll">Payroll Report</option>
+              <option value="salary-history">Salary History Report</option>
+              <option value="end-of-day">End of Day Report</option>
+              <option value="leave">Leave Report</option>
+            </select>
+          </label>
 
-          <select
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
-          >
-            {months.map((item, index) => (
-              <option key={item} value={index + 1}>
-                {item}
-              </option>
-            ))}
-          </select>
+          {reportType === "end-of-day" ? (
+            <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-muted)] sm:col-span-1">
+              Report date
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(event) => setSelectedDate(event.target.value)}
+                aria-label="End of day report date"
+                className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
+              />
+            </label>
+          ) : (
+            <>
+              <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+                Month
+                <select
+                  value={month}
+                  onChange={(e) => setMonth(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
+                >
+                  {months.map((item, index) => (
+                    <option key={item} value={index + 1}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-          <select
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
-          >
-            <option value="2026">2026</option>
-            <option value="2025">2025</option>
-            <option value="2024">2024</option>
-          </select>
-
+              <label className="grid gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
+                Year
+                <select
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
+                  aria-label="Report year"
+                  className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-2.5 text-sm font-medium normal-case tracking-normal text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
+                >
+                  <option value="2026">2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                </select>
+              </label>
+            </>
+          )}
+        </div>
+        <div className="flex sm:justify-end">
           <button
             onClick={onReset}
-            className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] sm:w-auto"
           >
             <RotateCcw size={16} />
             Reset

@@ -8,8 +8,12 @@ import {
 } from "lucide-react";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { todayAttendance } from "../../data/dummyData";
+import { useWorkspace } from "../../context/WorkspaceContext";
+import { PERMISSIONS, hasPermission } from "../../auth/permissions";
+import EmployeeHistoryModal from "../employees/EmployeeHistoryModal";
 
 const statusStyles = {
   Present:
@@ -30,6 +34,10 @@ const avatarColors = [
 
 function AttendanceTable() {
   const [search, setSearch] = useState("");
+  const [viewingEmployee, setViewingEmployee] = useState(null);
+  const { employees, role } = useWorkspace();
+  const canViewProfile = hasPermission(role, PERMISSIONS.EMPLOYEES_VIEW);
+  const canViewCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_VIEW);
 
   const filteredEmployees = todayAttendance.filter((employee) =>
     `${employee.name} ${employee.employeeId} ${employee.department}`
@@ -122,7 +130,21 @@ function AttendanceTable() {
             {filteredEmployees.map((employee, index) => (
               <tr
                 key={employee.id}
-                className="group transition-colors duration-200 hover:bg-[var(--color-surface-hover)]"
+                onClick={() => setViewingEmployee(
+                  employees.find((item) => item.employeeId === employee.employeeId) || employee
+                )}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setViewingEmployee(
+                      employees.find((item) => item.employeeId === employee.employeeId) || employee
+                    );
+                  }
+                }}
+                tabIndex={0}
+                role="button"
+                aria-label={`View attendance and employee details for ${employee.name}`}
+                className="group cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent-dark)]"
               >
                 {/* Employee */}
                 <td className="px-6 py-4">
@@ -229,6 +251,15 @@ function AttendanceTable() {
         </div>
       </div>
 
+      {viewingEmployee && createPortal(
+        <EmployeeHistoryModal
+          employee={viewingEmployee}
+          canViewProfile={canViewProfile}
+          canViewCompensation={canViewCompensation}
+          onClose={() => setViewingEmployee(null)}
+        />,
+        document.body,
+      )}
     </div>
   );
 }

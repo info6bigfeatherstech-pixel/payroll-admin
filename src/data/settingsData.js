@@ -24,10 +24,7 @@ export const initialSettings = {
   },
 
   leave: {
-    casualLeave: 12,
-    sickLeave: 10,
-    earnedLeave: 15,
-    allowCarryForward: true,
+    monthlyLeaveAllowance: 3,
   },
 
   payroll: {

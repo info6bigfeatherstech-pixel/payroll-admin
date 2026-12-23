@@ -1,0 +1,32 @@
+export const demoEndOfDayReports = [
+  {
+    id: "EOD-EMP001-2026-12-21",
+    employeeId: "EMP001",
+    employeeName: "Rahul Sharma",
+    department: "Development",
+    date: "2026-12-21",
+    workSummary: "Completed the attendance API integration and verified the employee history view.",
+    pendingWork: "QA review for the attendance export is pending.",
+    submittedAt: "2026-12-21T12:20:00.000Z",
+  },
+  {
+    id: "EOD-EMP001-2026-12-22",
+    employeeId: "EMP001",
+    employeeName: "Rahul Sharma",
+    department: "Development",
+    date: "2026-12-22",
+    workSummary: "Fixed report table formatting and added employee-wise monthly report filters.",
+    pendingWork: "Need to verify salary data for older months when historical records are added.",
+    submittedAt: "2026-12-22T12:35:00.000Z",
+  },
+  {
+    id: "EOD-EMP001-2026-12-23",
+    employeeId: "EMP001",
+    employeeName: "Rahul Sharma",
+    department: "Development",
+    date: "2026-12-23",
+    workSummary: "Implemented the employee EOD submission form and connected daily work updates to the HR report.",
+    pendingWork: "",
+    submittedAt: "2026-12-23T12:45:00.000Z",
+  },
+];

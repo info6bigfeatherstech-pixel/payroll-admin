@@ -1,11 +1,99 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { gsap } from "gsap";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 
 function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pageMotionRef = useRef(null);
+  const { pathname } = useLocation();
+
+  useLayoutEffect(() => {
+    const container = pageMotionRef.current;
+    const page = container?.firstElementChild;
+
+    if (!page || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
+    }
+
+    const targets = Array.from(page.children).filter(
+      (element) => !element.classList.contains("hidden"),
+    );
+    const animationTargets = targets.length ? targets : [page];
+    const context = gsap.context(() => {
+      gsap.fromTo(
+        animationTargets,
+        { autoAlpha: 0, y: 14 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.42,
+          stagger: 0.055,
+          ease: "power2.out",
+          clearProps: "opacity,transform,visibility",
+        },
+      );
+    }, container);
+
+    return () => context.revert();
+  }, [pathname]);
+
+  useEffect(() => {
+    const container = pageMotionRef.current;
+    if (!container) return undefined;
+
+    const getRowFromEvent = (event) => {
+      if (!(event.target instanceof Element)) return null;
+      const row = event.target.closest("tbody tr");
+      return row && container.contains(row) ? row : null;
+    };
+
+    const animateRow = (row, isHovered) => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      gsap.killTweensOf(row);
+      gsap.to(row, {
+        y: isHovered ? -2.5 : 0,
+        scale: isHovered ? 1.006 : 1,
+        filter: isHovered
+          ? "drop-shadow(0 3px 4px rgba(41, 41, 41, 0.14))"
+          : "drop-shadow(0 0 0 rgba(41, 41, 41, 0))",
+        duration: isHovered ? 0.18 : 0.2,
+        ease: "power2.out",
+        overwrite: true,
+        onComplete: () => {
+          if (!isHovered) gsap.set(row, { clearProps: "filter,transform" });
+        },
+      });
+    };
+
+    const handlePointerOver = (event) => {
+      const row = getRowFromEvent(event);
+      if (!row || (event.relatedTarget instanceof Node && row.contains(event.relatedTarget))) {
+        return;
+      }
+      animateRow(row, true);
+    };
+
+    const handlePointerOut = (event) => {
+      const row = getRowFromEvent(event);
+      if (!row || (event.relatedTarget instanceof Node && row.contains(event.relatedTarget))) {
+        return;
+      }
+      animateRow(row, false);
+    };
+
+    container.addEventListener("pointerover", handlePointerOver);
+    container.addEventListener("pointerout", handlePointerOut);
+
+    return () => {
+      container.removeEventListener("pointerover", handlePointerOver);
+      container.removeEventListener("pointerout", handlePointerOut);
+      gsap.killTweensOf(container.querySelectorAll("tbody tr"));
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[var(--color-workspace)]">
@@ -25,7 +113,9 @@ function AdminLayout() {
 
         <main className="min-h-[calc(100vh-70px)] p-3 sm:p-5 lg:p-7">
           <div className="min-h-[calc(100vh-110px)] rounded-[24px] bg-[var(--color-surface)] p-4 shadow-sm sm:rounded-[30px] sm:p-6 lg:p-8">
-            <Outlet />
+            <div ref={pageMotionRef} className="min-h-[calc(100vh-158px)]">
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>

@@ -1,10 +1,21 @@
 import { useState } from "react";
 import {
+  ArrowLeft,
+  BriefcaseBusiness,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Download,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  HeartPulse,
+  IdCard,
+  Mail,
+  MapPin,
+  Phone,
   Wallet,
   UserRound,
   X,
@@ -19,21 +30,173 @@ const monthNames = [
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const attendanceDotStyles = {
   Present: "bg-emerald-500",
-  Late: "bg-orange-500",
-  Absent: "bg-red-500",
-  "On Leave": "bg-sky-500",
-  Leave: "bg-[var(--color-info)]",
+  Late: "bg-amber-500",
+  Absent: "bg-rose-500",
+  "On Leave": "bg-blue-500",
+  Leave: "bg-slate-400",
 };
 const attendanceCardStyles = {
-  Present: "border-[var(--color-success)]/25 bg-[var(--color-success-bg)] text-[var(--color-success)]",
-  Late: "border-[var(--color-warning)]/25 bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
-  Absent: "border-[var(--color-danger)]/25 bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
-  "On Leave": "border-[var(--color-info)]/25 bg-[var(--color-info-bg)] text-[var(--color-info)]",
-  Leave: "border-[var(--color-info)]/25 bg-[var(--color-info-bg)] text-[var(--color-info)]",
+  Present: "border-emerald-200 bg-emerald-100 text-emerald-800",
+  Late: "border-amber-200 bg-amber-100 text-amber-800",
+  Absent: "border-rose-200 bg-rose-100 text-rose-800",
+  "On Leave": "border-blue-200 bg-blue-100 text-blue-800",
+  Leave: "border-blue-200 bg-blue-100 text-blue-800",
+};
+const attendanceCellStyles = {
+  Present: "border-emerald-200 bg-emerald-100 text-emerald-800",
+  Late: "border-amber-200 bg-amber-100 text-amber-800",
+  Absent: "border-rose-200 bg-rose-100 text-rose-800",
+  "On Leave": "border-blue-200 bg-blue-100 text-blue-800",
+  Leave: "border-blue-200 bg-blue-100 text-blue-800",
 };
 
 const formatCurrency = (value) =>
   `₹${Number(value || 0).toLocaleString("en-IN")}`;
+
+const formatDate = (value) =>
+  value
+    ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "Not provided";
+
+function EmployeeProfileDetails({ employee, documents }) {
+  const details = [
+    {
+      title: "Personal and contact details",
+      icon: UserRound,
+      fields: [
+        { label: "Email", value: employee.email, icon: Mail },
+        { label: "Phone", value: employee.phone, icon: Phone },
+        { label: "Date of birth", value: formatDate(employee.dateOfBirth), icon: CalendarDays },
+        { label: "Address", value: employee.address, icon: MapPin },
+        { label: "Blood group", value: employee.bloodGroup, icon: HeartPulse },
+      ],
+    },
+    {
+      title: "Emergency contact",
+      icon: HeartPulse,
+      fields: [
+        { label: "Name", value: employee.emergencyContactName },
+        { label: "Relationship", value: employee.emergencyContactRelation },
+        { label: "Phone", value: employee.emergencyContactPhone, icon: Phone },
+      ],
+    },
+    {
+      title: "Employment details",
+      icon: BriefcaseBusiness,
+      fields: [
+        { label: "Employee ID", value: employee.employeeId, icon: IdCard },
+        { label: "Department", value: employee.department },
+        { label: "Designation", value: employee.designation },
+        { label: "Employment type", value: employee.employmentType },
+        { label: "Joining date", value: formatDate(employee.joiningDate), icon: CalendarDays },
+        { label: "Manager", value: employee.managerName || employee.manager },
+        { label: "Work location", value: employee.workLocation || employee.location, icon: MapPin },
+        { label: "Status", value: employee.status },
+      ],
+    },
+  ];
+
+  return (
+    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:p-4">
+      {details.map((section) => {
+        const SectionIcon = section.icon;
+        return (
+          <section
+            key={section.title}
+            className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5"
+          >
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
+              <SectionIcon size={16} className="text-[var(--color-accent-dark)]" />
+              {section.title}
+            </h3>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {section.fields.map((field) => {
+                const FieldIcon = field.icon;
+                return (
+                  <div
+                    key={field.label}
+                    className="min-w-0 rounded-xl bg-[var(--color-surface-secondary)] px-3 py-3"
+                  >
+                    <p className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+                      {FieldIcon && <FieldIcon size={12} />}
+                      {field.label}
+                    </p>
+                    <p className="mt-1.5 break-words text-xs font-semibold text-[var(--color-text-primary)]">
+                      {field.value || "Not provided"}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5">
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
+          <FolderOpen size={16} className="text-[var(--color-info)]" />
+          Employee documents
+        </h3>
+        {documents.length ? (
+          <div className="space-y-2">
+            {documents.map((document) => (
+              <div
+                key={document.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-surface)] text-[var(--color-accent-dark)]">
+                    <FileText size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-[var(--color-text-primary)]">{document.name}</p>
+                    <p className="mt-0.5 text-[10px] text-[var(--color-text-muted)]">
+                      {document.category || "Other"}
+                      {document.uploadedAt && ` · ${new Date(document.uploadedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-[var(--color-warning-bg)] px-2.5 py-1 text-[9px] font-bold text-[var(--color-warning)]">
+                    {document.reviewStatus || "Awaiting review"}
+                  </span>
+                  {document.dataUrl && (
+                    <>
+                      <a
+                        href={document.dataUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`View ${document.name}`}
+                        className="rounded-lg p-2 text-[var(--color-accent-dark)] hover:bg-[var(--color-surface)]"
+                      >
+                        <ExternalLink size={15} />
+                      </a>
+                      <a
+                        href={document.dataUrl}
+                        download={document.name}
+                        aria-label={`Download ${document.name}`}
+                        className="rounded-lg p-2 text-[var(--color-accent-dark)] hover:bg-[var(--color-surface)]"
+                      >
+                        <Download size={15} />
+                      </a>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl bg-[var(--color-surface-secondary)] px-3 py-4 text-xs text-[var(--color-text-muted)]">
+            This employee has not uploaded any documents yet.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
 
 function shiftMonth(value, offset) {
   const [year, month] = value.split("-").map(Number);
@@ -41,13 +204,17 @@ function shiftMonth(value, offset) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function EmployeeHistoryModal({ employee, onClose, canViewCompensation }) {
-  const { attendance, leaves } = useWorkspace();
+function EmployeeHistoryModal({ employee, onClose, canViewCompensation, canViewProfile }) {
+  const { attendance, leaves, employeeDocuments } = useWorkspace();
+  const [showProfile, setShowProfile] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   });
   const [selectedDay, setSelectedDay] = useState(null);
+  const documents = employeeDocuments
+    .filter((document) => document.employeeId === employee.employeeId)
+    .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
   const [year, month] = selectedMonth.split("-").map(Number);
   const monthStart = `${selectedMonth}-01`;
   const lastDay = new Date(year, month, 0).getDate();
@@ -139,15 +306,30 @@ function EmployeeHistoryModal({ employee, onClose, canViewCompensation }) {
           <div className="relative flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent)] text-[var(--color-primary)]"><UserRound size={20} /></div>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">Employee History</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent)]">{showProfile ? "Employee Profile" : "Employee History"}</p>
               <h2 id="employee-history-title" className="mt-1 truncate text-lg font-bold sm:text-xl">{employee.name}</h2>
               <p className="mt-0.5 text-xs text-white/70">{employee.employeeId} - {employee.department}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close employee history" className="relative shrink-0 rounded-xl border border-white/15 bg-white/10 p-2.5 text-white transition hover:rotate-90 hover:bg-white/20"><X size={19} /></button>
+          <div className="relative flex shrink-0 items-center gap-2">
+            {canViewProfile && (
+              <button
+                type="button"
+                onClick={() => setShowProfile((current) => !current)}
+                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                {showProfile ? <ArrowLeft size={15} /> : <UserRound size={15} />}
+                <span className="hidden sm:inline">{showProfile ? "Back to history" : "View profile"}</span>
+                <span className="sm:hidden">{showProfile ? "History" : "Profile"}</span>
+              </button>
+            )}
+            <button type="button" onClick={onClose} aria-label="Close employee history" className="rounded-xl border border-white/15 bg-white/10 p-2.5 text-white transition hover:rotate-90 hover:bg-white/20"><X size={19} /></button>
+          </div>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4">
+        {showProfile ? (
+          <EmployeeProfileDetails employee={employee} documents={documents} />
+        ) : <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:px-4">
             <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]"><CalendarDays size={18} /></div><div><p className="text-sm font-bold text-[var(--color-text-primary)]">Monthly history</p><p className="mt-0.5 text-xs text-[var(--color-text-muted)]">Browse this employee's records by month</p></div></div>
             <div className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-1">
@@ -194,14 +376,14 @@ function EmployeeHistoryModal({ employee, onClose, canViewCompensation }) {
               </div>
               <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold text-[var(--color-text-secondary)]">
                 {["Present", "Late", "Absent", "Leave"].map((status) => (
-                  <span key={status} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-2.5 py-1.5">
-                    <span className={`h-2 w-2 rounded-full ring-2 ring-white ${attendanceDotStyles[status]}`} />
+                  <span key={status} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 ${attendanceCardStyles[status]}`}>
+                    <span className={`h-2 w-2 rounded-full ${attendanceDotStyles[status]}`} />
                     {status}
                   </span>
                 ))}
               </div>
             </div>
-            <div className="grid grid-cols-7 gap-y-0.5 rounded-xl bg-[var(--color-surface-secondary)]/70 p-1 sm:gap-y-1 sm:p-2">
+            <div className="grid grid-cols-7 gap-1 rounded-xl bg-[var(--color-surface-secondary)]/70 p-1 sm:gap-1.5 sm:p-2">
               {weekDays.map((day) => (
                 <div key={day} className="py-2 text-center text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--color-text-muted)] sm:text-[10px]">{day}</div>
               ))}
@@ -213,16 +395,7 @@ function EmployeeHistoryModal({ employee, onClose, canViewCompensation }) {
                 const tooltipHorizontal = weekday < 2 ? "left-0" : weekday > 4 ? "right-0" : "left-1/2 -translate-x-1/2";
                 const selected = inSelectedMonth && selectedDay === day;
                 const isToday = inSelectedMonth && selectedMonth === latestMonth && day === currentMonth.getDate();
-                const statusColor = leave
-                  ? "var(--color-info)"
-                  : record?.status === "Present"
-                    ? "var(--color-success)"
-                    : record?.status === "Late"
-                      ? "var(--color-warning)"
-                      : record?.status === "Absent"
-                        ? "var(--color-danger)"
-                        : "var(--color-info)";
-                const liquidBackground = `radial-gradient(ellipse at 48% 40%, rgba(255,255,255,.9) 0%, color-mix(in srgb, ${statusColor} 18%, rgba(255,255,255,.8)) 38%, color-mix(in srgb, ${statusColor} 58%, rgba(255,255,255,.42)) 72%, color-mix(in srgb, ${statusColor} 86%, rgba(255,255,255,.16)) 100%)`;
+                const cellStatus = leave ? "Leave" : record?.status;
                 return (
                   <button
                     type="button"
@@ -230,11 +403,10 @@ function EmployeeHistoryModal({ employee, onClose, canViewCompensation }) {
                     disabled={!inSelectedMonth}
                     aria-label={`${monthNames[month - 1]} ${day}${leave ? `, leave ${leave.leaveType}` : record ? `, ${record.status}` : ", no attendance record"}`}
                     onClick={() => setSelectedDay(day)}
-                    className="group relative mx-auto flex h-9 w-9 items-center justify-center rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--color-accent-dark)] disabled:cursor-default"
+                    className="group relative flex aspect-square w-full items-center justify-center rounded-xl outline-none transition focus-visible:ring-2 focus-visible:ring-[var(--color-accent-dark)] disabled:cursor-default"
                   >
-                    <span style={record || leave ? { background: liquidBackground, backdropFilter: "blur(5px) saturate(1.5)", WebkitBackdropFilter: "blur(5px) saturate(1.5)", boxShadow: "inset 0 1px 1px rgba(255,255,255,.72), inset 0 -1px 2px rgba(28,108,140,.12)" } : undefined} className={`relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-0 text-[11px] font-semibold transition ${record || leave ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)]"} ${!inSelectedMonth ? "text-[var(--color-text-muted)]/45" : ""} ${selected ? "ring-2 ring-offset-2 ring-[var(--color-accent-dark)]" : isToday ? "ring-2 ring-offset-1 ring-[var(--color-accent-dark)]/50" : ""}`}>
-                      {(record || leave) && <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1 h-1.5 w-3.5 rounded-full bg-white/35 blur-[2px]" />}
-                      <span className="relative z-10">{day}</span>
+                    <span className={`relative flex h-full w-full items-center justify-center rounded-xl border text-[11px] font-semibold transition ${attendanceCellStyles[cellStatus] || "border-transparent bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"} ${!inSelectedMonth ? "text-[var(--color-text-muted)]/45" : ""} ${selected ? "ring-2 ring-offset-1 ring-[var(--color-accent-dark)]" : isToday ? "ring-2 ring-offset-1 ring-[var(--color-accent-dark)]/50" : ""}`}>
+                      {day}
                     </span>
                     {(record || leave) && <span className={`pointer-events-none absolute ${tooltipVertical} ${tooltipHorizontal} z-30 hidden w-52 rounded-xl border p-3 text-left shadow-xl group-hover:block group-focus-visible:block ${attendanceCardStyles[leave ? "Leave" : record.status] || "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)]"}`}>
                       <span className="flex items-center justify-between gap-2 border-b border-current/15 pb-2 text-xs font-bold"><span>{new Date(year, month - 1, day).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span><span>{leave ? "Leave" : record.status}</span></span>
@@ -289,7 +461,7 @@ function EmployeeHistoryModal({ employee, onClose, canViewCompensation }) {
             </section>
           </div>
           </div>
-        </div>
+        </div>}
       </section>
     </div>
   );

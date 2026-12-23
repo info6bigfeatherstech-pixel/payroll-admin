@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CalendarDays, CheckCircle2, Clock3, Send, ShieldCheck, X } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
+import LeaveBalancePanel from "../components/leaves/LeaveBalancePanel";
 
 const formatDate = (value, options = { day: "numeric", month: "short", year: "numeric" }) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", options) : "Not set";
 
@@ -41,6 +42,8 @@ export default function EmployeeLeavePage() {
 
   return <div className="space-y-7">
     <section className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8"><div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" /><div className="pointer-events-none absolute -bottom-20 right-1/3 h-40 w-40 rounded-full bg-[var(--color-accent-soft)]/60 blur-3xl" /><div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center"><div><div className="mb-3 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-dark)]" /><span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-accent-dark)]">Employee Workspace</span></div><h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">Leave Request</h1><p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">Apply for time off and follow each request through review.</p></div><div className="flex w-fit items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3"><ShieldCheck size={20} className="text-[var(--color-accent-dark)]" /><div><p className="text-[10px] text-[var(--color-text-muted)]">Pending review</p><p className="mt-0.5 text-sm font-bold text-[var(--color-text-primary)]">{pendingCount} request{pendingCount === 1 ? "" : "s"}</p></div></div></div></section>
+
+    <LeaveBalancePanel employee={employee} leaves={ownLeaves} />
 
     <section className="grid gap-3 sm:grid-cols-3">{stats.map((stat) => { const Icon = stat.icon; return <article key={stat.label} className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-[var(--color-text-secondary)]">{stat.label}</p><p className="mt-2 text-xl font-bold tracking-tight text-[var(--color-text-primary)]">{stat.value}</p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{stat.detail}</p></div><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}><Icon size={18} /></span></div></article>; })}</section>
 
