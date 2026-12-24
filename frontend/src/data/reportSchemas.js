@@ -1,0 +1,70 @@
+export const REPORT_TYPES = Object.freeze([
+  { value: "attendance", label: "Attendance Report" },
+  { value: "payroll", label: "Payroll Report" },
+  { value: "salary-history", label: "Salary History Report" },
+  { value: "end-of-day", label: "End of Day Report" },
+  { value: "leave", label: "Leave Report" },
+]);
+
+export const REPORT_COLUMNS = Object.freeze({
+  attendance: [
+    { key: "employeeId", label: "Employee ID" },
+    { key: "name", label: "Employee Name" },
+    { key: "department", label: "Department" },
+    { key: "present", label: "Present" },
+    { key: "absent", label: "Absent" },
+    { key: "late", label: "Late" },
+    { key: "onLeave", label: "On Leave" },
+  ],
+  payroll: [
+    { key: "employeeId", label: "Employee ID" },
+    { key: "name", label: "Employee Name" },
+    { key: "department", label: "Department" },
+    { key: "grossSalary", label: "Gross Salary" },
+    { key: "deductions", label: "Deductions" },
+    { key: "netSalary", label: "Net Salary" },
+    { key: "status", label: "Status" },
+  ],
+  "salary-history": [
+    { key: "employeeId", label: "Employee ID" },
+    { key: "name", label: "Employee Name" },
+    { key: "department", label: "Department" },
+    { key: "basicSalary", label: "Basic Salary" },
+    { key: "allowances", label: "Allowances" },
+    { key: "deductions", label: "Deductions" },
+    { key: "grossSalary", label: "Gross Salary" },
+    { key: "netSalary", label: "Net Salary" },
+    { key: "paymentDate", label: "Payment Date" },
+    { key: "status", label: "Status" },
+  ],
+  "end-of-day": [
+    { key: "employeeId", label: "Employee ID" },
+    { key: "name", label: "Employee Name" },
+    { key: "department", label: "Department" },
+    { key: "checkIn", label: "Check In" },
+    { key: "checkOut", label: "Check Out" },
+    { key: "workingHours", label: "Working Hours" },
+    { key: "status", label: "Attendance Status" },
+    { key: "method", label: "Method" },
+    { key: "workSummary", label: "Work completed today" },
+    { key: "pendingWork", label: "Pending work / blockers" },
+    { key: "reportStatus", label: "EOD report" },
+    { key: "submittedAt", label: "Submitted at" },
+  ],
+  leave: [
+    { key: "employeeId", label: "Employee ID" },
+    { key: "name", label: "Employee Name" },
+    { key: "department", label: "Department" },
+    { key: "leaveType", label: "Leave Type" },
+    { key: "days", label: "Days" },
+    { key: "status", label: "Status" },
+  ],
+});
+
+export const REPORT_TITLES = Object.freeze({
+  attendance: "Attendance Report",
+  payroll: "Payroll Report",
+  "salary-history": "Employee Salary History",
+  "end-of-day": "End of Day Report",
+  leave: "Leave Report",
+});

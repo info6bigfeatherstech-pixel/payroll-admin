@@ -1,77 +1,86 @@
 # Payroll Management System
 
-A frontend payroll and workforce management application built with React and Tailwind CSS. It includes role-based Admin, HR, and Employee workspaces for exploring employee records, attendance, tasks, leave requests, and payroll information.
+A payroll and workforce management demo with a React frontend and a starter Node.js/Express API, organized as an npm-workspaces monorepo.
 
-## Features
+## Project structure
 
-### Admin and HR workspace
+```text
+payroll-admin/
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── auth/          # UI permission helpers
+│   │   ├── components/    # Reusable UI grouped by domain
+│   │   ├── context/       # Shared React state
+│   │   ├── data/          # Demo data
+│   │   ├── pages/         # Route-level screens
+│   │   └── routes/
+│   └── vite.config.js
+├── backend/
+│   ├── src/
+│   │   ├── config/        # Environment and application config
+│   │   ├── controllers/   # HTTP request/response handlers
+│   │   ├── middleware/    # Cross-cutting Express middleware
+│   │   ├── routes/        # Versioned API route definitions
+│   │   ├── app.js         # Express app and middleware setup
+│   │   └── server.js      # Listener and graceful shutdown
+│   ├── prisma/
+│   │   └── schema.prisma  # PostgreSQL schema and example Employee model
+│   └── .env.example
+├── package.json           # Workspace scripts
+└── package-lock.json
+```
 
-- Dashboard with workforce, attendance, task, leave, and payroll summaries.
-- Employee records with add, edit, view, and employee history screens.
-- Attendance records, monthly employee history, and attendance correction requests.
-- Task assignment and status tracking.
-- Leave request management.
-- Payroll and monthly salary records, including employee payslips.
-- Reports and workspace settings.
-
-### Employee workspace
-
-- Personal profile with contact and employment details, profile completion, emergency contact, and document uploads.
-- My Tasks with task status updates and comments.
-- Team page with department colleagues and shared tasks.
-- Leave request submission and request history.
-- Self History with month selection, attendance calendar, and attendance and leave records.
-- Dashboard with attendance, tasks, leaves, and payslips.
-- Self-attendance interface for a selfie and device location based check-in demo.
+Add domain-specific services, repositories, models, and request validators under `backend/src/` as those features are implemented. Keep controllers focused on HTTP concerns and business logic in services.
 
 ## Tech stack
 
-- React 18
-- JavaScript (ES modules)
-- Tailwind CSS 3
-- React Router DOM
-- Lucide React
-- Recharts
-- Vite
-
-## Requirements
-
-- Node.js with npm
-- A modern web browser
+- Frontend: React 18, Vite, Tailwind CSS, React Router
+- Backend: Node.js ES modules, Express 5, Prisma ORM, PostgreSQL
+- Security baseline: Helmet, CORS allowlist, JSON body limit, API rate limiting
 
 ## Getting started
 
-Clone the repository and enter the project directory:
-
-```bash
-git clone https://github.com/info6bigfeatherstech-pixel/payroll-admin.git
-cd payroll-admin
-```
-
-Install dependencies and start the development server:
+Requires Node.js 20.19+ (or 22.12+) and npm.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite in your terminal.
+To run the API in a second terminal:
 
-## Available scripts
-
-```bash
-npm run dev      # Start the development server
-npm run build    # Create a production build
-npm run preview  # Preview the production build locally
-npm run lint     # Run ESLint
+```powershell
+Copy-Item backend\.env.example backend\.env
 ```
 
-## Demo data and limitations
+Set `DATABASE_URL` in `backend\.env` to match your local PostgreSQL username, password, and database. Create the `payroll_admin` database if it does not exist, then initialize the schema and start the API:
 
-This repository currently provides a frontend demo with sample employee, attendance, task, leave, and payroll data. Workspace updates and uploaded documents are stored in the browser, so they are local to that browser and are not shared with other users.
+```bash
+npm run db:generate
+npm run db:migrate --workspace=backend -- --name init
+npm run api:dev
+```
 
-The self-attendance screen is a UI/demo flow. It does not perform biometric matching or connect to an office biometric device. The project does not yet include a backend API, database, production authentication, or server-side authorization. Do not use the demo data or browser storage as a production payroll or attendance system.
+On startup, the API logs `PostgreSQL database connection established` before listening. If the connection fails, it logs the failure and does not start the API.
 
-## License
+The API health endpoint is `http://localhost:5000/api/v1/health`; it returns `database: "connected"` when PostgreSQL is reachable. Use `npm run api` to start the backend without watch mode.
 
-This project is intended for learning and development. No separate license file is currently included.
+## Workspace scripts
+
+```bash
+npm run dev       # Start the Vite frontend
+npm run build     # Build the frontend for production
+npm run preview   # Preview the frontend production build
+npm run lint      # Lint frontend and backend workspaces
+npm run api:dev   # Start the API with Node watch mode
+npm run api       # Start the API
+npm run db:generate  # Generate Prisma Client
+npm run db:migrate   # Create/apply a development migration
+npm run db:deploy    # Apply migrations in production
+npm run db:studio    # Open Prisma Studio
+```
+
+## Current limitations
+
+The frontend still uses local demo data and is not connected to the API. The backend currently provides a database health check and an example Employee schema, but not employee CRUD, authentication, authorization, or payroll operations. The UI's client-side permission helpers are not a security boundary.
