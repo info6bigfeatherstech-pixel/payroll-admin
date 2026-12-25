@@ -16,6 +16,7 @@ import AttendanceTable from "../components/dashboard/AttendanceTable";
 import PendingLeaveApprovals from "../components/dashboard/PendingLeaveApprovals";
 import RecentActivity from "../components/dashboard/RecentActivity";
 import EmployeeDashboard from "./EmployeeDashboard";
+import { Link } from "react-router-dom";
 
 function Dashboard() {
   const { employees, departments, role } = useWorkspace();
@@ -252,13 +253,13 @@ function Dashboard() {
                   Daily workforce summary
                 </div>
 
-                <a
-                  href="/attendance"
+                <Link
+                  to="/attendance"
                   className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-text-primary)] transition hover:text-[var(--color-accent-dark)]"
                 >
                   View Details
                   <ArrowUpRight size={14} />
-                </a>
+                </Link>
               </div>
 
             </div>
