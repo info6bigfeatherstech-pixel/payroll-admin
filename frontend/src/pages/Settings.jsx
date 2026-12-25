@@ -5,18 +5,16 @@ import {
   CalendarCheck,
   CalendarDays,
   Wallet,
-  Check,
-  Pencil,
-  X,
 } from "lucide-react";
 
 import { initialSettings } from "../data/settingsData";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import Departments from "./Departments";
 
 const settingsTabs = [
   { id: "company", label: "Company Settings", icon: Building2 },
-  { id: "departments", label: "Departments", icon: Building2 },
+  { id: "departments", label: "Department Management", icon: Building2 },
   { id: "workingHours", label: "Working Hours", icon: Clock },
   { id: "attendance", label: "Attendance", icon: CalendarCheck },
   { id: "leave", label: "Leave Policies", icon: CalendarDays },
@@ -26,7 +24,7 @@ const settingsTabs = [
 const hrSettingsTabIds = new Set(["departments", "workingHours", "attendance", "payroll"]);
 
 const Settings = () => {
-  const { role, departments, setDepartments, employees, setEmployees, leavePolicy } = useWorkspace();
+  const { role, leavePolicy } = useWorkspace();
   const [activeTab, setActiveTab] = useState(() => role === ROLES.HR ? "departments" : "company");
   const [settings, setSettings] = useState(() => {
     try {
@@ -36,10 +34,6 @@ const Settings = () => {
     }
   });
   const [saved, setSaved] = useState(false);
-  const [newDepartment, setNewDepartment] = useState("");
-  const [departmentMessage, setDepartmentMessage] = useState("");
-  const [editingDepartment, setEditingDepartment] = useState(null);
-  const [departmentEditName, setDepartmentEditName] = useState("");
   const canViewAllSettings = hasPermission(role, PERMISSIONS.SETTINGS_VIEW);
   const visibleSettingsTabs = canViewAllSettings
     ? settingsTabs
@@ -47,60 +41,6 @@ const Settings = () => {
   const selectedTab = visibleSettingsTabs.some((tab) => tab.id === activeTab)
     ? activeTab
     : visibleSettingsTabs[0]?.id || "departments";
-
-  const addDepartment = (event) => {
-    event.preventDefault();
-    const name = newDepartment.trim();
-    if (!name) return;
-    if (departments.some((department) => department.toLowerCase() === name.toLowerCase())) {
-      setDepartmentMessage("That department already exists.");
-      return;
-    }
-    setDepartments((current) => [...current, name]);
-    setNewDepartment("");
-    setDepartmentMessage(`${name} added.`);
-  };
-
-  const removeDepartment = (name) => {
-    if (employeesInDepartment(name)) {
-      setDepartmentMessage(`Move employees out of ${name} before removing it.`);
-      return;
-    }
-    setDepartments((current) => current.filter((department) => department !== name));
-    setDepartmentMessage(`${name} removed.`);
-  };
-
-  const startDepartmentRename = (department) => {
-    setEditingDepartment(department);
-    setDepartmentEditName(department);
-    setDepartmentMessage("");
-  };
-
-  const renameDepartment = (event, currentName) => {
-    event.preventDefault();
-    const nextName = departmentEditName.trim();
-    if (!nextName) {
-      setDepartmentMessage("Enter a department name.");
-      return;
-    }
-    if (departments.some((department) =>
-      department !== currentName && department.toLowerCase() === nextName.toLowerCase()
-    )) {
-      setDepartmentMessage("That department already exists.");
-      return;
-    }
-    if (nextName !== currentName) {
-      setDepartments((current) => current.map((department) => department === currentName ? nextName : department));
-      setEmployees((current) => current.map((employee) => employee.department === currentName
-        ? { ...employee, department: nextName }
-        : employee));
-      setDepartmentMessage(`${currentName} renamed to ${nextName}. Employee records updated.`);
-    }
-    setEditingDepartment(null);
-    setDepartmentEditName("");
-  };
-
-  const employeesInDepartment = (name) => employees.some((employee) => employee.department === name);
 
   useEffect(() => {
     try {
@@ -228,53 +168,7 @@ const Settings = () => {
           )}
 
           {selectedTab === "departments" && (
-            <section>
-              <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Departments</h2>
-              <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Manage the departments available in employee forms and filters.</p>
-              <form onSubmit={addDepartment} className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <input
-                  value={newDepartment}
-                  onChange={(event) => setNewDepartment(event.target.value)}
-                  placeholder="Department name"
-                  aria-label="Department name"
-                  className="min-w-0 flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/15"
-                />
-                <button type="submit" className="rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] transition hover:bg-[var(--color-primary-hover)]">Add Department</button>
-              </form>
-              {departmentMessage && <p role="status" className="mt-3 text-sm text-[var(--color-text-secondary)]">{departmentMessage}</p>}
-              <ul className="mt-6 divide-y divide-[var(--color-border)] rounded-2xl border border-[var(--color-border)]">
-                {departments.map((department) => (
-                  <li key={department} className="flex items-center justify-between gap-4 px-4 py-3">
-                    {editingDepartment === department ? (
-                      <form onSubmit={(event) => renameDepartment(event, department)} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                        <input
-                          autoFocus
-                          required
-                          maxLength={60}
-                          value={departmentEditName}
-                          onChange={(event) => setDepartmentEditName(event.target.value)}
-                          aria-label={`Rename ${department}`}
-                          className="min-w-0 flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)]"
-                        />
-                        <button type="submit" aria-label={`Save ${department} rename`} className="rounded-lg p-2 text-[var(--color-success)] hover:bg-[var(--color-success-bg)]"><Check size={16} /></button>
-                        <button type="button" onClick={() => { setEditingDepartment(null); setDepartmentEditName(""); }} aria-label="Cancel department rename" className="rounded-lg p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]"><X size={16} /></button>
-                      </form>
-                    ) : (
-                      <>
-                        <div>
-                          <p className="text-sm font-semibold text-[var(--color-text-primary)]">{department}</p>
-                          <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">{employees.filter((employee) => employee.department === department).length} employees</p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button type="button" onClick={() => startDepartmentRename(department)} aria-label={`Edit ${department} department`} className="rounded-lg px-3 py-2 text-xs font-semibold text-[var(--color-accent-dark)] transition hover:bg-[var(--color-accent-light)]"><Pencil size={14} /></button>
-                          <button type="button" onClick={() => removeDepartment(department)} className="rounded-lg px-3 py-2 text-xs font-semibold text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]">Remove</button>
-                        </div>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <Departments />
           )}
 
           {selectedTab === "workingHours" && (
@@ -617,16 +511,19 @@ const Settings = () => {
             </div>
           )}
 
-          {/* Save Button */}
-          <div className="mt-8 flex justify-end border-t border-gray-100 pt-5">
-            <button
-              onClick={() => setSaved(true)}
-              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
-            >
-              Save Changes
-            </button>
-          </div>
-          {saved && <p role="status" className="mt-3 text-right text-xs font-medium text-[var(--color-success)]">Settings saved.</p>}
+          {selectedTab !== "departments" && (
+            <>
+              <div className="mt-8 flex justify-end border-t border-gray-100 pt-5">
+                <button
+                  onClick={() => setSaved(true)}
+                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
+                >
+                  Save Changes
+                </button>
+              </div>
+              {saved && <p role="status" className="mt-3 text-right text-xs font-medium text-[var(--color-success)]">Settings saved.</p>}
+            </>
+          )}
         </div>
       </div>
     </div>

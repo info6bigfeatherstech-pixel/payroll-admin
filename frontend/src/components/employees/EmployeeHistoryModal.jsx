@@ -20,6 +20,8 @@ import { salaryRecords } from "../../data/salaryRecordData";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { PERMISSIONS, hasPermission } from "../../auth/permissions";
 import EmployeeDocumentsCard from "../employee/EmployeeDocumentsCard";
+import { useGetEmployeeProfileQuery } from "../../services/employeeApi";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 const monthNames = [
   "January", "February", "March", "April", "May", "June",
@@ -60,26 +62,49 @@ const formatDate = (value) =>
       })
     : "Not provided";
 
-function EmployeeProfileDetails({ employee, canManageDocuments }) {
+function EmployeeProfileDetails({
+  employee,
+  profile,
+  isLoading,
+  isError,
+  error,
+  onRetry,
+  canViewCompensation,
+  canManageDocuments,
+}) {
+  if (isLoading) {
+    return <div role="status" className="p-8 text-center text-sm text-[var(--color-text-muted)]">Loading employee profile…</div>;
+  }
+
+  if (isError) {
+    return <div className="p-8 text-center">
+      <p role="alert" className="text-sm text-[var(--color-danger)]">
+        {getApiErrorMessage(error, "Unable to load the employee profile.")}
+      </p>
+      <button type="button" onClick={onRetry} className="mt-3 rounded-xl bg-[var(--color-primary)] px-4 py-2 text-xs font-semibold text-white">Retry</button>
+    </div>;
+  }
+
+  const profileDetails = profile ?? {};
   const details = [
     {
       title: "Personal and contact details",
       icon: UserRound,
       fields: [
-        { label: "Email", value: employee.email, icon: Mail },
-        { label: "Phone", value: employee.phone, icon: Phone },
-        { label: "Date of birth", value: formatDate(employee.dateOfBirth), icon: CalendarDays },
-        { label: "Address", value: employee.address, icon: MapPin },
-        { label: "Blood group", value: employee.bloodGroup, icon: HeartPulse },
+        { label: "Email", value: profileDetails.email || employee.email, icon: Mail },
+        { label: "Phone", value: profileDetails.phone, icon: Phone },
+        { label: "Date of birth", value: formatDate(profileDetails.dateOfBirth), icon: CalendarDays },
+        { label: "Address", value: profileDetails.address, icon: MapPin },
+        { label: "Blood group", value: profileDetails.bloodGroup, icon: HeartPulse },
       ],
     },
     {
       title: "Emergency contact",
       icon: HeartPulse,
       fields: [
-        { label: "Name", value: employee.emergencyContactName },
-        { label: "Relationship", value: employee.emergencyContactRelation },
-        { label: "Phone", value: employee.emergencyContactPhone, icon: Phone },
+        { label: "Name", value: profileDetails.emergencyContactName },
+        { label: "Relationship", value: profileDetails.emergencyContactRelation },
+        { label: "Phone", value: profileDetails.emergencyContactPhone, icon: Phone },
       ],
     },
     {
@@ -94,6 +119,13 @@ function EmployeeProfileDetails({ employee, canManageDocuments }) {
         { label: "Manager", value: employee.managerName || employee.manager },
         { label: "Work location", value: employee.workLocation || employee.location, icon: MapPin },
         { label: "Status", value: employee.status },
+        ...(canViewCompensation ? [{
+          label: "Salary",
+          value: employee.salary == null
+            ? "Not provided"
+            : `₹${Number(employee.salary).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          icon: Wallet,
+        }] : []),
       ],
     },
   ];
@@ -147,6 +179,15 @@ function shiftMonth(value, offset) {
 function EmployeeHistoryModal({ employee, onClose, canViewCompensation, canViewProfile }) {
   const { attendance, leaves, role } = useWorkspace();
   const canManageDocuments = hasPermission(role, PERMISSIONS.EMPLOYEES_DOCUMENTS_MANAGE);
+  const {
+    data: profileResponse,
+    error: profileError,
+    isError: profileFailed,
+    isLoading: profileLoading,
+    refetch: refetchProfile,
+  } = useGetEmployeeProfileQuery(employee.id, {
+    skip: !employee.id || !canViewProfile,
+  });
   const [showProfile, setShowProfile] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState(() => {
     const now = new Date();
@@ -266,7 +307,16 @@ function EmployeeHistoryModal({ employee, onClose, canViewCompensation, canViewP
         </header>
 
         {showProfile ? (
-          <EmployeeProfileDetails employee={employee} canManageDocuments={canManageDocuments} />
+          <EmployeeProfileDetails
+            employee={employee}
+            profile={profileResponse?.data}
+            isLoading={profileLoading}
+            isError={profileFailed}
+            error={profileError}
+            onRetry={refetchProfile}
+            canViewCompensation={canViewCompensation}
+            canManageDocuments={canManageDocuments}
+          />
         ) : <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-4">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:px-4">
             <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]"><CalendarDays size={18} /></div><div><p className="text-sm font-bold text-[var(--color-text-primary)]">Monthly history</p><p className="mt-0.5 text-xs text-[var(--color-text-muted)]">Browse this employee's records by month</p></div></div>

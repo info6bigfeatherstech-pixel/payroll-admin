@@ -1,56 +1,88 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-
 import {
-  Users,
-  UserCheck,
-  UserX,
   Building2,
-  Plus,
-  Search,
-  Pencil,
-  Trash2,
-  Filter,
   ChevronLeft,
   ChevronRight,
-  X,
-  UserRound,
-  BriefcaseBusiness,
-  CalendarDays,
-  Wallet,
+  Filter,
+  Plus,
   RotateCcw,
-  UsersRound,
+  Search,
+  Trash2,
+  Users,
+  UserRound,
+  UserCheck,
+  X,
+  Pencil,
 } from "lucide-react";
-
 import { useWorkspace } from "../context/WorkspaceContext";
 import { PERMISSIONS, hasPermission } from "../auth/permissions";
-
-import EmployeeForm from "../components/employees/EmployeeForm";
+import {
+  useCreateEmployeeMutation,
+  useDeleteEmployeeMutation,
+  useGetEmployeesQuery,
+  useUpdateEmployeeMutation,
+} from "../services/employeeApi";
+import { useGetDepartmentsQuery } from "../services/departmentApi";
+import { getApiErrorMessage } from "../utils/apiError";
+import EmployeeCrudForm from "../components/employees/EmployeeCrudForm";
 import EmployeeHistoryModal from "../components/employees/EmployeeHistoryModal";
 
+const EMPLOYEE_PAGE_SIZE = 100;
+const ITEMS_PER_PAGE = 6;
+const EMPTY_EMPLOYEES = [];
+const EMPTY_DEPARTMENTS = [];
+
+function employeeName(employee) {
+  return `${employee.firstName} ${employee.lastName}`.trim();
+}
+
+function employeeDepartment(employee) {
+  return employee.departmentInfo?.name || employee.department || "Unassigned";
+}
+
 function Employees() {
-  const { employees, setEmployees, departments, role } = useWorkspace();
+  const { role } = useWorkspace();
   const canCreate = hasPermission(role, PERMISSIONS.EMPLOYEES_CREATE);
   const canEdit = hasPermission(role, PERMISSIONS.EMPLOYEES_EDIT);
   const canDelete = hasPermission(role, PERMISSIONS.EMPLOYEES_DELETE);
   const canViewProfile = hasPermission(role, PERMISSIONS.EMPLOYEES_VIEW);
   const canViewCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_VIEW);
-  const canEditCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_EDIT);
+
+  const [apiPage, setApiPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
-  const [statusFilter, setStatusFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
   const [viewingEmployee, setViewingEmployee] = useState(null);
   const [deleteEmployee, setDeleteEmployee] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [deleteError, setDeleteError] = useState("");
   const [feedback, setFeedback] = useState("");
 
-  const itemsPerPage = 6;
+  const {
+    data: employeeResponse,
+    error: employeeError,
+    isError: employeesFailed,
+    isFetching: employeesFetching,
+    isLoading: employeesLoading,
+    refetch: refetchEmployees,
+  } = useGetEmployeesQuery({ page: apiPage, pageSize: EMPLOYEE_PAGE_SIZE });
+  const {
+    data: departmentResponse,
+    error: departmentError,
+    isError: departmentsFailed,
+    isLoading: departmentsLoading,
+    refetch: refetchDepartments,
+  } = useGetDepartmentsQuery({ page: 1, pageSize: EMPLOYEE_PAGE_SIZE });
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, departmentFilter, statusFilter]);
+  const [createEmployee, createState] = useCreateEmployeeMutation();
+  const [updateEmployee, updateState] = useUpdateEmployeeMutation();
+  const [removeEmployee, deleteState] = useDeleteEmployeeMutation();
+
+  const employees = employeeResponse?.data ?? EMPTY_EMPLOYEES;
+  const departments = departmentResponse?.data ?? EMPTY_DEPARTMENTS;
+  const apiPagination = employeeResponse?.pagination;
 
   useEffect(() => {
     if (!feedback) return undefined;
@@ -58,397 +90,282 @@ function Employees() {
     return () => window.clearTimeout(timeout);
   }, [feedback]);
 
-  // Statistics
-  const totalEmployees = employees.length;
-
-  const activeEmployees = employees.filter(
-    (employee) => employee.status === "Active"
-  ).length;
-
-  const inactiveEmployees = employees.filter(
-    (employee) => employee.status === "Inactive"
-  ).length;
-
-  const totalDepartments = new Set(
-    employees.map((employee) => employee.department)
-  ).size;
-
-  // Search and filters
   const filteredEmployees = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
     return employees.filter((employee) => {
-      const searchMatch = [
-        employee.name,
-        employee.employeeId,
+      const name = employeeName(employee);
+      const department = employeeDepartment(employee);
+      const matchesSearch = [
+        name,
+        employee.employeeCode,
         employee.email,
-        employee.department,
-      ].some((value) =>
-        String(value || "")
-          .toLowerCase()
-          .includes(search.toLowerCase())
-      );
-
-      const departmentMatch =
-        departmentFilter === "All" ||
-        employee.department === departmentFilter;
-
-      const statusMatch =
-        statusFilter === "All" ||
-        employee.status === statusFilter;
-
-      return searchMatch && departmentMatch && statusMatch;
+        department,
+      ].some((value) => String(value ?? "").toLowerCase().includes(normalizedSearch));
+      const matchesDepartment =
+        departmentFilter === "All" || department === departmentFilter;
+      return matchesSearch && matchesDepartment;
     });
-  }, [employees, search, departmentFilter, statusFilter]);
+  }, [employees, search, departmentFilter]);
 
-  // Pagination
-  const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage);
-
-  const startIndex = (currentPage - 1) * itemsPerPage;
-
+  const totalPages = Math.ceil(filteredEmployees.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const currentEmployees = filteredEmployees.slice(
     startIndex,
-    startIndex + itemsPerPage
+    startIndex + ITEMS_PER_PAGE,
   );
-
-  const employeeTableHeaders = [
-    "Employee",
-    "Employee ID",
-    "Department",
-    "Designation",
-    "Employment Type",
-    "Work Location",
-    "Reporting Manager",
-    "Joining Date",
-    ...(canViewCompensation ? ["Salary"] : []),
-    "Status",
-    "Actions",
-  ];
-
-  // Add employee
-  const openAddForm = () => {
-    setEditingEmployee(null);
-    setShowForm(true);
-  };
-
-  // Edit employee
-  const openEditForm = (employee) => {
-    setEditingEmployee(employee);
-    setShowForm(true);
-  };
-
-  // Add or update employee
-  const handleSaveEmployee = (formData) => {
-    if (editingEmployee) {
-      const safeFormData = canEditCompensation
-        ? formData
-        : { ...formData, salary: editingEmployee.salary };
-      setEmployees((prev) =>
-        prev.map((employee) =>
-          employee.id === editingEmployee.id
-            ? { ...employee, ...safeFormData }
-            : employee
-        )
-      );
-    } else {
-      const newEmployee = {
-        ...formData,
-        salary: canEditCompensation ? formData.salary : 0,
-        id: Date.now(),
-        employeeId: `EMP${String(
-          Math.max(
-            0,
-            ...employees.map((employee) =>
-              Number(employee.employeeId.replace("EMP", ""))
-            )
-          ) + 1
-        ).padStart(3, "0")}`,
-      };
-
-      setEmployees((prev) => [newEmployee, ...prev]);
-      setCurrentPage(1);
-    }
-
-    setShowForm(false);
-    setEditingEmployee(null);
-    setFeedback(editingEmployee ? "Employee details updated." : "Employee added to the workspace.");
-  };
-
-  // Delete employee
-  const handleDeleteEmployee = () => {
-    if (!deleteEmployee) return;
-
-    setEmployees((prev) =>
-      prev.filter((employee) => employee.id !== deleteEmployee.id)
-    );
-
-    setDeleteEmployee(null);
-    setCurrentPage(1);
-    setFeedback("Employee removed from the workspace.");
-  };
-
-  // Reset filters
-  const resetFilters = () => {
-    setSearch("");
-    setDepartmentFilter("All");
-    setStatusFilter("All");
-    setCurrentPage(1);
-  };
+  const totalEmployees = apiPagination?.total ?? 0;
+  const totalDepartments = departmentResponse?.pagination?.total ?? departments.length;
+  const assignedEmployees = employees.filter((employee) => employee.departmentInfo).length;
 
   const stats = [
     {
       title: "Total Employees",
       value: totalEmployees,
+      description: "Registered in the database",
       icon: Users,
-      color: "blue",
-      description: "All registered employees",
-    },
-    {
-      title: "Active Employees",
-      value: activeEmployees,
-      icon: UserCheck,
-      color: "green",
-      description: "Currently working",
-    },
-    {
-      title: "Inactive Employees",
-      value: inactiveEmployees,
-      icon: UserX,
-      color: "red",
-      description: "Not currently active",
+      tone: "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
     },
     {
       title: "Departments",
       value: totalDepartments,
+      description: "Available for assignment",
       icon: Building2,
-      color: "purple",
-      description: "Departments in records",
+      tone: "bg-[var(--color-info-bg)] text-[var(--color-info)]",
+    },
+    {
+      title: "Employees in this batch",
+      value: employees.length,
+      description: "Loaded from the current API page",
+      icon: UserRound,
+      tone: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
+    },
+    {
+      title: "With a department",
+      value: assignedEmployees,
+      description: "In the current API page",
+      icon: UserCheck,
+      tone: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
     },
   ];
 
-  const statColors = {
-    blue: "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
-    green: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
-    red: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
-    purple: "bg-[var(--color-info-bg)] text-[var(--color-info)]",
+  const resetFilters = () => {
+    setSearch("");
+    setDepartmentFilter("All");
+    setApiPage(1);
+    setCurrentPage(1);
   };
 
-  const statAccentColors = {
-    blue: "bg-[var(--color-accent)]",
-    green: "bg-[var(--color-success)]",
-    red: "bg-[var(--color-danger)]",
-    purple: "bg-[var(--color-info)]",
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingEmployee(null);
   };
 
-  const avatarColors = [
-    "bg-[var(--color-info-bg)] text-[var(--color-info)]",
-    "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
-    "bg-[var(--color-success-bg)] text-[var(--color-success)]",
-    "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
-    "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
-  ];
+  const handleSaveEmployee = async (formData) => {
+    if (editingEmployee) {
+      await updateEmployee({ id: editingEmployee.id, body: formData }).unwrap();
+      setFeedback("Employee details updated.");
+    } else {
+      await createEmployee(formData).unwrap();
+      setFeedback("Employee added.");
+      setApiPage(1);
+      setCurrentPage(1);
+    }
+    closeForm();
+  };
+
+  const handleDeleteEmployee = async () => {
+    if (!deleteEmployee || deleteState.isLoading) return;
+    setDeleteError("");
+    try {
+      await removeEmployee(deleteEmployee.id).unwrap();
+      setDeleteEmployee(null);
+      setCurrentPage(1);
+      setApiPage(1);
+      setFeedback("Employee deleted.");
+    } catch (error) {
+      setDeleteError(getApiErrorMessage(error, "Unable to delete the employee. Please try again."));
+    }
+  };
+
+  const openAddForm = () => {
+    setEditingEmployee(null);
+    setShowForm(true);
+  };
+
+  const openEditForm = (employee) => {
+    setEditingEmployee(employee);
+    setShowForm(true);
+  };
+
+  const openHistory = (employee) => {
+    setViewingEmployee({
+      ...employee,
+      employeeId: employee.employeeCode,
+      name: employeeName(employee),
+      department: employeeDepartment(employee),
+    });
+  };
+
+  const changeApiPage = (page) => {
+    setApiPage(page);
+    setCurrentPage(1);
+  };
 
   return (
     <div className="space-y-8">
-
       {feedback && (
-        <div role="status" aria-live="polite" className="fixed right-5 top-20 z-[100] rounded-xl border border-[var(--color-success)]/20 bg-[var(--color-success-bg)] px-4 py-3 text-sm font-semibold text-[var(--color-success)] shadow-lg">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-5 top-20 z-[100] rounded-xl border border-[var(--color-success)]/20 bg-[var(--color-success-bg)] px-4 py-3 text-sm font-semibold text-[var(--color-success)] shadow-lg"
+        >
           {feedback}
         </div>
       )}
 
-      {/* Page Header */}
       <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-6 sm:p-8">
-
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
-
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-
           <div>
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-[var(--color-text-secondary)]">
-              <UsersRound size={14} />
+              <Users size={14} />
               WORKFORCE MANAGEMENT
             </div>
-
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
               Employee Management
             </h1>
-
             <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
-              Manage your workforce, employee information, departments and
-              employment records from one place.
+              Manage employee records and department assignments.
             </p>
           </div>
-
-          {canCreate && <button
-            onClick={openAddForm}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg"
-          >
-            <Plus size={18} />
-            Add Employee
-          </button>}
-
+          {canCreate && (
+            <button
+              type="button"
+              onClick={openAddForm}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)]"
+            >
+              <Plus size={18} />
+              Add Employee
+            </button>
+          )}
         </div>
       </section>
 
-      {/* Statistics */}
       <section>
-
         <div className="mb-5">
           <p className="mb-1 text-[10px] font-bold uppercase tracking-[1.8px] text-[var(--color-text-muted)]">
             At a glance
           </p>
-
           <h2 className="text-xl font-semibold tracking-tight text-[var(--color-text-primary)]">
             Workforce Overview
           </h2>
-
           <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-            Employee statistics and department information.
+            Statistics reflect records returned by the employee and department APIs.
           </p>
         </div>
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {stats.map((stat) => {
             const Icon = stat.icon;
-
             return (
               <div
                 key={stat.title}
-                className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"
+                className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="flex items-center justify-between">
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl ${statColors[stat.color]} transition-transform duration-300 group-hover:scale-105`}
-                  >
-                    <Icon size={19} />
-                  </div>
-
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                    Overview
-                  </span>
-                </div>
-
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}>
+                  <Icon size={19} />
+                </span>
                 <p className="mt-4 text-[13px] font-medium text-[var(--color-text-secondary)]">
                   {stat.title}
                 </p>
-
                 <h3 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
                   {stat.value}
                 </h3>
-
                 <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
                   {stat.description}
                 </p>
-
-                <div
-                  className={`absolute bottom-0 left-0 h-[3px] w-0 transition-all duration-300 group-hover:w-full ${statAccentColors[stat.color]}`}
-                />
               </div>
             );
           })}
         </div>
       </section>
 
-      {/* Employee Directory */}
       <section className="overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
-
-        {/* Directory Header */}
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--color-border)] p-5 sm:flex-row sm:items-center sm:p-6">
-
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">
                 Employee Directory
               </h2>
-
               <span className="rounded-lg bg-[var(--color-accent-light)] px-2.5 py-1 text-xs font-bold text-[var(--color-accent-dark)]">
                 {totalEmployees}
               </span>
             </div>
-
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              View and manage your employee records.
+              Search and manage PostgreSQL employee records.
             </p>
           </div>
-
           <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
             <Users size={15} className="text-[var(--color-accent-dark)]" />
-            {filteredEmployees.length} employees found
+            {filteredEmployees.length} employees in this batch
           </div>
         </div>
 
-        {/* Search and Filters */}
         <div className="flex flex-col gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-5 lg:flex-row lg:items-center lg:p-6">
-
-          {/* Search */}
-          <div className="flex flex-1 items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 transition focus-within:border-[var(--color-border-hover)] focus-within:ring-2 focus-within:ring-[var(--color-accent-light)]">
+          <div className="flex flex-1 items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 focus-within:ring-2 focus-within:ring-[var(--color-accent-light)]">
             <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" />
-
             <input
-              type="text"
+              type="search"
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+              onChange={(event) => {
+                setSearch(event.target.value);
                 setCurrentPage(1);
+                setApiPage(1);
               }}
-              placeholder="Search name, ID, email or department..."
+              placeholder="Search name, code, email or department..."
+              aria-label="Search employees"
               className="w-full bg-transparent text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)]"
             />
-
             {search && (
               <button
+                type="button"
                 onClick={() => {
                   setSearch("");
                   setCurrentPage(1);
+                  setApiPage(1);
                 }}
-                className="text-[var(--color-text-muted)] transition hover:text-[var(--color-text-primary)]"
                 aria-label="Clear search"
+                className="text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
               >
                 <X size={15} />
               </button>
             )}
           </div>
-
-          {/* Filters */}
           <div className="flex flex-wrap items-center gap-3">
-
-            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--color-text-secondary)]">
+            <span className="flex items-center gap-2 text-xs font-semibold text-[var(--color-text-secondary)]">
               <Filter size={16} />
               Filters
-            </div>
-
+            </span>
             <select
               value={departmentFilter}
-              onChange={(e) => {
-                setDepartmentFilter(e.target.value);
+              onChange={(event) => {
+                setDepartmentFilter(event.target.value);
                 setCurrentPage(1);
+                setApiPage(1);
               }}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-3 text-xs font-medium text-[var(--color-text-secondary)] outline-none transition focus:border-[var(--color-border-hover)] focus:ring-2 focus:ring-[var(--color-accent-light)]"
+              aria-label="Filter by department"
+              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-3 text-xs font-medium text-[var(--color-text-secondary)] outline-none focus:ring-2 focus:ring-[var(--color-accent-light)]"
             >
               <option value="All">All Departments</option>
-
               {departments.map((department) => (
-                <option key={department} value={department}>
-                  {department}
+                <option key={department.id} value={department.name}>
+                  {department.name}
                 </option>
               ))}
             </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-3 text-xs font-medium text-[var(--color-text-secondary)] outline-none transition focus:border-[var(--color-border-hover)] focus:ring-2 focus:ring-[var(--color-accent-light)]"
-            >
-              <option value="All">All Status</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-
             <button
+              type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-accent-dark)] transition hover:bg-[var(--color-accent-light)] hover:text-[var(--color-primary)]"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold text-[var(--color-accent-dark)] transition hover:bg-[var(--color-accent-light)]"
             >
               <RotateCcw size={14} />
               Reset
@@ -456,189 +373,172 @@ function Employees() {
           </div>
         </div>
 
-        {/* Employee Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1350px] text-left">
+        {departmentsFailed && (
+          <div role="alert" className="m-5 rounded-xl border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
+            <span>{getApiErrorMessage(departmentError, "Could not load departments.")}</span>
+            <button type="button" onClick={refetchDepartments} className="ml-3 font-semibold underline">
+              Retry
+            </button>
+          </div>
+        )}
+        {employeesFailed && (
+          <div role="alert" className="m-5 rounded-xl border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
+            <span>{getApiErrorMessage(employeeError, "Could not load employees.")}</span>
+            <button type="button" onClick={refetchEmployees} className="ml-3 font-semibold underline">
+              Retry
+            </button>
+          </div>
+        )}
+        {apiPagination?.totalPages > 1 && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3 text-xs text-[var(--color-text-muted)]">
+            <span>
+              Showing API batch {apiPage} of {apiPagination.totalPages}. Search and department filters apply to this batch.
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => changeApiPage(apiPage - 1)}
+                disabled={apiPage <= 1}
+                className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 disabled:opacity-40"
+              >
+                Previous batch
+              </button>
+              <button
+                type="button"
+                onClick={() => changeApiPage(apiPage + 1)}
+                disabled={apiPage >= apiPagination.totalPages}
+                className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 disabled:opacity-40"
+              >
+                Next batch
+              </button>
+            </div>
+          </div>
+        )}
 
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left">
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
-                {employeeTableHeaders.map((heading) => (
-                  <th
-                    key={heading}
-                    className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-muted)]"
-                  >
+                {["Employee", "Employee Code", "Department", "Created", "Actions"].map((heading) => (
+                  <th key={heading} className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-muted)]">
                     {heading}
                   </th>
                 ))}
               </tr>
             </thead>
-
             <tbody className="divide-y divide-[var(--color-border)]">
-              {currentEmployees.map((employee, index) => (
+              {employeesLoading ? (
+                <tr>
+                  <td colSpan={5} className="px-5 py-16 text-center text-sm text-[var(--color-text-secondary)]">
+                    <span className="inline-flex items-center gap-2" role="status">
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-accent-dark)]" />
+                      Loading employees…
+                    </span>
+                  </td>
+                </tr>
+              ) : currentEmployees.map((employee, index) => (
                 <tr
                   key={employee.id}
-                  onClick={() => setViewingEmployee(employee)}
+                  onClick={() => openHistory(employee)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setViewingEmployee(employee);
+                      openHistory(employee);
                     }
                   }}
                   tabIndex={0}
                   role="button"
-                  aria-label={`View history for ${employee.name}`}
-                  className="group cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent-dark)]"
+                  aria-label={`View details for ${employeeName(employee)}`}
+                  className="group cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent-dark)]"
                 >
-
-                  {/* Employee */}
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
-                          avatarColors[index % avatarColors.length]
-                        }`}
-                      >
-                        {employee.name
-                          .split(" ")
-                          .map((part) => part[0])
-                          .join("")}
-                      </div>
-
-                      <div>
-                        <p className="whitespace-nowrap text-sm font-semibold text-[var(--color-text-secondary)] transition group-hover:text-[var(--color-text-primary)]">
-                          {employee.name}
-                        </p>
-
-                        <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${[
+                        "bg-[var(--color-info-bg)] text-[var(--color-info)]",
+                        "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
+                        "bg-[var(--color-success-bg)] text-[var(--color-success)]",
+                        "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
+                      ][index % 4]}`}>
+                        {employeeName(employee).split(/\s+/).map((part) => part[0]).join("").slice(0, 2)}
+                      </span>
+                      <span>
+                        <span className="block whitespace-nowrap text-sm font-semibold text-[var(--color-text-secondary)] group-hover:text-[var(--color-text-primary)]">
+                          {employeeName(employee)}
+                        </span>
+                        <span className="mt-1 block text-xs text-[var(--color-text-muted)]">
                           {employee.email}
-                        </p>
-                      </div>
+                        </span>
+                      </span>
                     </div>
                   </td>
-
-                  {/* Employee ID */}
                   <td className="px-5 py-4">
                     <span className="rounded-lg bg-[var(--color-surface-secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)]">
-                      {employee.employeeId}
+                      {employee.employeeCode}
                     </span>
                   </td>
-
-                  {/* Department */}
                   <td className="px-5 py-4 text-sm text-[var(--color-text-secondary)]">
-                    {employee.department}
+                    {employeeDepartment(employee)}
                   </td>
-
-                  {/* Designation */}
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2 whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
-                      <BriefcaseBusiness size={14} className="text-[var(--color-text-muted)]" />
-                      {employee.designation}
-                    </div>
+                  <td className="px-5 py-4 text-xs font-medium text-[var(--color-text-secondary)]">
+                    {employee.createdAt ? new Date(employee.createdAt).toLocaleDateString() : "—"}
                   </td>
-
-                  {/* Employment Type */}
-                  <td className="px-5 py-4">
-                    <span className="whitespace-nowrap rounded-lg bg-[var(--color-info-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--color-info)]">
-                      {employee.employmentType || "Full-time"}
-                    </span>
-                  </td>
-
-                  {/* Work Location */}
-                  <td className="px-5 py-4">
-                    <span className="whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
-                      {employee.workLocation || "Not specified"}
-                    </span>
-                  </td>
-
-                  {/* Reporting Manager */}
-                  <td className="px-5 py-4">
-                    <span className="whitespace-nowrap text-sm text-[var(--color-text-secondary)]">
-                      {employee.reportingManager || "Not assigned"}
-                    </span>
-                  </td>
-
-                  {/* Joining Date */}
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2 whitespace-nowrap text-xs font-medium text-[var(--color-text-secondary)]">
-                      <CalendarDays size={14} className="text-[var(--color-text-muted)]" />
-                      {new Date(
-                        `${employee.joiningDate}T00:00:00`
-                      ).toLocaleDateString("en-IN")}
-                    </div>
-                  </td>
-
-                  {/* Salary */}
-                  {canViewCompensation && <td className="px-5 py-4">
-                    <div className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[var(--color-text-primary)]">
-                      <Wallet size={14} className="text-[var(--color-text-muted)]" />
-                      ₹{Number(employee.salary).toLocaleString("en-IN")}
-                    </div>
-                  </td>}
-
-                  {/* Status */}
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                        employee.status === "Active"
-                          ? "bg-[var(--color-success-bg)] text-[var(--color-success)] ring-1 ring-[var(--color-border)]"
-                          : "bg-[var(--color-danger-bg)] text-[var(--color-danger)] ring-1 ring-[var(--color-border)]"
-                      }`}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                      {employee.status}
-                    </span>
-                  </td>
-
-                  {/* Actions */}
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1.5">
-                      {canEdit && <button
+                      {canEdit && (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openEditForm(employee);
+                          }}
+                          aria-label={`Edit ${employeeName(employee)}`}
+                          className="rounded-lg p-2 text-[var(--color-info)] transition hover:bg-[var(--color-info-bg)]"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
                         onClick={(event) => {
                           event.stopPropagation();
-                          openEditForm(employee);
-                        }}
-                        title="Edit employee"
-                        className="rounded-lg p-2 text-[var(--color-info)] transition hover:bg-[var(--color-info-bg)]"
-                      >
-                        <Pencil size={16} />
-                      </button>}
-
-                      {canDelete && <button
-                        onClick={(event) => {
-                          event.stopPropagation();
+                          if (!canDelete) return;
+                          setDeleteError("");
                           setDeleteEmployee(employee);
                         }}
-                        title="Delete employee"
-                        className="rounded-lg p-2 text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]"
+                        disabled={!canDelete || deleteState.isLoading}
+                        aria-label={`Delete ${employeeName(employee)}`}
+                        title={canDelete ? "Delete employee" : "You do not have permission to delete employees"}
+                        className="rounded-lg p-2 text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 size={16} />
-                      </button>}
+                      </button>
                     </div>
                   </td>
                 </tr>
               ))}
-
-              {currentEmployees.length === 0 && (
+              {!employeesLoading && !employeesFailed && currentEmployees.length === 0 && (
                 <tr>
-                  <td colSpan={employeeTableHeaders.length} className="px-5 py-16 text-center">
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
+                  <td colSpan={5} className="px-5 py-16 text-center">
+                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
                       <UserRound size={24} />
-                    </div>
-
+                    </span>
                     <p className="mt-3 text-sm font-semibold text-[var(--color-text-primary)]">
-                      No employees found
+                      {employees.length === 0 ? "No employees yet" : "No employees found"}
                     </p>
-
                     <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                      Try changing your search or filters.
+                      {employees.length === 0
+                        ? "Create an employee to get started."
+                        : "Try changing your search or department filter."}
                     </p>
-
-                    <button
-                      onClick={resetFilters}
-                      className="mt-4 text-xs font-semibold text-[var(--color-accent-dark)] transition hover:text-[var(--color-primary)] hover:underline"
-                    >
-                      Clear all filters
-                    </button>
+                    {(search || departmentFilter !== "All") && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="mt-4 text-xs font-semibold text-[var(--color-accent-dark)] hover:underline"
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </td>
                 </tr>
               )}
@@ -646,120 +546,123 @@ function Employees() {
           </table>
         </div>
 
-        {/* Pagination */}
-        <div className="flex flex-col justify-between gap-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Showing{" "}
-            <span className="font-semibold text-[var(--color-text-primary)]">
-              {filteredEmployees.length === 0 ? 0 : startIndex + 1}
-            </span>{" "}
-            to{" "}
-            <span className="font-semibold text-[var(--color-text-primary)]">
-              {Math.min(startIndex + itemsPerPage, filteredEmployees.length)}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-[var(--color-text-primary)]">
-              {filteredEmployees.length}
-            </span>{" "}
-            employees
-          </p>
-
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-medium text-[var(--color-text-secondary)]">
-              Page {totalPages === 0 ? 0 : currentPage} of {totalPages}
-            </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="Previous page"
-              >
-                <ChevronLeft size={17} />
-              </button>
-
-              <button
-                disabled={currentPage >= totalPages || totalPages === 0}
-                onClick={() =>
-                  setCurrentPage((page) => Math.min(totalPages, page + 1))
-                }
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
-                aria-label="Next page"
-              >
-                <ChevronRight size={17} />
-              </button>
+        {!employeesLoading && !employeesFailed && (
+          <div className="flex flex-col justify-between gap-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+            <p className="text-xs text-[var(--color-text-muted)]">
+              Showing {filteredEmployees.length === 0 ? 0 : startIndex + 1} to{" "}
+              {Math.min(startIndex + ITEMS_PER_PAGE, filteredEmployees.length)} of{" "}
+              {filteredEmployees.length} employees in this batch
+            </p>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-medium text-[var(--color-text-secondary)]">
+                Page {totalPages === 0 ? 0 : currentPage} of {totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  aria-label="Previous employee page"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages || totalPages === 0}
+                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                  aria-label="Next employee page"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
+        {employeesFetching && !employeesLoading && (
+          <p role="status" className="border-t border-[var(--color-border)] px-5 py-2 text-xs text-[var(--color-text-muted)]">
+            Refreshing employee records…
+          </p>
+        )}
       </section>
 
-      {/* Add/Edit Modal */}
       {showForm && (
-        createPortal(<EmployeeForm
-          employee={editingEmployee}
-          departments={departments}
-          canViewCompensation={canViewCompensation}
-          canEditCompensation={canEditCompensation}
-          onClose={() => {
-            setShowForm(false);
-            setEditingEmployee(null);
-          }}
-          onSave={handleSaveEmployee}
-        />, document.body)
+        createPortal(
+          <EmployeeCrudForm
+            key={editingEmployee?.id ?? "new"}
+            employee={editingEmployee}
+            departments={departments}
+            departmentsLoading={departmentsLoading}
+            departmentsError={
+              departmentsFailed
+                ? getApiErrorMessage(departmentError, "Could not load departments.")
+                : ""
+            }
+            isSubmitting={createState.isLoading || updateState.isLoading}
+            onClose={closeForm}
+            onSave={handleSaveEmployee}
+          />,
+          document.body,
+        )
       )}
 
-      {/* Delete Confirmation Modal */}
-      {canDelete && deleteEmployee && (
-        createPortal(<div className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-xl">
-          <div className="w-full max-w-md rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl">
-
+      {canDelete && deleteEmployee && createPortal(
+        <div className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-xl">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-employee-title"
+            className="w-full max-w-md rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl"
+          >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
                   <Trash2 size={19} />
-                </div>
-
-                <h3 className="text-lg font-semibold text-[var(--color-text-primary)]">
+                </span>
+                <h3 id="delete-employee-title" className="text-lg font-semibold text-[var(--color-text-primary)]">
                   Delete Employee
                 </h3>
               </div>
-
               <button
+                type="button"
                 onClick={() => setDeleteEmployee(null)}
-                className="rounded-xl p-2 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                disabled={deleteState.isLoading}
                 aria-label="Close delete dialog"
+                className="rounded-xl p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]"
               >
                 <X size={19} />
               </button>
             </div>
-
             <p className="mt-5 text-sm leading-6 text-[var(--color-text-secondary)]">
-              Are you sure you want to delete{" "}
-              <span className="font-semibold text-[var(--color-text-primary)]">
-                {deleteEmployee.name}
-              </span>
-              ? This will remove the employee from this demo list.
+              Delete <strong>{employeeName(deleteEmployee)}</strong>? This permanently removes the employee and related records.
             </p>
-
+            {deleteError && (
+              <p role="alert" className="mt-4 rounded-xl bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
+                {deleteError}
+              </p>
+            )}
             <div className="mt-7 flex justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setDeleteEmployee(null)}
-                className="rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)]"
+                disabled={deleteState.isLoading}
+                className="rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] disabled:opacity-50"
               >
                 Cancel
               </button>
-
               <button
+                type="button"
                 onClick={handleDeleteEmployee}
-                className="rounded-xl bg-[var(--color-danger)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 hover:shadow-md"
+                disabled={deleteState.isLoading}
+                className="rounded-xl bg-[var(--color-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Delete Employee
+                {deleteState.isLoading ? "Deleting…" : "Delete Employee"}
               </button>
             </div>
-          </div>
-        </div>, document.body)
+          </section>
+        </div>,
+        document.body,
       )}
 
       {viewingEmployee && createPortal(
@@ -771,7 +674,6 @@ function Employees() {
         />,
         document.body,
       )}
-
     </div>
   );
 }

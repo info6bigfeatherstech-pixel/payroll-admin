@@ -64,7 +64,7 @@ npm run api:dev
 
 On startup, the API logs `PostgreSQL database connection established` before listening. If the connection fails, it logs the failure and does not start the API.
 
-The API health endpoint is `http://localhost:5000/api/v1/health`; it returns `database: "connected"` when PostgreSQL is reachable. Use `npm run api` to start the backend without watch mode.
+The API health endpoint is `http://localhost:5000/api/v1/health`; it returns `database: "connected"` when PostgreSQL is reachable. Employee and department CRUD endpoints are available under `/api/v1/employees` and `/api/v1/departments`. List endpoints accept `page` and `pageSize` query parameters and return pagination metadata. Use `npm run api` to start the backend without watch mode.
 
 ## Workspace scripts
 
@@ -83,4 +83,4 @@ npm run db:studio    # Open Prisma Studio
 
 ## Current limitations
 
-The frontend still uses local demo data and is not connected to the API. The backend currently provides a database health check and an example Employee schema, but not employee CRUD, authentication, authorization, or payroll operations. The UI's client-side permission helpers are not a security boundary.
+The frontend still uses local demo data and is not connected to the API. The backend provides employee and department CRUD plus a database health check, but does not provide authentication, authorization, or payroll operations. The UI's client-side permission helpers are not a security boundary.

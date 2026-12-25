@@ -4,13 +4,13 @@ import AdminLayout from "../components/layout/AdminLayout";
 
 import Dashboard from "../pages/Dashboard";
 import Employees from "../pages/Employees";
+import Departments from "../pages/Departments";
 import Attendance from "../pages/Attendance";
 import TaskAssignment from "../pages/TaskAssignment";
 import Payroll from "../pages/Payroll";
 import LeaveManagement from "../pages/LeaveManagement";
 import Reports from "../pages/Reports";
 import Settings from "../pages/Settings";
-import EmployeeSectionPage from "../pages/EmployeeSectionPage";
 import EmployeeProfilePage from "../pages/EmployeeProfilePage";
 import EmployeeLeavePage from "../pages/EmployeeLeavePage";
 import EmployeeTasksPage from "../pages/EmployeeTasksPage";
@@ -50,6 +50,14 @@ function AppRoutes() {
           element={
             <PermissionRoute permission={PERMISSIONS.EMPLOYEES_VIEW}>
               <Employees />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/departments"
+          element={
+            <PermissionRoute permission={PERMISSIONS.EMPLOYEES_VIEW}>
+              <Departments />
             </PermissionRoute>
           }
         />
