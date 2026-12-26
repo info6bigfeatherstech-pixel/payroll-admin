@@ -30,9 +30,12 @@ model Employee {
 
   departmentId   String?     @map("department_id") @db.Uuid
   departmentInfo Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
   attendances Attendance[]
-  profile EmployeeProfile?
-  projects EmployeeProject[]
+  profile     EmployeeProfile?
+  projects    EmployeeProject[]
+  leaves      Leave[]
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -91,4 +94,30 @@ model EmployeeProject {
 
   @@unique([employeeId, projectId])
   @@map("employee_projects")
+}
+
+model Leave {
+  id         String   @id @default(uuid()) @db.Uuid
+
+  employeeId String   @map("employee_id") @db.Uuid
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  leaveType  String   @map("leave_type") @db.VarChar(30)
+  fromDate   DateTime @map("from_date") @db.Date
+  toDate     DateTime @map("to_date") @db.Date
+
+  reason          String
+  status          String   @default("PENDING") @db.VarChar(20)
+  adminRemark String? @map("admin_remark")
+
+  decidedAt   DateTime? @map("decided_at") @db.Timestamptz(6)
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(6)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([fromDate, toDate])
+  @@map("leaves")
 }

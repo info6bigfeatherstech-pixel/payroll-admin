@@ -1,4 +1,15 @@
-import 'dotenv/config'
+
+import dotenv from 'dotenv'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+// Load .env from project root
+dotenv.config({
+  path: path.resolve(__dirname, '../../../.env'),
+})
 
 const port = Number(process.env.PORT ?? 5000)
 
@@ -18,7 +29,7 @@ if (frontendUrls.length === 0) {
 const databaseUrl = process.env.DATABASE_URL
 
 if (!databaseUrl) {
-  throw new Error('DATABASE_URL is required; set it in backend/.env')
+  throw new Error('DATABASE_URL is required; set it in root .env')
 }
 
 let parsedDatabaseUrl
