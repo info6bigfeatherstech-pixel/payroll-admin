@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { FormActions, FormHeader } from "../DirectoryDialog";
+import { useState } from "react";
 import {
-  X,
   ClipboardList,
   UserRound,
   Users,
@@ -10,44 +10,30 @@ import {
   Crown,
 } from "lucide-react";
 
-import { employeesForTasks } from "../../data/taskData";
 
-const TaskEditModal = ({ task, onClose, onUpdate }) => {
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    assignmentType: "individual",
-    assignedEmployeeIds: [],
-    teamLeaderId: "",
-    priority: "Medium",
-    status: "Pending",
-    dueDate: "",
+const TaskEditModal = ({ employeesForTasks = [], task, onClose, onUpdate }) => {
+  const [formData, setFormData] = useState(() => {
+    const assignedEmployees =
+      task.assignedEmployees?.length > 0
+        ? task.assignedEmployees
+        : employeesForTasks.filter(
+            (employee) => employee.id === task.employeeId
+          );
+
+    return {
+      title: task.title || "",
+      description: task.description || "",
+      assignmentType: task.assignmentType || "individual",
+      assignedEmployeeIds: assignedEmployees.map(
+        (employee) => employee.id
+      ),
+      teamLeaderId:
+        task.teamLeaderId || task.employeeId || "",
+      priority: task.priority || "Medium",
+      status: task.status || "Pending",
+      dueDate: task.dueDate || "",
+    };
   });
-
-  useEffect(() => {
-    if (task) {
-      const assignedEmployees =
-        task.assignedEmployees?.length > 0
-          ? task.assignedEmployees
-          : employeesForTasks.filter(
-              (employee) => employee.id === task.employeeId
-            );
-
-      setFormData({
-        title: task.title || "",
-        description: task.description || "",
-        assignmentType: task.assignmentType || "individual",
-        assignedEmployeeIds: assignedEmployees.map(
-          (employee) => employee.id
-        ),
-        teamLeaderId:
-          task.teamLeaderId || task.employeeId || "",
-        priority: task.priority || "Medium",
-        status: task.status || "Pending",
-        dueDate: task.dueDate || "",
-      });
-    }
-  }, [task]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -148,46 +134,14 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="my-auto flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
+      <div className="my-auto flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
 
-        {/* Header */}
-        <div className="relative shrink-0 overflow-hidden bg-[var(--color-primary)] px-6 py-6 sm:px-8">
-          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.04]" />
-          <div className="absolute -bottom-24 right-32 h-44 w-44 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
-
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[var(--color-primary)]">
-                <ClipboardList size={23} />
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
-                  Task Management
-                </p>
-                <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
-                  Edit Task
-                </h2>
-                <p className="mt-1 text-xs text-white/70">
-                  Update task details and assignment.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-white/10 bg-white/10 p-2.5 text-white transition hover:bg-white/20"
-            >
-              <X size={19} />
-            </button>
-          </div>
-        </div>
-
+        <FormHeader icon={ClipboardList} section="Task Management" title="Edit Task" onClose={onClose} />
         <form
           onSubmit={handleSubmit}
-          className="min-h-0 flex-1 space-y-6 overflow-y-auto p-6 sm:p-8"
+          className="flex min-h-0 flex-1 flex-col"
         >
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
           {/* Task Information */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
@@ -438,24 +392,8 @@ const TaskEditModal = ({ task, onClose, onUpdate }) => {
             />
           </div>
 
-          {/* Footer */}
-          <div className="flex flex-col-reverse gap-3 border-t border-[var(--color-border)] pt-5 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              disabled={selectedEmployees.length === 0}
-              className="rounded-xl bg-[var(--color-primary)] px-6 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Update Task
-            </button>
           </div>
+          <FormActions onClose={onClose} disabled={selectedEmployees.length === 0}>Update Task</FormActions>
         </form>
       </div>
     </div>

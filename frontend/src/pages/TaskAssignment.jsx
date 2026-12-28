@@ -6,13 +6,11 @@ import {
   ClipboardList,
   LayoutGrid,
   List,
-  RotateCcw,
   Search,
   Filter,
   X,
 } from "lucide-react";
 
-import { initialTasks } from "../data/taskData";
 
 import TaskStats from "../components/tasks/TaskStats";
 import TaskForm from "../components/tasks/TaskForm";
@@ -20,7 +18,7 @@ import TaskTable from "../components/tasks/TaskTable";
 import TaskBoard from "../components/tasks/TaskBoard";
 import TaskEditModal from "../components/tasks/TaskEditModal";
 import TaskViewModal from "../components/tasks/TaskViewModal";
-import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import { PERMISSIONS, hasPermission } from "../auth/permissions";
 import { useWorkspace } from "../context/WorkspaceContext";
 
 const TaskAssignment = () => {
@@ -29,7 +27,6 @@ const TaskAssignment = () => {
   const canEdit = hasPermission(role, PERMISSIONS.TASKS_EDIT);
   const canDelete = hasPermission(role, PERMISSIONS.TASKS_DELETE);
   const canUpdateStatus = hasPermission(role, PERMISSIONS.TASKS_STATUS_UPDATE);
-  const canReset = role === ROLES.SUPER_ADMIN;
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [selectedTaskId, setSelectedTaskId] = useState(null);
@@ -99,23 +96,6 @@ const TaskAssignment = () => {
     setEditingTask(task);
   };
 
-  // Reset demo tasks
-  const handleResetTasks = () => {
-    const confirmReset = window.confirm(
-      "Are you sure you want to reset all tasks to demo data?"
-    );
-
-    if (!confirmReset) return;
-
-    setTasks(initialTasks);
-    setSearch("");
-    setStatusFilter("All");
-    setViewMode("board");
-    setShowAddModal(false);
-    setEditingTask(null);
-    setSelectedTaskId(null);
-  };
-
   const inputClass =
     "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] py-2.5 text-sm text-[var(--color-text-primary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
 
@@ -152,13 +132,6 @@ const TaskAssignment = () => {
 
           <div className="flex flex-wrap items-center gap-3">
 
-            {canReset && <button
-              onClick={handleResetTasks}
-              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] shadow-sm transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
-            >
-              <RotateCcw size={16} />
-              Reset Demo
-            </button>}
 
             {canCreate && <button
               onClick={() => setShowAddModal(true)}
@@ -393,6 +366,7 @@ const TaskAssignment = () => {
       {/* Edit Task Modal */}
       {canEdit && editingTask && (
         createPortal(<TaskEditModal
+          key={editingTask.id}
           task={editingTask}
           onClose={() => setEditingTask(null)}
           onUpdate={handleUpdateTask}

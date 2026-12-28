@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Download, ReceiptText, Wallet } from "lucide-react";
-import { salaryRecords } from "../../data/salaryRecordData";
 
 const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const currency = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
@@ -9,8 +8,8 @@ function safeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char]));
 }
 
-export default function EmployeePayslips({ employee }) {
-  const records = useMemo(() => salaryRecords.filter((record) => record.employeeId === employee.employeeId).sort((a, b) => b.year - a.year || monthNames.indexOf(b.month) - monthNames.indexOf(a.month)), [employee.employeeId]);
+export default function EmployeePayslips({ employee, salaryRecords = [] }) {
+  const records = useMemo(() => salaryRecords.filter((record) => record.employeeId === employee.employeeId).sort((a, b) => b.year - a.year || monthNames.indexOf(b.month) - monthNames.indexOf(a.month)), [employee.employeeId, salaryRecords]);
   const [selectedId, setSelectedId] = useState(records[0]?.id ?? "");
   const selected = records.find((record) => String(record.id) === String(selectedId)) || records[0];
 

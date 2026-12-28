@@ -7,13 +7,15 @@ import {
   useCreateDepartmentMutation,
   useDeleteDepartmentMutation,
   useGetDepartmentsQuery,
+  useGetDepartmentByIdQuery,
   useUpdateDepartmentMutation,
 } from "../services/departmentApi";
 import { getApiErrorMessage } from "../utils/apiError";
+import DirectoryDialog, { action } from "../components/DirectoryDialog";
 import DepartmentForm from "../components/departments/DepartmentForm";
 import DepartmentTable from "../components/departments/DepartmentTable";
 
-const DEPARTMENT_PAGE_SIZE = 100;
+const DEPARTMENT_PAGE_SIZE = 20;
 
 function Departments() {
   const { role } = useWorkspace();
@@ -22,7 +24,7 @@ function Departments() {
   const canDelete = hasPermission(role, PERMISSIONS.EMPLOYEES_DELETE);
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
-  const [editingDepartment, setEditingDepartment] = useState(null);
+  const [editingId, setEditingId] = useState(null);
   const [deleteDepartment, setDeleteDepartment] = useState(null);
   const [deleteError, setDeleteError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -35,16 +37,19 @@ function Departments() {
     isLoading,
     refetch,
   } = useGetDepartmentsQuery({ page, pageSize: DEPARTMENT_PAGE_SIZE });
+  const detail = useGetDepartmentByIdQuery(editingId, {
+    skip: !showForm || !editingId,
+    refetchOnMountOrArgChange: true,
+  });
+  const department = detail.currentData?.data;
+  const loadingDetail = detail.isFetching || detail.isUninitialized;
   const [createDepartment, createState] = useCreateDepartmentMutation();
   const [updateDepartment, updateState] = useUpdateDepartmentMutation();
   const [removeDepartment, deleteState] = useDeleteDepartmentMutation();
 
   const departments = departmentResponse?.data ?? [];
-  const pagination = departmentResponse?.pagination;
-  const employeeCount = departments.reduce(
-    (total, department) => total + (department._count?.employees ?? 0),
-    0,
-  );
+  const pagination = departmentResponse?.meta;
+  const activeCount = departments.filter((department) => department.isActive).length;
 
   useEffect(() => {
     if (!feedback) return undefined;
@@ -54,12 +59,12 @@ function Departments() {
 
   const closeForm = () => {
     setShowForm(false);
-    setEditingDepartment(null);
+    setEditingId(null);
   };
 
   const handleSaveDepartment = async (formData) => {
-    if (editingDepartment) {
-      await updateDepartment({ id: editingDepartment.id, body: formData }).unwrap();
+    if (editingId) {
+      await updateDepartment({ id: editingId, body: formData }).unwrap();
       setFeedback("Department updated.");
     } else {
       await createDepartment(formData).unwrap();
@@ -76,9 +81,9 @@ function Departments() {
       await removeDepartment(deleteDepartment.id).unwrap();
       setDeleteDepartment(null);
       setPage(1);
-      setFeedback("Department deleted.");
+      setFeedback("Department deactivated.");
     } catch (deleteFailure) {
-      setDeleteError(getApiErrorMessage(deleteFailure, "Unable to delete the department. Please try again."));
+      setDeleteError(getApiErrorMessage(deleteFailure, "Unable to deactivate the department. Please try again."));
     }
   };
 
@@ -106,14 +111,14 @@ function Departments() {
               Departments
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
-              Manage departments and review their assigned employee counts.
+              Manage department names, codes and active status.
             </p>
           </div>
           {canCreate && (
             <button
               type="button"
               onClick={() => {
-                setEditingDepartment(null);
+                setEditingId(null);
                 setShowForm(true);
               }}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)]"
@@ -139,9 +144,9 @@ function Departments() {
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-info-bg)] text-[var(--color-info)]">
             <UsersRound size={19} />
           </span>
-          <p className="mt-4 text-sm font-medium text-[var(--color-text-secondary)]">Employees in this batch</p>
+          <p className="mt-4 text-sm font-medium text-[var(--color-text-secondary)]">Active departments on this page</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
-            {employeeCount}
+            {activeCount}
           </p>
         </div>
       </section>
@@ -153,7 +158,7 @@ function Departments() {
               Department Directory
             </h2>
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              Records are loaded from PostgreSQL.
+              Edit a department to change its details or reactivate it.
             </p>
           </div>
           {isFetching && !isLoading && (
@@ -185,7 +190,7 @@ function Departments() {
             canEdit={canEdit}
             canDelete={canDelete}
             onEdit={(department) => {
-              setEditingDepartment(department);
+              setEditingId(department.id);
               setShowForm(true);
             }}
             onDelete={(department) => {
@@ -238,9 +243,18 @@ function Departments() {
 
       {showForm && (
         createPortal(
-          <DepartmentForm
-            key={editingDepartment?.id ?? "new"}
-            department={editingDepartment}
+          editingId && (loadingDetail || detail.isError || department?.id !== editingId) ? (
+            <DirectoryDialog title="Edit Department" section="Organization" icon={Building2} onClose={closeForm}>
+              <div className="dialog-content space-y-4">
+                {loadingDetail ? <p role="status">Loading department details...</p> : <>
+                  <p role="alert">{getApiErrorMessage(detail.error, "Unable to load department details.")}</p>
+                  <button type="button" className={action} onClick={detail.refetch}>Retry</button>
+                </>}
+              </div>
+            </DirectoryDialog>
+          ) : <DepartmentForm
+            key={editingId ?? "new"}
+            department={editingId ? department : null}
             isSubmitting={createState.isLoading || updateState.isLoading}
             onClose={closeForm}
             onSave={handleSaveDepartment}
@@ -259,20 +273,20 @@ function Departments() {
           >
             <div className="flex items-center justify-between">
               <h3 id="delete-department-title" className="text-lg font-semibold text-[var(--color-text-primary)]">
-                Delete Department
+                Deactivate Department
               </h3>
               <button
                 type="button"
                 onClick={() => setDeleteDepartment(null)}
                 disabled={deleteState.isLoading}
-                aria-label="Close delete dialog"
+                aria-label="Close deactivation dialog"
                 className="rounded-xl p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]"
               >
                 <X size={19} />
               </button>
             </div>
             <p className="mt-5 text-sm leading-6 text-[var(--color-text-secondary)]">
-              Delete <strong>{deleteDepartment.name}</strong>? Its {deleteDepartment._count?.employees ?? 0} assigned employee(s) will become unassigned.
+              Deactivate <strong>{deleteDepartment.name}</strong>? It will no longer appear in department options for new assignments.
             </p>
             {deleteError && (
               <p role="alert" className="mt-4 rounded-xl bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
@@ -294,7 +308,7 @@ function Departments() {
                 disabled={deleteState.isLoading}
                 className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {deleteState.isLoading ? "Deleting…" : <><Trash2 size={15} /> Delete Department</>}
+                {deleteState.isLoading ? "Deactivating…" : <><Trash2 size={15} /> Deactivate Department</>}
               </button>
             </div>
           </section>

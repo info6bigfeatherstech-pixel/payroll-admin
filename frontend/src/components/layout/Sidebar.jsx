@@ -1,12 +1,15 @@
+import { logout } from "../../services/team";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
+  CalendarClock,
   CalendarCheck,
   Wallet,
   CalendarDays,
   FileBarChart,
   Settings,
+  ShieldCheck,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -18,14 +21,20 @@ import {
 import { PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
+const shifts = { name: "Shifts", path: "/shifts", icon: CalendarClock, permission: PERMISSIONS.SHIFTS_VIEW };
+
 const menuItems = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
   { name: "Employees", path: "/employees", icon: Users, permission: PERMISSIONS.EMPLOYEES_VIEW },
+  { name: "Departments", path: "/departments", icon: UsersRound, permission: PERMISSIONS.EMPLOYEES_VIEW },
+  { name: "Designations", path: "/designations", icon: BriefcaseBusiness, permission: PERMISSIONS.EMPLOYEES_VIEW },
+  shifts,
   { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },
   { name: "Task Assignment", path: "/tasks", icon: ListTodo, permission: PERMISSIONS.TASKS_VIEW },
   { name: "Payroll", path: "/payroll", icon: Wallet, permission: PERMISSIONS.PAYROLL_VIEW },
   { name: "Leaves", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },
   { name: "Reports", path: "/reports", icon: FileBarChart, permission: PERMISSIONS.REPORTS_VIEW },
+  { name: "Users & Roles", path: "/access", icon: ShieldCheck, permission: PERMISSIONS.ACCESS_VIEW },
   { name: "Settings", path: "/settings", icon: Settings, permission: PERMISSIONS.SETTINGS_OPERATIONAL_MANAGE },
 ];
 
@@ -34,6 +43,8 @@ const employeeMenuItems = [
   { name: "My Tasks", path: "/employee/tasks", icon: ListTodo, permission: PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW },
   { name: "Team", path: "/employee/team", icon: UsersRound, permission: PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW },
   { name: "Leave Request", path: "/employee/leave-request", icon: CalendarDays, permission: PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW },
+  shifts,
+  { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },
   { name: "Self History", path: "/employee/self-history", icon: CalendarCheck, permission: PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW },
   { name: "Profile", path: "/employee/profile", icon: UserRound, permission: PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW },
 ];
@@ -45,7 +56,7 @@ function Sidebar({
   setMobileOpen,
 }) {
   const { role } = useWorkspace();
-  const roleMenuItems = role === ROLES.EMPLOYEE ? employeeMenuItems : menuItems;
+  const roleMenuItems = [ROLES.EMPLOYEE, ROLES.MANAGER].includes(role) ? employeeMenuItems : menuItems;
   const availableMenuItems = roleMenuItems.filter((item) => hasPermission(role, item.permission));
 
   return (
@@ -191,6 +202,7 @@ function Sidebar({
         {/* Bottom Section */}
         <div className="shrink-0 border-t border-[var(--color-border)] p-3">
           <button
+            onClick={logout}
             title={collapsed ? "Logout" : ""}
             className={`
               group flex w-full items-center gap-3 rounded-xl px-3 py-3

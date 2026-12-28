@@ -7,70 +7,27 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
+import { dailyTotals, duration } from "../../services/attendanceRecords";
+
 function AttendanceStats({ records }) {
-  const total = records.length;
-
-  const present = records.filter(
-    (item) => item.status === "Present"
-  ).length;
-
-  const absent = records.filter(
-    (item) => item.status === "Absent"
-  ).length;
-
-  const late = records.filter(
-    (item) => item.status === "Late"
-  ).length;
-
-  const onLeave = records.filter(
-    (item) => item.status === "On Leave"
-  ).length;
-
-  const getPercentage = (value) =>
-    total > 0 ? Math.round((value / total) * 100) : 0;
-
+  const counts = dailyTotals(records);
   const stats = [
-    {
-      title: "Total Employees",
-      value: total,
-      subtitle: "Total attendance records",
-      icon: Users,
-      color: "blue",
-      percentage: null,
-    },
-    {
-      title: "Present",
-      value: present,
-      subtitle: "Employees present today",
-      icon: UserCheck,
-      color: "green",
-      percentage: getPercentage(present),
-    },
-    {
-      title: "Absent",
-      value: absent,
-      subtitle: "Employees absent today",
-      icon: UserX,
-      color: "red",
-      percentage: getPercentage(absent),
-    },
-    {
-      title: "Late Arrivals",
-      value: late,
-      subtitle: "Employees arriving late",
-      icon: Clock,
-      color: "orange",
-      percentage: getPercentage(late),
-    },
-    {
-      title: "On Leave",
-      value: onLeave,
-      subtitle: "Employees on leave today",
-      icon: CalendarOff,
-      color: "purple",
-      percentage: getPercentage(onLeave),
-    },
-  ];
+    ["Records", "total", Users, "blue", "Calculated attendance days"],
+    ["Present", "PRESENT", UserCheck, "green", "Full days present"],
+    ["Absent", "ABSENT", UserX, "red", "Recorded absences"],
+    ["Late Arrivals", "late", Clock, "orange", "Finalized days only"],
+    ["Half Day", "HALF_DAY", Clock, "purple", "Partial days worked"],
+    ["Weekly Off", "WEEKLY_OFF", CalendarOff, "blue", "Scheduled days off"],
+    ["Missing Punch", "MISSING_PUNCH", CalendarOff, "red", "Incomplete punch pairs"],
+    ["In Progress", "IN_PROGRESS", Clock, "green", "Open attendance days"],
+    ["Finalized", "finalizedDays", UserCheck, "green", "Completed records"],
+    ["Pending", "pendingDays", Clock, "orange", "Awaiting finalization"],
+    ["Worked", "workedMinutes", Clock, "blue", "Finalized days only"],
+    ["Late minutes", "lateMinutes", Clock, "orange", "Finalized days only"],
+  ].map(([title, key, icon, color, subtitle]) => ({
+    title, icon, color, subtitle, value: key === "workedMinutes" ? duration(counts[key]) : counts[key],
+    percentage: key === "total" || key.endsWith("Minutes") ? null : counts.total ? Math.round(counts[key] * 100 / counts.total) : 0,
+  }));
 
   const styles = {
     blue: {
@@ -101,7 +58,7 @@ function AttendanceStats({ records }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         const style = styles[stat.color];

@@ -1,4 +1,4 @@
-import { Building2, Pencil, Trash2, UsersRound } from "lucide-react";
+import { Building2, Pencil, Trash2 } from "lucide-react";
 
 function DepartmentTable({ departments, canEdit, canDelete, onEdit, onDelete }) {
   return (
@@ -10,7 +10,7 @@ function DepartmentTable({ departments, canEdit, canDelete, onEdit, onDelete }) 
               Department
             </th>
             <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-muted)]">
-              Employees
+              Status
             </th>
             <th className="px-5 py-4 text-right text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-muted)]">
               Actions
@@ -26,14 +26,13 @@ function DepartmentTable({ departments, canEdit, canDelete, onEdit, onDelete }) 
                     <Building2 size={18} />
                   </span>
                   <span className="text-sm font-semibold text-[var(--color-text-primary)]">
-                    {department.name}
+                    {department.name} ({department.code})
                   </span>
                 </div>
               </td>
               <td className="px-5 py-4">
                 <span className="inline-flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-                  <UsersRound size={15} className="text-[var(--color-text-muted)]" />
-                  {department._count?.employees ?? 0}
+                  {department.isActive ? "Active" : "Inactive"}
                 </span>
               </td>
               <td className="px-5 py-4">
@@ -53,9 +52,9 @@ function DepartmentTable({ departments, canEdit, canDelete, onEdit, onDelete }) 
                     onClick={() => {
                       if (canDelete) onDelete(department);
                     }}
-                    disabled={!canDelete}
-                    aria-label={`Delete ${department.name}`}
-                    title={canDelete ? "Delete department" : "You do not have permission to delete departments"}
+                    disabled={!canDelete || !department.isActive}
+                    aria-label={`Deactivate ${department.name}`}
+                    title={!department.isActive ? "Already inactive" : canDelete ? "Deactivate department" : "You do not have permission to deactivate departments"}
                     className="rounded-lg p-2 text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Trash2 size={16} />

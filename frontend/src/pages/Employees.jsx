@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
 import {
+  CalendarClock,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -15,21 +17,18 @@ import {
   X,
   Pencil,
 } from "lucide-react";
+import ShiftDialog from "../components/ShiftDialog";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { PERMISSIONS, hasPermission } from "../auth/permissions";
-import {
-  useCreateEmployeeMutation,
-  useDeleteEmployeeMutation,
-  useGetEmployeesQuery,
-  useUpdateEmployeeMutation,
-} from "../services/employeeApi";
-import { useGetDepartmentsQuery } from "../services/departmentApi";
+import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import LinkLoginDialog from "../components/employees/LinkLoginDialog";
+import { useDispatch } from "react-redux";
+import { saveRecord, useRecordsQuery, useSearch } from "../services/workforce";
+import { useDesignationOptionsQuery } from "../services/directoryApi";
+import { useGetDepartmentOptionsQuery } from "../services/departmentApi";
 import { getApiErrorMessage } from "../utils/apiError";
 import EmployeeCrudForm from "../components/employees/EmployeeCrudForm";
-import EmployeeHistoryModal from "../components/employees/EmployeeHistoryModal";
 
-const EMPLOYEE_PAGE_SIZE = 100;
-const ITEMS_PER_PAGE = 6;
+const EMPLOYEE_PAGE_SIZE = 20;
 const EMPTY_EMPLOYEES = [];
 const EMPTY_DEPARTMENTS = [];
 
@@ -38,51 +37,64 @@ function employeeName(employee) {
 }
 
 function employeeDepartment(employee) {
-  return employee.departmentInfo?.name || employee.department || "Unassigned";
+  return employee.department?.name || "Unassigned";
 }
 
 function Employees() {
-  const { role } = useWorkspace();
+  const { role, user } = useWorkspace();
   const canCreate = hasPermission(role, PERMISSIONS.EMPLOYEES_CREATE);
   const canEdit = hasPermission(role, PERMISSIONS.EMPLOYEES_EDIT);
   const canDelete = hasPermission(role, PERMISSIONS.EMPLOYEES_DELETE);
-  const canViewProfile = hasPermission(role, PERMISSIONS.EMPLOYEES_VIEW);
-  const canViewCompensation = hasPermission(role, PERMISSIONS.EMPLOYEE_COMPENSATION_VIEW);
-
-  const [apiPage, setApiPage] = useState(1);
+  const dispatch = useDispatch();
+  const [params, setParams] = useSearchParams();
+  const editId = canEdit && params.get("edit");
+  const [localDialog, setDialog] = useState(null);
+  const dialog = editId ? { mode: "edit", id: editId } : localDialog;
+  function closeEmployeeForm() {
+    setDialog(null);
+    if (editId) {
+      const next = new URLSearchParams(params);
+      next.delete("edit");
+      setParams(next, { replace: true });
+    }
+  }
+  const [deactivating, setDeactivating] = useState(false);
+  const [designationId, setDesignationId] = useState("");
+  const [status, setStatus] = useState("");
+  const { data: jobs = [] } = useDesignationOptionsQuery();
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All");
-  const [showForm, setShowForm] = useState(false);
-  const [editingEmployee, setEditingEmployee] = useState(null);
-  const [viewingEmployee, setViewingEmployee] = useState(null);
+  const term = useSearch(search);
   const [deleteEmployee, setDeleteEmployee] = useState(null);
   const [deleteError, setDeleteError] = useState("");
   const [feedback, setFeedback] = useState("");
 
   const {
-    data: employeeResponse,
+    currentData: employeeResponse,
     error: employeeError,
     isError: employeesFailed,
     isFetching: employeesFetching,
     isLoading: employeesLoading,
     refetch: refetchEmployees,
-  } = useGetEmployeesQuery({ page: apiPage, pageSize: EMPLOYEE_PAGE_SIZE });
+  } = useRecordsQuery({
+    type: "TeamEmployee", page: currentPage, pageSize: EMPLOYEE_PAGE_SIZE,
+    ...(term && { search: term }),
+    ...(departmentFilter !== "All" && { departmentId: departmentFilter }),
+    ...(designationId && { designationId }),
+    ...(status && { isActive: status }),
+  });
   const {
     data: departmentResponse,
     error: departmentError,
     isError: departmentsFailed,
     isLoading: departmentsLoading,
     refetch: refetchDepartments,
-  } = useGetDepartmentsQuery({ page: 1, pageSize: EMPLOYEE_PAGE_SIZE });
-
-  const [createEmployee, createState] = useCreateEmployeeMutation();
-  const [updateEmployee, updateState] = useUpdateEmployeeMutation();
-  const [removeEmployee, deleteState] = useDeleteEmployeeMutation();
+  } = useGetDepartmentOptionsQuery();
 
   const employees = employeeResponse?.data ?? EMPTY_EMPLOYEES;
   const departments = departmentResponse?.data ?? EMPTY_DEPARTMENTS;
-  const apiPagination = employeeResponse?.pagination;
+  const apiPagination = employeeResponse?.meta;
 
   useEffect(() => {
     if (!feedback) return undefined;
@@ -90,38 +102,17 @@ function Employees() {
     return () => window.clearTimeout(timeout);
   }, [feedback]);
 
-  const filteredEmployees = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-    return employees.filter((employee) => {
-      const name = employeeName(employee);
-      const department = employeeDepartment(employee);
-      const matchesSearch = [
-        name,
-        employee.employeeCode,
-        employee.email,
-        department,
-      ].some((value) => String(value ?? "").toLowerCase().includes(normalizedSearch));
-      const matchesDepartment =
-        departmentFilter === "All" || department === departmentFilter;
-      return matchesSearch && matchesDepartment;
-    });
-  }, [employees, search, departmentFilter]);
+  const totalPages = apiPagination?.totalPages ?? 1;
 
-  const totalPages = Math.ceil(filteredEmployees.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const currentEmployees = filteredEmployees.slice(
-    startIndex,
-    startIndex + ITEMS_PER_PAGE,
-  );
   const totalEmployees = apiPagination?.total ?? 0;
   const totalDepartments = departmentResponse?.pagination?.total ?? departments.length;
-  const assignedEmployees = employees.filter((employee) => employee.departmentInfo).length;
+  const assignedEmployees = employees.filter((employee) => employee.department).length;
 
   const stats = [
     {
       title: "Total Employees",
       value: totalEmployees,
-      description: "Registered in the database",
+      description: "Matching current filters",
       icon: Users,
       tone: "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]",
     },
@@ -133,7 +124,7 @@ function Employees() {
       tone: "bg-[var(--color-info-bg)] text-[var(--color-info)]",
     },
     {
-      title: "Employees in this batch",
+      title: "Employees on this page",
       value: employees.length,
       description: "Loaded from the current API page",
       icon: UserRound,
@@ -151,64 +142,25 @@ function Employees() {
   const resetFilters = () => {
     setSearch("");
     setDepartmentFilter("All");
-    setApiPage(1);
+    setDesignationId("");
+    setStatus("");
     setCurrentPage(1);
-  };
-
-  const closeForm = () => {
-    setShowForm(false);
-    setEditingEmployee(null);
-  };
-
-  const handleSaveEmployee = async (formData) => {
-    if (editingEmployee) {
-      await updateEmployee({ id: editingEmployee.id, body: formData }).unwrap();
-      setFeedback("Employee details updated.");
-    } else {
-      await createEmployee(formData).unwrap();
-      setFeedback("Employee added.");
-      setApiPage(1);
-      setCurrentPage(1);
-    }
-    closeForm();
   };
 
   const handleDeleteEmployee = async () => {
-    if (!deleteEmployee || deleteState.isLoading) return;
+    if (!deleteEmployee || deactivating) return;
     setDeleteError("");
     try {
-      await removeEmployee(deleteEmployee.id).unwrap();
+      setDeactivating(true);
+      await saveRecord(dispatch, "TeamEmployee", deleteEmployee.id, undefined, "deactivate");
       setDeleteEmployee(null);
       setCurrentPage(1);
-      setApiPage(1);
-      setFeedback("Employee deleted.");
+      setFeedback("Employee deactivated.");
     } catch (error) {
-      setDeleteError(getApiErrorMessage(error, "Unable to delete the employee. Please try again."));
+      setDeleteError(error.message);
+    } finally {
+      setDeactivating(false);
     }
-  };
-
-  const openAddForm = () => {
-    setEditingEmployee(null);
-    setShowForm(true);
-  };
-
-  const openEditForm = (employee) => {
-    setEditingEmployee(employee);
-    setShowForm(true);
-  };
-
-  const openHistory = (employee) => {
-    setViewingEmployee({
-      ...employee,
-      employeeId: employee.employeeCode,
-      name: employeeName(employee),
-      department: employeeDepartment(employee),
-    });
-  };
-
-  const changeApiPage = (page) => {
-    setApiPage(page);
-    setCurrentPage(1);
   };
 
   return (
@@ -241,7 +193,7 @@ function Employees() {
           {canCreate && (
             <button
               type="button"
-              onClick={openAddForm}
+              onClick={() => setDialog({ mode: "add" })}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)]"
             >
               <Plus size={18} />
@@ -301,16 +253,16 @@ function Employees() {
               </span>
             </div>
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              Search and manage PostgreSQL employee records.
+              Select an employee to view their details.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
             <Users size={15} className="text-[var(--color-accent-dark)]" />
-            {filteredEmployees.length} employees in this batch
+            {employees.length} employees on this page
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-5 lg:flex-row lg:items-center lg:p-6">
+        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-5 2xl:flex-row 2xl:items-center lg:p-6">
           <div className="flex flex-1 items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 focus-within:ring-2 focus-within:ring-[var(--color-accent-light)]">
             <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" />
             <input
@@ -319,9 +271,8 @@ function Employees() {
               onChange={(event) => {
                 setSearch(event.target.value);
                 setCurrentPage(1);
-                setApiPage(1);
               }}
-              placeholder="Search name, code, email or department..."
+              maxLength={80} placeholder="Search name, code or email..."
               aria-label="Search employees"
               className="w-full bg-transparent text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)]"
             />
@@ -331,7 +282,6 @@ function Employees() {
                 onClick={() => {
                   setSearch("");
                   setCurrentPage(1);
-                  setApiPage(1);
                 }}
                 aria-label="Clear search"
                 className="text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
@@ -350,17 +300,25 @@ function Employees() {
               onChange={(event) => {
                 setDepartmentFilter(event.target.value);
                 setCurrentPage(1);
-                setApiPage(1);
               }}
               aria-label="Filter by department"
               className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-3 text-xs font-medium text-[var(--color-text-secondary)] outline-none focus:ring-2 focus:ring-[var(--color-accent-light)]"
             >
               <option value="All">All Departments</option>
               {departments.map((department) => (
-                <option key={department.id} value={department.name}>
+                <option key={department.id} value={department.id}>
                   {department.name}
                 </option>
               ))}
+            </select>
+            <select aria-label="Filter by designation" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs"
+              value={designationId} onChange={e => { setDesignationId(e.target.value); setCurrentPage(1); }}>
+              <option value="">All designations</option>
+              {jobs.map(job => <option key={job.id} value={job.id}>{job.name}</option>)}
+            </select>
+            <select aria-label="Filter by status" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs"
+              value={status} onChange={e => { setStatus(e.target.value); setCurrentPage(1); }}>
+              <option value="">All statuses</option><option value="true">Active</option><option value="false">Inactive</option>
             </select>
             <button
               type="button"
@@ -389,32 +347,6 @@ function Employees() {
             </button>
           </div>
         )}
-        {apiPagination?.totalPages > 1 && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] px-5 py-3 text-xs text-[var(--color-text-muted)]">
-            <span>
-              Showing API batch {apiPage} of {apiPagination.totalPages}. Search and department filters apply to this batch.
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => changeApiPage(apiPage - 1)}
-                disabled={apiPage <= 1}
-                className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 disabled:opacity-40"
-              >
-                Previous batch
-              </button>
-              <button
-                type="button"
-                onClick={() => changeApiPage(apiPage + 1)}
-                disabled={apiPage >= apiPagination.totalPages}
-                className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 disabled:opacity-40"
-              >
-                Next batch
-              </button>
-            </div>
-          </div>
-        )}
-
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left">
             <thead>
@@ -436,14 +368,15 @@ function Employees() {
                     </span>
                   </td>
                 </tr>
-              ) : currentEmployees.map((employee, index) => (
+              ) : employees.map((employee, index) => (
                 <tr
                   key={employee.id}
-                  onClick={() => openHistory(employee)}
+                  onClick={() => setDialog({ mode: "view", id: employee.id })}
                   onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      openHistory(employee);
+                      setDialog({ mode: "view", id: employee.id });
                     }
                   }}
                   tabIndex={0}
@@ -466,7 +399,7 @@ function Employees() {
                           {employeeName(employee)}
                         </span>
                         <span className="mt-1 block text-xs text-[var(--color-text-muted)]">
-                          {employee.email}
+                          {employee.email}{!employee.isActive && " (Inactive)"}
                         </span>
                       </span>
                     </div>
@@ -477,19 +410,44 @@ function Employees() {
                     </span>
                   </td>
                   <td className="px-5 py-4 text-sm text-[var(--color-text-secondary)]">
-                    {employeeDepartment(employee)}
+                    {employeeDepartment(employee)}<div className="text-xs">{employee.designation?.name}</div>
                   </td>
                   <td className="px-5 py-4 text-xs font-medium text-[var(--color-text-secondary)]">
                     {employee.createdAt ? new Date(employee.createdAt).toLocaleDateString() : "—"}
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1.5">
+                      {employee.isActive && hasPermission(role, PERMISSIONS.SHIFTS_MANAGE) && (
+                        <button type="button" title="Assign shift" aria-label={"Assign shift to " + employeeName(employee)}
+                          className="rounded-lg p-2 text-[var(--color-accent-dark)] hover:bg-[var(--color-accent-light)]"
+                          onClick={event => {
+                            event.stopPropagation();
+                            setDialog({ mode: "assign", employee });
+                          }}>
+                          <CalendarClock size={16} />
+                        </button>
+                      )}
+                      {canEdit && employee.isActive && !employee.user && (
+                        <div className="flex flex-col items-start gap-1">
+                          <button className="whitespace-nowrap text-xs font-semibold" onClick={event => {
+                            event.stopPropagation();
+                            setDialog({ mode: "login", id: employee.id });
+                          }}>Create login</button>
+                          {role === ROLES.SUPER_ADMIN && (
+                            <button type="button" className="whitespace-nowrap text-xs font-semibold text-[var(--color-accent-dark)] hover:underline"
+                              onClick={event => {
+                                event.stopPropagation();
+                                setDialog({ mode: "link", employee });
+                              }}>Link Existing User</button>
+                          )}
+                        </div>
+                      )}
                       {canEdit && (
                         <button
                           type="button"
                           onClick={(event) => {
                             event.stopPropagation();
-                            openEditForm(employee);
+                            setDialog({ mode: "edit", id: employee.id });
                           }}
                           aria-label={`Edit ${employeeName(employee)}`}
                           className="rounded-lg p-2 text-[var(--color-info)] transition hover:bg-[var(--color-info-bg)]"
@@ -505,9 +463,9 @@ function Employees() {
                           setDeleteError("");
                           setDeleteEmployee(employee);
                         }}
-                        disabled={!canDelete || deleteState.isLoading}
-                        aria-label={`Delete ${employeeName(employee)}`}
-                        title={canDelete ? "Delete employee" : "You do not have permission to delete employees"}
+                        disabled={!canDelete || !employee.isActive || employee.user?.id === user.id || deactivating}
+                        aria-label={`Deactivate ${employeeName(employee)}`}
+                        title={canDelete ? "Deactivate employee" : "You do not have permission to deactivate employees"}
                         className="rounded-lg p-2 text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 size={16} />
@@ -516,7 +474,7 @@ function Employees() {
                   </td>
                 </tr>
               ))}
-              {!employeesLoading && !employeesFailed && currentEmployees.length === 0 && (
+              {!employeesLoading && !employeesFailed && employees.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-16 text-center">
                     <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
@@ -528,9 +486,9 @@ function Employees() {
                     <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                       {employees.length === 0
                         ? "Create an employee to get started."
-                        : "Try changing your search or department filter."}
+                        : "Try changing your search or filters."}
                     </p>
-                    {(search || departmentFilter !== "All") && (
+                    {(search || designationId || status || departmentFilter !== "All") && (
                       <button
                         type="button"
                         onClick={resetFilters}
@@ -549,9 +507,7 @@ function Employees() {
         {!employeesLoading && !employeesFailed && (
           <div className="flex flex-col justify-between gap-4 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
             <p className="text-xs text-[var(--color-text-muted)]">
-              Showing {filteredEmployees.length === 0 ? 0 : startIndex + 1} to{" "}
-              {Math.min(startIndex + ITEMS_PER_PAGE, filteredEmployees.length)} of{" "}
-              {filteredEmployees.length} employees in this batch
+              Showing {employees.length} of {totalEmployees} employees.
             </p>
             <div className="flex items-center gap-3">
               <span className="text-xs font-medium text-[var(--color-text-secondary)]">
@@ -560,7 +516,7 @@ function Employees() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={currentPage === 1}
+                  disabled={employeesFetching || currentPage === 1}
                   onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
                   aria-label="Previous employee page"
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
@@ -569,7 +525,7 @@ function Employees() {
                 </button>
                 <button
                   type="button"
-                  disabled={currentPage >= totalPages || totalPages === 0}
+                  disabled={employeesFetching || currentPage >= totalPages || totalPages === 0}
                   onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
                   aria-label="Next employee page"
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-40"
@@ -587,25 +543,26 @@ function Employees() {
         )}
       </section>
 
-      {showForm && (
-        createPortal(
-          <EmployeeCrudForm
-            key={editingEmployee?.id ?? "new"}
-            employee={editingEmployee}
-            departments={departments}
-            departmentsLoading={departmentsLoading}
-            departmentsError={
-              departmentsFailed
-                ? getApiErrorMessage(departmentError, "Could not load departments.")
-                : ""
-            }
-            isSubmitting={createState.isLoading || updateState.isLoading}
-            onClose={closeForm}
-            onSave={handleSaveEmployee}
-          />,
-          document.body,
-        )
+      {dialog?.mode === "assign" && <ShiftDialog {...dialog} onClose={() => setDialog(null)}
+        onSaved={() => { setDialog(null); setFeedback("Shift assigned."); }} />}
+      {dialog?.mode === "link" && role === ROLES.SUPER_ADMIN && (
+        <LinkLoginDialog employee={dialog.employee} onClose={() => setDialog(null)}
+          onLinked={() => {
+            setFeedback("Login linked to " + employeeName(dialog.employee) + ".");
+            setDialog(null);
+          }} />
       )}
+      {dialog && !["assign", "link"].includes(dialog.mode) && <EmployeeCrudForm key={dialog.id ?? "new"} {...dialog}
+        departments={departments}
+        departmentsLoading={departmentsLoading}
+        departmentsError={departmentsFailed ? getApiErrorMessage(departmentError, "Could not load departments.") : ""}
+        onClose={closeEmployeeForm}
+        onSaved={() => {
+          if (dialog.mode === "add") resetFilters();
+          setFeedback(dialog.mode === "login" ? "Login created." : "Employee saved.");
+          closeEmployeeForm();
+        }}
+      />}
 
       {canDelete && deleteEmployee && createPortal(
         <div className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-xl">
@@ -621,21 +578,21 @@ function Employees() {
                   <Trash2 size={19} />
                 </span>
                 <h3 id="delete-employee-title" className="text-lg font-semibold text-[var(--color-text-primary)]">
-                  Delete Employee
+                  Deactivate Employee
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDeleteEmployee(null)}
-                disabled={deleteState.isLoading}
-                aria-label="Close delete dialog"
+                disabled={deactivating}
+                aria-label="Close deactivation dialog"
                 className="rounded-xl p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]"
               >
                 <X size={19} />
               </button>
             </div>
             <p className="mt-5 text-sm leading-6 text-[var(--color-text-secondary)]">
-              Delete <strong>{employeeName(deleteEmployee)}</strong>? This permanently removes the employee and related records.
+              Deactivate <strong>{employeeName(deleteEmployee)}</strong>? This also disables their linked login. Employee records are retained.
             </p>
             {deleteError && (
               <p role="alert" className="mt-4 rounded-xl bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
@@ -646,7 +603,7 @@ function Employees() {
               <button
                 type="button"
                 onClick={() => setDeleteEmployee(null)}
-                disabled={deleteState.isLoading}
+                disabled={deactivating}
                 className="rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] disabled:opacity-50"
               >
                 Cancel
@@ -654,10 +611,10 @@ function Employees() {
               <button
                 type="button"
                 onClick={handleDeleteEmployee}
-                disabled={deleteState.isLoading}
+                disabled={deactivating}
                 className="rounded-xl bg-[var(--color-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {deleteState.isLoading ? "Deleting…" : "Delete Employee"}
+                {deactivating ? "Deactivating…" : "Deactivate Employee"}
               </button>
             </div>
           </section>
@@ -665,15 +622,7 @@ function Employees() {
         document.body,
       )}
 
-      {viewingEmployee && createPortal(
-        <EmployeeHistoryModal
-          employee={viewingEmployee}
-          canViewProfile={canViewProfile}
-          canViewCompensation={canViewCompensation}
-          onClose={() => setViewingEmployee(null)}
-        />,
-        document.body,
-      )}
+
     </div>
   );
 }

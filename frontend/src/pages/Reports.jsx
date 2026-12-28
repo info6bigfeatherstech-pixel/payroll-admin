@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, FileSpreadsheet } from "lucide-react";
 
-import ReportStats from "../components/reports/ReportStats";
 import ReportFilters from "../components/reports/ReportFilters";
 import ReportTable from "../components/reports/ReportTable";
 import EmployeeReportSection from "../components/reports/EmployeeReportSection";
@@ -11,12 +10,6 @@ import ReportTemplateModal from "../components/reports/ReportTemplateModal";
 import ScheduledExportModal from "../components/reports/ScheduledExportModal";
 import { useWorkspace } from "../context/WorkspaceContext";
 
-import {
-  reportSummary,
-  attendanceReport,
-  payrollReport,
-  leaveReport,
-} from "../data/reportData";
 import { REPORT_COLUMNS, REPORT_TITLES } from "../data/reportSchemas";
 
 const monthNames = [
@@ -32,7 +25,7 @@ const getTodayDate = () => {
 const buildReportData = ({ reportType, month, year, selectedDate, employees, attendance, endOfDayReports, salaryRecords }) => {
   switch (reportType) {
     case "payroll":
-      return payrollReport;
+      return [];
     case "salary-history":
       return salaryRecords
         .filter((record) =>
@@ -86,9 +79,9 @@ const buildReportData = ({ reportType, month, year, selectedDate, employees, att
       });
     }
     case "leave":
-      return leaveReport;
+      return [];
     default:
-      return attendanceReport;
+      return [];
   }
 };
 
@@ -153,7 +146,7 @@ const Reports = () => {
   } = useWorkspace();
   const [reportType, setReportType] = useState("attendance");
   const [month, setMonth] = useState("12");
-  const [year, setYear] = useState("2026");
+  const [year, setYear] = useState(String(new Date().getFullYear()));
   const [selectedDate, setSelectedDate] = useState(getTodayDate);
   const [activeTemplateId, setActiveTemplateId] = useState(null);
   const [templateDraft, setTemplateDraft] = useState(null);
@@ -198,7 +191,7 @@ const Reports = () => {
   const handleReset = () => {
     setReportType("attendance");
     setMonth("12");
-    setYear("2026");
+    setYear(String(new Date().getFullYear()));
     setSelectedDate(getTodayDate());
     setActiveTemplateId(null);
     setFeedback("");
@@ -382,7 +375,6 @@ const Reports = () => {
       </section>
 
       {/* Overview Cards */}
-      {reportType !== "end-of-day" && <ReportStats summary={reportSummary} />}
 
       {/* Report Filters */}
       <ReportFilters

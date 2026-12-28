@@ -1,0 +1,64 @@
+export const statuses = ["PRESENT", "ABSENT", "HALF_DAY", "WEEKLY_OFF", "MISSING_PUNCH", "IN_PROGRESS"];
+
+export function dailyTotals(rows) {
+  const result = { total: 0, late: 0, finalizedDays: 0, pendingDays: 0, workedMinutes: 0, lateMinutes: 0, ...Object.fromEntries(statuses.map(key => [key, 0])) };
+  for (const row of rows) {
+    result.total += row.totalDays;
+    result.late += row.lateDays;
+    for (const key of ["finalizedDays", "pendingDays", "workedMinutes", "lateMinutes"]) {
+      result[key] += row[key] ?? 0;
+    }
+    for (const key of statuses) result[key] += row.counts[key] ?? 0;
+  }
+  return result;
+}
+
+export function manualBody(employeeCode, date, time, now = Date.now()) {
+  const punchedAt = date + "T" + time + ":00+05:30";
+  if (!employeeCode || !Number.isFinite(Date.parse(punchedAt))) throw new Error("Choose an employee, date and time.");
+  if (Date.parse(punchedAt) > now) throw new Error("Punch time cannot be in the future.");
+  return { employeeCode, punchedAt, method: "MANUAL", source: "MANUAL" };
+}
+
+export function calculationBody({ from, to, employeeId, departmentId }, today) {
+  if (!from || !to || from > to || to > today) throw new Error("Choose a valid date range ending today or earlier.");
+  if (Date.parse(to) - Date.parse(from) >= 31 * 86400000) throw new Error("Calculate up to 31 days at a time.");
+  if (employeeId && departmentId) throw new Error("Choose an employee or a department.");
+  return { from, to, ...(employeeId && { employeeId }), ...(departmentId && { departmentId }) };
+}
+
+export const label = value => value?.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase()) || "--";
+export const duration = minutes => minutes == null ? "--" : Math.floor(minutes / 60) + "h " + minutes % 60 + "m";
+export const punchTime = row => new Date(row.punchedAt).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata" });
+
+export const checkout = row => row.isFinalized === false ? "Pending" : row.checkOutTime;
+export const phase = row => row.isFinalized == null ? "--" : row.isFinalized ? "Finalized" : "Running";
+const officeStamp = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short",
+});
+export const shiftEnd = row => row.shiftEndsAt ? officeStamp.format(new Date(row.shiftEndsAt)) : "--";
+
+export function csvText(rows, punches) {
+  const header = ["Employee", "Code", "Shift", ...(punches ?
+    ["Office date", "Time (IST)", "Shift date", "Method", "Source"] :
+    ["Department", "Date", "Status", "Check in (IST)", "Last Punch (IST)", "Check out (IST)", "Shift End Time (IST)", "Finalized Status", "Worked minutes", "Late minutes", "Early leave minutes", "Punches"])];
+  const values = rows.map(r => [r.employee?.fullName, r.employee?.employeeCode, r.shift?.name, ...(punches ?
+    [r.officeDate, punchTime(r), r.shiftDate, label(r.method), label(r.source)] :
+    [r.employee?.department?.name, r.date, label(r.status), r.checkInTime, r.lastPunchTime, checkout(r), shiftEnd(r), phase(r), r.workedMinutes, r.lateMinutes, r.earlyLeaveMinutes, r.punchCount])]);
+  const quote = value => {
+    const text = String(value ?? "").replaceAll('"', '""');
+    return '"' + (/^\s*[=+@-]/.test(text) ? "'" : "") + text + '"';
+  };
+  return [header, ...values].map(row => row.map(quote).join(",")).join("\r\n");
+}
+
+export function filterRecords(rows, query, filter, punches = false) {
+  const term = query.trim().toLowerCase();
+  return rows.filter(row => {
+    const matches = !term || [row.employee?.fullName, row.employee?.employeeCode, row.employee?.department?.name, row.shift?.name]
+      .some(value => value?.toLowerCase().includes(term));
+    if (!filter) return matches;
+    if (filter === "LATE") return matches && row.lateMinutes > 0;
+    return matches && filter === (punches ? row.source : row.status);
+  });
+}

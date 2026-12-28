@@ -44,7 +44,7 @@ export default function EmployeeDocumentsCard({ employee, canManageDocuments = f
       return;
     }
     if (file.size > 1024 * 1024) {
-      setError("Each document must be 1 MB or smaller in this demo workspace.");
+      setError("Each document must be 1 MB or smaller.");
       return;
     }
 

@@ -1,303 +1,133 @@
+import { UserRound, KeyRound } from "lucide-react";
 import { useState } from "react";
-import { AlertCircle, Building2, Mail, UserRound, X } from "lucide-react";
-import { getApiErrorMessage } from "../../utils/apiError";
+import { useDispatch } from "react-redux";
+import { useWorkspace } from "../../context/WorkspaceContext";
+import { ROLES } from "../../auth/permissions";
+import { useDesignationOptionsQuery } from "../../services/directoryApi";
+import { useRecordQuery, useReportingManagersQuery, useActiveRolesQuery, saveRecord } from "../../services/workforce";
+import DirectoryDialog, { field, FormActions, PasswordFields } from "../DirectoryDialog";
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function EmployeeCrudForm({
-  employee,
-  departments,
-  departmentsLoading,
-  departmentsError,
-  isSubmitting,
-  onClose,
-  onSave,
-}) {
-  const [formData, setFormData] = useState(() => ({
-    employeeCode: employee?.employeeCode ?? "",
-    firstName: employee?.firstName ?? "",
-    lastName: employee?.lastName ?? "",
-    email: employee?.email ?? "",
-    departmentId: employee?.departmentId ?? "",
-    designation: employee?.designation ?? "",
-    status: employee?.status ?? "Active",
-    joiningDate: employee?.joiningDate?.slice(0, 10) ?? "",
-    salary: employee?.salary?.toString() ?? "",
-  }));
-  const [error, setError] = useState("");
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setFormData((current) => ({ ...current, [name]: value }));
-    setError("");
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (isSubmitting) return;
-
-    const values = {
-      employeeCode: formData.employeeCode.trim(),
-      firstName: formData.firstName.trim(),
-      lastName: formData.lastName.trim(),
-      email: formData.email.trim(),
-      departmentId: formData.departmentId || null,
-      designation: formData.designation.trim() || null,
-      status: formData.status,
-      joiningDate: formData.joiningDate || null,
-      salary: formData.salary.trim() || null,
-    };
-
-    if (!values.employeeCode || !values.firstName || !values.lastName || !values.email) {
-      setError("Employee code, first name, last name, and email are required.");
-      return;
-    }
-
-    if (values.employeeCode.length > 32 || values.firstName.length > 100 || values.lastName.length > 100) {
-      setError("Employee code must be at most 32 characters; names must be at most 100 characters.");
-      return;
-    }
-
-    if (values.email.length > 255 || !emailPattern.test(values.email)) {
-      setError("Enter a valid email address of at most 255 characters.");
-      return;
-    }
-
-    if (values.designation && values.designation.length > 100) {
-      setError("Designation must be at most 100 characters.");
-      return;
-    }
-
-    if (!/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(formData.salary.trim()) && formData.salary.trim()) {
-      setError("Salary must be a non-negative amount with up to two decimal places.");
-      return;
-    }
-
-    setError("");
-    try {
-      await onSave(values);
-    } catch (saveError) {
-      setError(getApiErrorMessage(saveError, "Unable to save the employee. Please try again."));
-    }
-  };
-
-  const inputClass =
-    "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none transition placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/15 disabled:cursor-not-allowed disabled:opacity-60";
-  const labelClass = "block text-sm font-semibold text-[var(--color-text-secondary)]";
-
-  return (
-    <div
-      className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-xl sm:p-5"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSubmitting) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="employee-form-title"
-        className="w-full max-w-2xl overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl"
-      >
-        <header className="flex items-center justify-between gap-4 bg-[var(--color-primary)] px-6 py-5 text-white sm:px-8">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
-              Employee Management
-            </p>
-            <h2 id="employee-form-title" className="mt-1 text-xl font-bold sm:text-2xl">
-              {employee ? "Edit Employee" : "Add Employee"}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            aria-label="Close employee form"
-            className="rounded-xl border border-white/10 bg-white/10 p-2.5 transition hover:bg-white/20 disabled:opacity-50"
-          >
-            <X size={20} />
-          </button>
-        </header>
-
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-5 px-6 py-7 sm:grid-cols-2 sm:px-8">
-            <label className={labelClass}>
-              Employee Code <span className="text-[var(--color-danger)]">*</span>
-              <div className="relative mt-2">
-                <UserRound size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
-                <input
-                  name="employeeCode"
-                  value={formData.employeeCode}
-                  onChange={handleChange}
-                  maxLength={32}
-                  required
-                  disabled={isSubmitting}
-                  autoComplete="off"
-                  className={`${inputClass} pl-11`}
-                />
-              </div>
-            </label>
-
-            <label className={labelClass}>
-              Email <span className="text-[var(--color-danger)]">*</span>
-              <div className="relative mt-2">
-                <Mail size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
-                <input
-                  name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  maxLength={255}
-                  required
-                  disabled={isSubmitting}
-                  autoComplete="email"
-                  className={`${inputClass} pl-11`}
-                />
-              </div>
-            </label>
-
-            <label className={labelClass}>
-              First Name <span className="text-[var(--color-danger)]">*</span>
-              <input
-                name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                maxLength={100}
-                required
-                disabled={isSubmitting}
-                autoComplete="given-name"
-                className={`${inputClass} mt-2`}
-              />
-            </label>
-
-            <label className={labelClass}>
-              Last Name <span className="text-[var(--color-danger)]">*</span>
-              <input
-                name="lastName"
-                value={formData.lastName}
-                onChange={handleChange}
-                maxLength={100}
-                required
-                disabled={isSubmitting}
-                autoComplete="family-name"
-                className={`${inputClass} mt-2`}
-              />
-            </label>
-
-            <label className={`${labelClass} sm:col-span-2`}>
-              Department
-              <div className="relative mt-2">
-                <Building2 size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
-                <select
-                  name="departmentId"
-                  value={formData.departmentId}
-                  onChange={handleChange}
-                  disabled={isSubmitting || departmentsLoading || Boolean(departmentsError)}
-                  className={`${inputClass} appearance-none pl-11`}
-                >
-                  <option value="">No department</option>
-                  {departments.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {departmentsLoading && (
-                <span className="mt-1 block text-xs font-normal text-[var(--color-text-muted)]">
-                  Loading departments…
-                </span>
-              )}
-              {departmentsError && (
-                <span role="alert" className="mt-1 block text-xs font-normal text-[var(--color-danger)]">
-                  {departmentsError}
-                </span>
-              )}
-            </label>
-
-            <label className={labelClass}>
-              Designation
-              <input
-                name="designation"
-                value={formData.designation}
-                onChange={handleChange}
-                maxLength={100}
-                disabled={isSubmitting}
-                className={`${inputClass} mt-2`}
-              />
-            </label>
-
-            <label className={labelClass}>
-              Employment Status
-              <select
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
-                disabled={isSubmitting}
-                className={`${inputClass} mt-2`}
-              >
-                {!["Active", "Inactive"].includes(formData.status) && (
-                  <option value={formData.status}>{formData.status}</option>
-                )}
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-            </label>
-
-            <label className={labelClass}>
-              Joining Date
-              <input
-                name="joiningDate"
-                type="date"
-                value={formData.joiningDate}
-                onChange={handleChange}
-                disabled={isSubmitting}
-                className={`${inputClass} mt-2`}
-              />
-            </label>
-
-            <label className={labelClass}>
-              Salary
-              <input
-                name="salary"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.salary}
-                onChange={handleChange}
-                disabled={isSubmitting}
-                className={`${inputClass} mt-2`}
-              />
-            </label>
-
-            {error && (
-              <div role="alert" className="flex items-start gap-2 rounded-xl border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)] sm:col-span-2">
-                <AlertCircle size={17} className="mt-0.5 shrink-0" />
-                <p>{error}</p>
-              </div>
-            )}
-          </div>
-
-          <footer className="flex justify-end gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 py-4 sm:px-8">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting || departmentsLoading || Boolean(departmentsError)}
-              className="rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isSubmitting ? "Saving…" : employee ? "Save Changes" : "Add Employee"}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
-  );
+function Lookup({ label, name, selected, options, optional, emptyLabel, loading, error }) {
+  return <label>{label}
+    <select className={field} name={name} defaultValue={selected?.id || ""} required={!optional}>
+      <option value="">{emptyLabel ?? (optional ? "None" : "Select " + label.toLowerCase())}</option>
+      {selected && <option value={selected.id}>{selected.name || selected.fullName} (current)</option>}
+      {options.filter(item => item.id !== selected?.id).map(item =>
+        <option key={item.id} value={item.id}>{item.name || item.fullName} · {item.code || item.employeeCode}</option>)}
+    </select>
+    {loading && <span>Loading options…</span>}
+    {error && <span role="alert">{error}</span>}
+  </label>;
 }
 
-export default EmployeeCrudForm;
+function LoginFields() {
+  const { role } = useWorkspace();
+  const canChooseRole = role === ROLES.SUPER_ADMIN;
+  const { data = [], error, isLoading } = useActiveRolesQuery(undefined, { skip: !canChooseRole });
+  return <>
+    <div className="col-span-full border-t border-[var(--color-border)] pt-4">
+      {canChooseRole ? (
+        <Lookup label="Login role (optional)" name="roleId" optional emptyLabel="Employee (default)"
+          options={data.filter(item => item.code !== "EMPLOYEE")} loading={isLoading}
+          error={error && "Other roles could not be loaded. You can still use the default role."} />
+      ) : (
+        <label>Login role<input className={field} readOnly value="Employee (default)" /></label>
+      )}
+    </div>
+    <PasswordFields/>
+  </>;
+}
+
+function EmployeeFields({ employee, departments, departmentsLoading, departmentsError }) {
+  const jobs = useDesignationOptionsQuery(undefined, { refetchOnMountOrArgChange: 300 });
+  const managers = useReportingManagersQuery();
+  return <>
+    <label>Employee code<input className={field} name="employeeCode" defaultValue={employee?.employeeCode}
+      pattern="[A-Za-z0-9][A-Za-z0-9_\x2D]{1,29}" title="Use 2–30 letters, numbers, underscores or hyphens. Start with a letter or number." required/></label>
+    <label>Email<input className={field} type="email" maxLength={160} name="email" required defaultValue={employee?.email}/></label>
+    <label>First name<input className={field} name="firstName" required minLength={2} maxLength={80} defaultValue={employee?.firstName}/></label>
+    <label>Last name<input className={field} name="lastName" required minLength={2} maxLength={80} defaultValue={employee?.lastName}/></label>
+    <label>Phone (optional)<input className={field} name="phone" type="tel" pattern="[+]?[0-9]{10,15}" title="10–15 digits, optionally starting with +" defaultValue={employee?.phone}/></label>
+    <label>Joining date<input className={field} name="dateOfJoining" required type="date" defaultValue={employee?.dateOfJoining}/></label>
+    <Lookup label="Department" name="departmentId" selected={employee?.department} options={departments} loading={departmentsLoading} error={departmentsError}/>
+    <Lookup label="Designation" name="designationId" selected={employee?.designation} options={jobs.data || []} loading={jobs.isLoading} error={jobs.error?.message}/>
+    <Lookup label="Reporting manager" name="reportingManagerId" optional selected={employee?.reportingManager}
+      options={(managers.data || []).filter(item => item.id !== employee?.id)} loading={managers.isLoading} error={managers.error?.message}/>
+    <label>Employment type<select name="employmentType" className={field} required defaultValue={employee?.employmentType || ""}>
+      <option value="">Select type</option>
+      <option value="FULL_TIME">Full time</option><option value="PART_TIME">Part time</option>
+      <option value="CONTRACT">Contract</option><option value="INTERN">Intern</option>
+    </select></label>
+    {employee && !employee.isActive && <label className="col-span-full"><input type="checkbox" name="activate"/> Reactivate employee and linked login
+      <span className="mt-1 block text-xs text-[var(--color-text-secondary)]">The department, designation and any assigned shift must be active.</span>
+    </label>}
+  </>;
+}
+
+function Details({ employee }) {
+  const values = {
+    Code: employee.employeeCode, Email: employee.email, Phone: employee.phone,
+    Department: employee.department?.name, Designation: employee.designation?.name,
+    Manager: employee.reportingManager?.fullName, "Joined on": employee.dateOfJoining,
+    "Current shift": employee.currentShift ? employee.currentShift.name + " (" + employee.currentShift.startTime + " - " + employee.currentShift.endTime + ")" : "Unassigned",
+    Employment: employee.employmentType?.replaceAll("_", " "),
+    Status: employee.isActive ? "Active" : "Inactive",
+    Login: employee.user ? employee.user.role?.name + (employee.user.isActive ? " (active)" : " (inactive)") : "Not created",
+  };
+  return <dl className="dialog-content grid gap-4 sm:grid-cols-2">{Object.entries(values).map(([key, value]) =>
+    <div key={key}><dt className="text-xs text-[var(--color-text-secondary)]">{key}</dt>
+      <dd className="break-words font-semibold">{value || "—"}</dd></div>)}</dl>;
+}
+
+export default function EmployeeCrudForm({ mode, id, onClose, onSaved, ...options }) {
+  const dispatch = useDispatch();
+  const { data: employee, error } = useRecordQuery({ type: "TeamEmployee", id }, { skip: !id });
+  const [login, setLogin] = useState(mode === "login");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const titles = { add: "Add Employee", edit: "Edit Employee", login: "Create Login", view: "Employee Details" };
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const { password, confirm, roleId, activate, ...fields } = Object.fromEntries(new FormData(event.currentTarget));
+    if (login && password !== confirm) return setFailure("Passwords do not match.");
+    const credentials = roleId ? { roleId, password } : { password };
+    const body = mode === "login" ? credentials : {
+      ...fields,
+      phone: fields.phone.trim() || null,
+      reportingManagerId: fields.reportingManagerId || null,
+      ...(activate && { isActive: true }),
+      ...(login && { login: credentials }),
+    };
+    if (mode === "edit") {
+      for (const relation of ["department", "designation", "reportingManager"]) {
+        if (body[relation + "Id"] === (employee[relation]?.id ?? null)) delete body[relation + "Id"];
+      }
+    }
+    setBusy(true);
+    try {
+      await saveRecord(dispatch, "TeamEmployee", id, body, mode);
+      onSaved();
+    } catch (err) {
+      setFailure(err.message);
+      setBusy(false);
+    }
+  }
+  return <DirectoryDialog section="Employee Management" wide={mode !== "login"} icon={mode === "login" ? KeyRound : UserRound} title={titles[mode]} busy={busy} onClose={onClose}>
+    {employee && <h3 className="break-words border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)] sm:px-6">{employee.fullName} · {employee.email}</h3>}
+    {id && !employee ? <p className="dialog-content" role="status">{error?.message || "Loading employee…"}</p> :
+      mode === "view" ? <Details employee={employee}/> :
+      mode === "login" && (!employee.isActive || employee.user) ? <p className="dialog-content">Login creation is unavailable for this employee.</p> :
+      <form onSubmit={submit}>
+        <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+          {mode !== "login" && <EmployeeFields employee={employee} {...options}/>}
+          {mode === "add" && <label className="col-span-full"><input type="checkbox" checked={login} onChange={e => setLogin(e.target.checked)}/> Create login account</label>}
+          {login && <LoginFields/>}
+          {failure && <p className="col-span-full text-[var(--color-danger)]" role="alert">{failure}</p>}
+        </fieldset>
+        <FormActions busy={busy} onClose={onClose}>
+          {busy ? "Saving..." : mode === "edit" ? "Save Changes" : titles[mode]}
+        </FormActions>
+      </form>}
+  </DirectoryDialog>;
+}

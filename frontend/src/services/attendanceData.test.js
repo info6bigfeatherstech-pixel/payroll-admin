@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { formatDay, weekDates, weekStart, weeklyCounts } from "./attendanceData.js";
+
+test("weeks start Monday and cross calendar years", () => {
+  assert.equal(weekStart("2027-01-03", false), "2026-12-28");
+  assert.equal(weekStart("2027-01-04", true), "2026-12-28");
+  assert.equal(weekDates("2026-12-28")[6], "2027-01-03");
+});
+
+test("weekly totals use backend present-day equivalents and explicit absences", () => {
+  const date = "2026-12-28";
+  const records = ["PRESENT", "ABSENT", "HALF_DAY", "WEEKLY_OFF", "MISSING_PUNCH", "IN_PROGRESS"]
+    .map(status => ({ date, status }));
+  const result = weeklyCounts(weekDates(date), records);
+  assert.deepEqual(result[0], { day: "Mon", present: 1.5, absent: 1 });
+  assert.equal(result[1].absent, 0);
+});
+
+test("office times and late arrivals map to existing history fields", () => {
+  const record = { id: "a", date: "2026-12-28", lastPunchTime: "17:15", isFinalized: true, checkInTime: "09:12", checkOutTime: "17:15", workedMinutes: 483, lateMinutes: 12 };
+  assert.deepEqual(formatDay({ ...record, status: "PRESENT" }), {
+    id: "a", date: record.date, status: "Late", lastPunchTime: "17:15", isFinalized: true, checkIn: "09:12", checkOut: "17:15", workingHours: "8h 3m",
+  });
+  assert.equal(formatDay({ ...record, status: "MISSING_PUNCH" }).status, "Missing Punch");
+});

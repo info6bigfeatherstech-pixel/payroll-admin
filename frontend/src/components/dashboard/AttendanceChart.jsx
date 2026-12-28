@@ -8,7 +8,10 @@ import {
   Tooltip,
 } from "recharts";
 
-import { weeklyAttendance } from "../../data/dummyData";
+import { useState } from "react";
+import { useWorkspace } from "../../context/WorkspaceContext";
+import { useWeeklyAttendanceQuery } from "../../services/attendanceApi";
+import { officeDate, weekStart } from "../../services/attendanceData";
 import { ChartNoAxesCombined, Users } from "lucide-react";
 
 function CustomTooltip({ active, payload, label }) {
@@ -45,6 +48,12 @@ function CustomTooltip({ active, payload, label }) {
 }
 
 function AttendanceChart() {
+  const { user } = useWorkspace();
+  const [week, setWeek] = useState("This Week");
+  const monday = weekStart(officeDate(), week === "Last Week");
+  const { currentData: weeklyAttendance, isError } = useWeeklyAttendanceQuery(
+    { userId: user.id, monday }, { refetchOnMountOrArgChange: true },
+  );
   return (
     <div className="h-full rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-shadow duration-300 hover:shadow-lg hover:shadow-black/[0.03] sm:p-6">
 
@@ -66,7 +75,8 @@ function AttendanceChart() {
         </div>
 
         <select
-          defaultValue="This Week"
+          value={week}
+          onChange={event => setWeek(event.target.value)}
           className="cursor-pointer rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)] outline-none transition hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:ring-2 focus:ring-[var(--color-accent)]/20"
         >
           <option>This Week</option>
@@ -92,7 +102,7 @@ function AttendanceChart() {
 
         <div className="ml-auto flex items-center gap-2 text-xs text-[var(--color-text-light)]">
           <Users size={14} />
-          Weekly data
+          {isError ? "Attendance unavailable" : weeklyAttendance ? "Weekly data" : "Loading..."}
         </div>
       </div>
 
@@ -100,7 +110,7 @@ function AttendanceChart() {
       <div className="h-[280px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            data={weeklyAttendance}
+            data={isError ? [] : weeklyAttendance ?? []}
             barGap={9}
             margin={{
               top: 10,

@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 
 import { Link } from "react-router-dom";
-import { recentActivities } from "../../data/dummyData";
 
 const activityIcons = {
   joined: UserPlus,
@@ -33,7 +32,7 @@ const activityColors = {
   },
 };
 
-function RecentActivity() {
+function RecentActivity({ recentActivities = [] }) {
   return (
     <div className="h-full rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm transition-shadow duration-300 hover:shadow-lg sm:p-6">
 

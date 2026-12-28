@@ -27,7 +27,7 @@ function createProfileForm(employee, profile) {
   };
 }
 
-export default function EmployeeProfileCard({ employee, profile }) {
+export default function EmployeeProfileCard({ employee, profile, readOnly = false }) {
   const { addNotification } = useWorkspace();
   const [updateEmployeeProfile, { isLoading }] = useUpdateEmployeeProfileMutation();
   const [editing, setEditing] = useState(false);
@@ -78,11 +78,11 @@ export default function EmployeeProfileCard({ employee, profile }) {
           <div>
             <h2 className="text-sm font-bold text-[var(--color-text-primary)]">My profile</h2>
             <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Personal and emergency contact details
+              {readOnly ? "Account email" : "Personal and emergency contact details"}
             </p>
           </div>
         </div>
-        <button
+        {!readOnly && <button
           type="button"
           disabled={isLoading}
           onClick={() => {
@@ -95,7 +95,7 @@ export default function EmployeeProfileCard({ employee, profile }) {
         >
           {editing ? <X size={14} /> : <Pencil size={14} />}
           {editing ? "Cancel" : "Edit profile"}
-        </button>
+        </button>}
       </div>
 
       {message && (
@@ -158,7 +158,7 @@ export default function EmployeeProfileCard({ employee, profile }) {
             [Phone, profile?.phone || "Phone not added"],
             [MapPin, profile?.address || "Address not added"],
             [HeartPulse, profile?.bloodGroup || "Blood group not added"],
-          ].map(([Icon, value], index) => (
+          ].filter(([Icon]) => !readOnly || Icon === Mail).map(([Icon, value], index) => (
             <div key={index} className="flex min-w-0 items-center gap-2.5 rounded-xl bg-[var(--color-surface-secondary)] px-3 py-3">
               <Icon size={15} className="shrink-0 text-[var(--color-accent-dark)]" />
               <span className="truncate text-xs text-[var(--color-text-secondary)]">{value}</span>

@@ -1,97 +1,60 @@
-import { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-
-import {
-  CalendarDays,
-  Download,
-  RefreshCw,
-  Clock3,
-  ShieldCheck,
-  Users,
-  ArrowUpRight,
-  Plus,
-} from "lucide-react";
-
-import { attendanceData } from "../data/attendanceData";
+import { useState } from "react";
+import { Calculator, CalendarDays, Download, Plus } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
-
+import { PERMISSIONS, hasPermission } from "../auth/permissions";
+import { useDailyRecordsQuery } from "../services/attendanceApi";
+import { officeDate } from "../services/attendanceData";
+import { csvText, filterRecords } from "../services/attendanceRecords";
 import AttendanceStats from "../components/attendance/AttendanceStats";
 import AttendanceTable from "../components/attendance/AttendanceTable";
-import ManualAttendanceModal from "../components/attendance/ManualAttendanceModal";
-import CreateAttendanceModal from "../components/attendance/CreateAttendanceModal";
-import CorrectionRequestsPanel from "../components/attendance/CorrectionRequestsPanel";
+import { AttendanceForm, RecordDetails } from "../components/attendance/AttendanceDialogs";
 
-function Attendance() {
-  const { attendance: records, setAttendance: setRecords, employees, addNotification, role } = useWorkspace();
-  const canCreate = hasPermission(role, PERMISSIONS.ATTENDANCE_CREATE);
-  const canCorrect = hasPermission(role, PERMISSIONS.ATTENDANCE_CORRECT);
-  const canExport = hasPermission(role, PERMISSIONS.ATTENDANCE_EXPORT);
-  const canReset = role === ROLES.SUPER_ADMIN;
-  const [selectedDate, setSelectedDate] = useState("2026-12-21");
-  const [editingRecord, setEditingRecord] = useState(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+function LoadError({ request }) {
+  return <p role="alert" className="text-sm text-[var(--color-danger)]">{request.error.message} <button className="underline" onClick={request.refetch}>Retry</button></p>;
+}
 
-  const filteredRecords = useMemo(() => {
-    return records.filter((record) => record.date === selectedDate);
-  }, [records, selectedDate]);
+export default function Attendance({ report = false }) {
+  const { role } = useWorkspace();
+  const canCreate = !report && hasPermission(role, PERMISSIONS.ATTENDANCE_CREATE);
+  const canExport = hasPermission(role, report ? PERMISSIONS.REPORTS_EXPORT : PERMISSIONS.ATTENDANCE_EXPORT);
+  const [selectedDate, setSelectedDate] = useState(officeDate);
+  const [punches, setPunches] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [dialog, setDialog] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const collection = punches ? "punches" : "attendance";
+  const valid = !!selectedDate && selectedDate <= officeDate();
+  const options = { skip: !valid, refetchOnMountOrArgChange: true, pollingInterval: selectedDate === officeDate() ? 60000 : 0 };
+  const records = useDailyRecordsQuery({ collection, date: selectedDate }, options);
+  const summary = useDailyRecordsQuery({ collection: "attendance/summary", date: selectedDate }, { ...options, skip: punches || !valid });
+  const rows = filterRecords(records.currentData || [], query, filter, punches);
 
-  const handleSaveCorrection = (updatedRecord) => {
-    setRecords((prev) =>
-      prev.map((record) =>
-        record.id === updatedRecord.id ? updatedRecord : record,
-      ),
-    );
-
-    setEditingRecord(null);
-  };
-
-  const handleCreateAttendance = (record) => {
-    setRecords((previous) => [record, ...previous]);
-    setSelectedDate(record.date);
-    setShowCreateModal(false);
-    addNotification(record.employeeId, "Attendance added", `A manual attendance record was added for ${record.date}.`, "info");
-  };
-
-  const handleExport = () => {
-    if (!filteredRecords.length) return;
-    const headers = Object.keys(filteredRecords[0]);
-    const rows = [
-      headers.join(","),
-      ...filteredRecords.map((record) =>
-        headers
-          .map((header) => `"${String(record[header] ?? "").replace(/"/g, '""')}"`)
-          .join(","),
-      ),
-    ];
-    const blob = new Blob(["\uFEFF", rows.join("\n")], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
+  function changeView(logs, date) {
+    setPunches(logs);
+    setSelectedDate(date);
+    setQuery("");
+    setFilter("");
+    setNotice(null);
+  }
+  function open(mode) {
+    setNotice(null);
+    setDialog({ mode });
+  }
+  function saved(date, text, failed) {
+    changeView(dialog.mode === "manual", date);
+    setNotice({ text, failed });
+    setDialog(null);
+  }
+  function handleExport() {
+    const blob = new Blob(["\uFEFF", csvText(rows, punches)], { type: "text/csv;charset=utf-8" });
     const link = document.createElement("a");
-    link.href = url;
-    link.download = `attendance-${selectedDate}.csv`;
+    link.href = URL.createObjectURL(blob);
+    link.download = collection + "-" + selectedDate + ".csv";
     link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const resetAttendance = () => {
-    setRecords(attendanceData);
-    setSelectedDate("2026-12-21");
-  };
-
-  const formattedDate = new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
-    "en-IN",
-    {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    },
-  );
-
-  return (
-    <div className="space-y-7">
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  return <div className="space-y-7 text-[var(--color-text-primary)]">
       {/* Page Header */}
       <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-6 shadow-sm sm:p-8">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" />
@@ -110,51 +73,55 @@ function Attendance() {
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
-              Attendance Management
+              {report ? "Attendance Reports" : "Attendance Management"}
             </h1>
 
             <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
-              Monitor employee attendance, track daily presence, and manage
-              attendance records from one place.
+              {report ? "Filter attendance or punch logs by date and export the matching records. Payroll and leave reports are unavailable." : "Monitor daily attendance, review shifts and track employee punches."}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {canCreate && <button
-              onClick={() => setShowCreateModal(true)}
+              onClick={() => open("manual")}
               className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
             >
               <Plus size={16} />
-              Manual Entry
+              Add Manual Punch
             </button>}
-            {canReset && <button
-              onClick={resetAttendance}
+            {canCreate && <button
+              onClick={() => open("calculate")}
               className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
             >
-              <RefreshCw size={16} />
-              Reset Demo
+              <Calculator size={16} />
+              Calculate Attendance
             </button>}
 
             {canExport && <button
-              onClick={handleExport}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-md"
+              disabled={!rows.length || !!records.error} onClick={handleExport}
+              className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-md disabled:opacity-50"
             >
               <Download size={17} />
-              Export Report
+              Export CSV
             </button>}
           </div>
         </div>
       </section>
 
-      {/* Daily Overview Header */}
+      <div className="inline-flex rounded-xl bg-[var(--color-surface-secondary)] p-1">
+        {["Attendance Records", "Punch Logs"].map((name, i) =>
+          <button key={name} aria-pressed={punches === !!i} onClick={() => changeView(!!i, selectedDate)}
+            className={"rounded-lg px-4 py-2.5 text-sm font-semibold " + (punches === !!i ? "bg-[var(--color-surface)] shadow-sm" : "text-[var(--color-text-muted)]")}>{name}</button>)}
+      </div>
+      {notice && <p role="status" className={"break-words text-sm font-semibold " + (notice.failed ? "text-[var(--color-warning)]" : "text-[var(--color-success)]")}>{notice.text}</p>}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
-            Daily Attendance Overview
+            {punches ? "Daily Punch Logs" : "Daily Attendance Overview"}
           </h2>
 
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            Attendance summary and employee records for the selected date.
+            {punches ? "Punches recorded on the selected office date (IST)." : "Summary and employee records by shift date (IST)."}
           </p>
         </div>
 
@@ -175,111 +142,23 @@ function Attendance() {
               id="attendance-date"
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              max={officeDate()} onChange={e => changeView(punches, e.target.value)}
               className="mt-0.5 w-full border-none bg-transparent text-sm font-semibold text-[var(--color-text-secondary)] outline-none"
             />
           </div>
         </div>
       </div>
 
-      {/* Selected Date Information */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-[var(--color-surface)] p-2.5 text-[var(--color-accent-dark)] shadow-sm">
-            <Clock3 size={20} />
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-[var(--color-text-muted)]">
-              Attendance Date
-            </p>
-
-            <p className="mt-0.5 text-sm font-bold text-[var(--color-text-primary)]">
-              {formattedDate}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary)] shadow-sm">
-          <ShieldCheck
-            size={15}
-            className="text-[var(--color-success)]"
-          />
-          Daily Records
-          <span className="ml-1 rounded-md bg-[var(--color-accent-soft)] px-2 py-1 font-bold text-[var(--color-accent-dark)]">
-            {filteredRecords.length}
-          </span>
-        </div>
-      </div>
-
-      {canCorrect && <CorrectionRequestsPanel />}
-
-      {/* Statistics */}
-      <section>
-        <div className="mb-4 flex items-center gap-2">
-          <div className="rounded-lg bg-[var(--color-accent-light)] p-2 text-[var(--color-accent-dark)]">
-            <Users size={17} />
-          </div>
-
-          <div>
-            <h2 className="text-base font-bold text-[var(--color-text-primary)]">
-              Attendance Summary
-            </h2>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-              Workforce attendance breakdown for the selected day
-            </p>
-          </div>
-        </div>
-
-        <AttendanceStats records={filteredRecords} />
-      </section>
-
-      {/* Attendance Records */}
-      <section className="space-y-4">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-base font-bold text-[var(--color-text-primary)]">
-              Employee Attendance Records
-            </h2>
-
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-              View attendance details and make manual corrections.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-1 text-xs font-semibold text-[var(--color-text-muted)]">
-            <ArrowUpRight size={15} />
-            Attendance Details
-          </div>
-        </div>
-
-        <AttendanceTable
-          records={filteredRecords}
-          onEdit={setEditingRecord}
-          canEdit={canCorrect}
-        />
-      </section>
-
-      {/* Correction Modal */}
-      {canCorrect && editingRecord && (
-        createPortal(<ManualAttendanceModal
-          employee={editingRecord}
-          onClose={() => setEditingRecord(null)}
-          onSave={handleSaveCorrection}
-        />, document.body)
-      )}
-      {canCreate && showCreateModal && createPortal(
-        <CreateAttendanceModal
-          employees={employees}
-          attendanceRecords={records}
-          selectedDate={selectedDate}
-          onClose={() => setShowCreateModal(false)}
-          onSave={handleCreateAttendance}
-        />,
-        document.body,
-      )}
-    </div>
-  );
+      {!valid ? <p role="alert">Select today or an earlier date.</p> : <>
+        {!punches && (summary.error ? <LoadError request={summary} /> : summary.currentData ?
+          <AttendanceStats records={summary.currentData} /> : <p role="status">Loading summary...</p>)}
+        {records.error ? <LoadError request={records} /> : records.currentData ?
+          <AttendanceTable key={collection + selectedDate} records={rows} punches={punches} query={query} setQuery={setQuery}
+            filter={filter} setFilter={setFilter} onView={id => setDialog({ mode: "view", id })} /> :
+          <p role="status">Loading records...</p>}
+      </>}
+      {dialog?.mode === "view" && <RecordDetails collection={collection} id={dialog.id} onClose={() => setDialog(null)} />}
+      {canCreate && dialog && dialog.mode !== "view" && <AttendanceForm manual={dialog.mode === "manual"}
+        date={valid ? selectedDate : officeDate()} onClose={() => setDialog(null)} onSaved={saved} />}
+    </div>;
 }
-
-export default Attendance;

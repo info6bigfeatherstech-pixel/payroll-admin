@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { CalendarDays, ShieldCheck } from "lucide-react";
-import { initialSettings } from "../../data/settingsData";
 
 function roundDays(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -39,7 +38,7 @@ function LeaveBalancePanel({
   employees = [],
   leaves = [],
   employee,
-  leavePolicy = initialSettings.leave,
+  leavePolicy = {},
   adjustments = [],
   canAdjust = false,
   onAdjust,
@@ -54,7 +53,7 @@ function LeaveBalancePanel({
   const monthStart = `${selectedPeriod}-01`;
   const monthEnd = `${selectedPeriod}-${String(new Date(year, month, 0).getDate()).padStart(2, "0")}`;
   const monthLabel = periodDate.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-  const monthlyAllowance = Number(leavePolicy.monthlyLeaveAllowance ?? initialSettings.leave.monthlyLeaveAllowance);
+  const monthlyAllowance = Number(leavePolicy.monthlyLeaveAllowance);
   const balances = visibleEmployees.map((item) => {
     const used = approvedLeaveDaysInMonth(leaves, item.employeeId, monthStart, monthEnd);
     const adjustmentEntries = adjustments.filter((entry) => entry.employeeId === item.employeeId && entry.period === selectedPeriod);

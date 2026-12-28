@@ -1,6 +1,6 @@
+import { FormActions, FormHeader } from "../DirectoryDialog";
 import { useState } from "react";
 import {
-  X,
   ClipboardList,
   UserRound,
   Users,
@@ -13,9 +13,26 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { employeesForTasks } from "../../data/taskData";
 
-const TaskForm = ({ onClose, onSubmit }) => {
+const SectionHeading = ({ icon: Icon, title, description }) => (
+  <div className="mb-5 flex items-center gap-3">
+    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+      <Icon size={19} />
+    </div>
+
+    <div>
+      <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
+        {title}
+      </h3>
+
+      <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+        {description}
+      </p>
+    </div>
+  </div>
+);
+
+const TaskForm = ({ employeesForTasks = [], onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -44,28 +61,11 @@ const TaskForm = ({ onClose, onSubmit }) => {
     "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 pl-11 text-sm font-medium text-[var(--color-text-primary)] outline-none transition-all placeholder:font-normal placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
 
   const labelClass =
-    "block text-sm font-semibold text-[var(--color-text-secondary)]";
+    "block text-xs font-semibold text-[var(--color-text-secondary)]";
 
   const iconClass =
     "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-light)]";
 
-  const SectionHeading = ({ icon: Icon, title, description }) => (
-    <div className="mb-5 flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
-        <Icon size={19} />
-      </div>
-
-      <div>
-        <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-          {title}
-        </h3>
-
-        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-          {description}
-        </p>
-      </div>
-    </div>
-  );
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -138,8 +138,9 @@ const TaskForm = ({ onClose, onSubmit }) => {
     const assignedEmployees = selectedEmployees;
     const primaryEmployee = assignedEmployees[0];
 
+    const createdAt = new Date();
     const newTask = {
-      id: Date.now(),
+      id: createdAt.getTime(),
       title: formData.title.trim(),
       description: formData.description.trim(),
 
@@ -166,9 +167,9 @@ const TaskForm = ({ onClose, onSubmit }) => {
 
       activity: [
         {
-          id: Date.now(),
+          id: createdAt.getTime(),
           action: "Task created",
-          date: new Date().toISOString(),
+          date: createdAt.toISOString(),
         },
       ],
     };
@@ -184,51 +185,14 @@ const TaskForm = ({ onClose, onSubmit }) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
+      <div className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
 
-        {/* Header */}
-        <div className="relative shrink-0 overflow-hidden bg-[var(--color-primary)] px-6 py-6 sm:px-8">
-          <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/[0.04]" />
-
-          <div className="absolute -bottom-24 right-32 h-44 w-44 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
-
-          <div className="relative flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-[var(--color-primary)]">
-                <ClipboardList size={23} />
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">
-                  Task Management
-                </p>
-
-                <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
-                  Assign New Task
-                </h2>
-
-                <p className="mt-1 text-xs text-white/70">
-                  Create a task and assign responsibilities.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="shrink-0 rounded-xl border border-white/10 bg-white/10 p-2.5 text-white transition hover:rotate-90 hover:bg-white/20"
-              aria-label="Close form"
-            >
-              <X size={20} />
-            </button>
-          </div>
-        </div>
-
+        <FormHeader icon={ClipboardList} section="Task Management" title="Assign New Task" onClose={onClose} />
         <form
           onSubmit={handleSubmit}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <div className="flex-1 space-y-8 overflow-y-auto px-6 py-7 sm:px-8">
+          <div className="flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
 
             {/* Task Information */}
             <section>
@@ -647,31 +611,7 @@ const TaskForm = ({ onClose, onSubmit }) => {
             </div>
           </div>
 
-          {/* Footer */}
-          <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <p className="text-xs text-[var(--color-text-muted)]">
-              <span className="text-[var(--color-danger)]">*</span> Required
-              fields
-            </p>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-6 py-2.5 text-sm font-semibold text-[var(--color-accent)] shadow-md transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg active:translate-y-0"
-              >
-                <ClipboardList size={16} />
-                Assign Task
-              </button>
-            </div>
-          </div>
+          <FormActions onClose={onClose}>Assign Task</FormActions>
         </form>
       </div>
     </div>

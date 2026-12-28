@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { CalendarDays, ClipboardCheck, Clock3, UserRound, Wallet } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { salaryRecords } from "../../data/salaryRecordData";
 
 const months = [
   "January", "February", "March", "April", "May", "June",
@@ -66,7 +65,7 @@ function EmptyReport({ children }) {
   );
 }
 
-export default function EmployeeReportSection() {
+export default function EmployeeReportSection({ salaryRecords = [] }) {
   const { employees, attendance, leaves, endOfDayReports } = useWorkspace();
   const [employeeId, setEmployeeId] = useState("");
   const [month, setMonth] = useState("12");
@@ -93,7 +92,7 @@ export default function EmployeeReportSection() {
       record.month === months[Number(month) - 1] &&
       String(record.year) === year
     );
-  }, [employeeId, month, year]);
+  }, [employeeId, month, year, salaryRecords]);
 
   const employeeLeaves = useMemo(() => {
     if (!employeeId) return [];

@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import {
   Plus,
   CalendarDays,
-  RotateCcw,
   ClipboardList,
   CalendarCheck,
   Clock3,
@@ -18,8 +17,7 @@ import {
   Settings2,
 } from "lucide-react";
 
-import { leaveData, leaveTypes } from "../data/leaveData";
-import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import { PERMISSIONS, hasPermission } from "../auth/permissions";
 import { useWorkspace } from "../context/WorkspaceContext";
 
 import LeaveStats from "../components/leaves/LeaveStats";
@@ -46,13 +44,12 @@ function LeaveManagement() {
   const canEditRequests = hasPermission(role, PERMISSIONS.LEAVES_EDIT);
   const canAdjustBalance = hasPermission(role, PERMISSIONS.LEAVES_BALANCE_ADJUST);
   const canManagePolicy = hasPermission(role, PERMISSIONS.LEAVES_POLICY_MANAGE);
-  const canReset = role === ROLES.SUPER_ADMIN;
   const [selectedLeave, setSelectedLeave] = useState(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingLeave, setEditingLeave] = useState(null);
   const [adjustingEmployee, setAdjustingEmployee] = useState(null);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
-  const activeLeaveTypes = leavePolicy.leaveTypes?.length ? leavePolicy.leaveTypes : leaveTypes;
+  const activeLeaveTypes = leavePolicy.leaveTypes ?? [];
 
   const pendingCount = leaves.filter(
     (leave) => leave.status === "Pending"
@@ -151,12 +148,6 @@ function LeaveManagement() {
     setShowAddModal(false);
   };
 
-  const resetDemo = () => {
-    setLeaves(leaveData);
-    setSelectedLeave(null);
-    setShowAddModal(false);
-  };
-
   const inputClass =
     "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50";
 
@@ -190,13 +181,6 @@ function LeaveManagement() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {canReset && <button
-              onClick={resetDemo}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
-            >
-              <RotateCcw size={16} />
-              Reset Demo
-            </button>}
 
             {canManagePolicy && <button
               type="button"
@@ -436,7 +420,7 @@ function LeaveManagement() {
                     <input
                       name="employeeId"
                       required
-                      placeholder="EMP011"
+                      placeholder="Employee code"
                       className={inputClass}
                     />
                   </label>

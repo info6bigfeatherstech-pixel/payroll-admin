@@ -16,7 +16,6 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { salaryRecords } from "../../data/salaryRecordData";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { PERMISSIONS, hasPermission } from "../../auth/permissions";
 import EmployeeDocumentsCard from "../employee/EmployeeDocumentsCard";
@@ -176,7 +175,7 @@ function shiftMonth(value, offset) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function EmployeeHistoryModal({ employee, onClose, canViewCompensation, canViewProfile }) {
+function EmployeeHistoryModal({ salaryRecords = [], employee, onClose, canViewCompensation, canViewProfile }) {
   const { attendance, leaves, role } = useWorkspace();
   const canManageDocuments = hasPermission(role, PERMISSIONS.EMPLOYEES_DOCUMENTS_MANAGE);
   const {

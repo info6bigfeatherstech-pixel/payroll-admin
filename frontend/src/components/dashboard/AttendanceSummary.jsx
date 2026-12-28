@@ -13,7 +13,8 @@ import {
   Clock3,
 } from "lucide-react";
 
-import { attendanceDistribution } from "../../data/dummyData";
+import { useDailyRecordsQuery } from "../../services/attendanceApi";
+import { dailyTotals, duration } from "../../services/attendanceRecords";
 
 const COLORS = [
   "var(--color-success)",
@@ -24,7 +25,7 @@ const COLORS = [
 const iconMap = {
   Present: UserCheck,
   Absent: UserX,
-  "On Leave": Clock3,
+  "Other statuses": Clock3,
 };
 
 const colorStyles = {
@@ -36,13 +37,24 @@ const colorStyles = {
     bg: "bg-[var(--color-danger-bg)]",
     text: "text-[var(--color-danger)]",
   },
-  "On Leave": {
+  "Other statuses": {
     bg: "bg-[var(--color-info-bg)]",
     text: "text-[var(--color-info)]",
   },
 };
 
-function AttendanceSummary() {
+function AttendanceSummary({ date }) {
+  const { currentData, error, refetch } = useDailyRecordsQuery(
+    { collection: "attendance/summary", date }, { pollingInterval: 60000, refetchOnMountOrArgChange: true },
+  );
+  if (error) return <p role="alert">{error.message} <button className="underline" onClick={refetch}>Retry</button></p>;
+  if (!currentData) return <p role="status">Loading summary...</p>;
+  const counts = dailyTotals(currentData);
+  const attendanceDistribution = [
+    { name: "Present", value: counts.PRESENT },
+    { name: "Absent", value: counts.ABSENT },
+    { name: "Other statuses", value: counts.total - counts.PRESENT - counts.ABSENT },
+  ];
   const total = attendanceDistribution.reduce(
     (sum, item) => sum + item.value,
     0
@@ -117,20 +129,20 @@ function AttendanceSummary() {
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[32px] font-semibold tracking-tight text-[var(--color-text-primary)]">
-            {attendanceRate}%
+            {total ? attendanceRate + "%" : "--"}
           </span>
 
           <span className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-            Present Rate
+            Full days present
           </span>
         </div>
       </div>
 
-      {/* Total Employees */}
+      {/* Attendance records */}
       <div className="mb-6 flex items-center justify-between rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3.5">
         <div>
           <p className="text-xs font-medium text-[var(--color-text-secondary)]">
-            Total Employees
+            Attendance records
           </p>
 
           <p className="mt-1 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
@@ -143,6 +155,10 @@ function AttendanceSummary() {
         </div>
       </div>
 
+      <p className="text-xs leading-5 text-[var(--color-text-secondary)]">
+        {counts.finalizedDays} finalized / {counts.pendingDays} pending<br />
+        Finalized days: {duration(counts.workedMinutes)} worked, {counts.lateMinutes} min late
+      </p>
       {/* Attendance Breakdown */}
       <div className="space-y-5">
         {attendanceDistribution.map((item, index) => {
@@ -173,7 +189,7 @@ function AttendanceSummary() {
                     </p>
 
                     <p className="text-[10px] text-[var(--color-text-light)]">
-                      {percentage}% of workforce
+                      {percentage}% of records
                     </p>
                   </div>
                 </div>

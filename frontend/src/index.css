@@ -139,3 +139,72 @@ a {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Match attendance forms while keeping long dialogs usable on small screens. */
+.directory-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  padding: 0;
+}
+
+.directory-dialog::backdrop {
+  background: var(--color-overlay);
+  backdrop-filter: blur(24px);
+}
+
+.directory-dialog form > fieldset,
+.directory-dialog .dialog-content {
+  min-width: 0;
+  padding: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .directory-dialog form > fieldset,
+  .directory-dialog .dialog-content {
+    padding: 1.5rem;
+  }
+}
+
+.directory-dialog label {
+  min-width: 0;
+  font-size: .75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.directory-dialog label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  cursor: pointer;
+}
+
+.directory-dialog input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+}
+
+.directory-dialog [role="alert"] {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: .5rem;
+  margin-top: .25rem;
+  border-radius: .75rem;
+  padding: .625rem .75rem;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: .75rem;
+  overflow-wrap: anywhere;
+}
+
+.directory-dialog footer {
+  position: sticky;
+  bottom: 0;
+}
+
+.directory-dialog > div {
+  scroll-padding-bottom: 5rem;
+}

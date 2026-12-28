@@ -14,7 +14,6 @@ import {
   Clock3,
 } from "lucide-react";
 
-import { payrollData } from "../data/payrollData";
 
 import PayrollStats from "../components/payroll/PayrollStats";
 import PayrollTable from "../components/payroll/PayrollTable";
@@ -87,9 +86,9 @@ function Payroll() {
   } = useWorkspace();
   const canProcess = hasPermission(role, PERMISSIONS.PAYROLL_PROCESS);
   const runIdPrefix = useId().replace(/:/g, "");
-  const [selectedMonth, setSelectedMonth] = useState("2026-12");
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [salaryMonth, setSalaryMonth] = useState("12");
-  const [salaryYear, setSalaryYear] = useState("2026");
+  const [salaryYear, setSalaryYear] = useState(() => String(new Date().getFullYear()));
   const [showCreateRun, setShowCreateRun] = useState(false);
   const [editingSalary, setEditingSalary] = useState(null);
   const [editingPayment, setEditingPayment] = useState(null);
@@ -130,7 +129,7 @@ function Payroll() {
       const previousRecords = payrollRecords
         .filter((record) => record.employeeId === employee.employeeId)
         .sort((left, right) => String(right.period || "").localeCompare(String(left.period || "")));
-      const template = previousRecords[0] || payrollData.find((record) => record.employeeId === employee.employeeId);
+      const template = previousRecords[0];
       const basicSalary = Number(template?.basicSalary ?? employee.salary ?? 0);
       const hra = Number(template?.hra || 0);
       const allowances = Number(template?.allowances || 0);
@@ -548,7 +547,7 @@ function Payroll() {
           existingPeriods={existingPeriods}
           employeeCount={activeEmployees.length}
           estimatedTotal={activeEmployees.reduce((total, employee) => {
-            const prior = payrollRecords.find((record) => record.employeeId === employee.employeeId) || payrollData.find((record) => record.employeeId === employee.employeeId);
+            const prior = payrollRecords.find((record) => record.employeeId === employee.employeeId);
             return total + Number(prior?.netSalary ?? employee.salary ?? 0);
           }, 0)}
           onClose={() => setShowCreateRun(false)}
