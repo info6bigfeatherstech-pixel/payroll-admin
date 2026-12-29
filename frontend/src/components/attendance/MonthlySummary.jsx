@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useMonthlySummaryQuery } from "../../services/attendanceApi";
 import { officeDate } from "../../services/attendanceData";
-import { duration } from "../../services/attendanceRecords";
+import { duration, leaveDays } from "../../services/attendanceRecords";
 
-const headers = ["Employee", "Finalized", "Pending", "Present", "Half days", "Absent", "Missing punch",
+const headers = ["Employee", "Finalized", "Pending", "Present", "Half days", "Leave days", "Absent", "Missing punch",
   "Weekly off", "Off days worked", "Late days", "Worked", "Late", "Early leave"];
 
 export default function MonthlySummary() {
@@ -19,7 +19,7 @@ export default function MonthlySummary() {
       <input type="month" max={today} value={month} onChange={event => setMonth(event.target.value)}
         className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3" />
     </label>
-    <p>Time totals cover finalized days only. Present includes half a day for each half day.</p>
+    <p>Time totals cover finalized days only. Present includes 0.5 per half day. Leave days count full days marked as leave.</p>
     {!valid ? <p role="alert">Select the current month or an earlier month.</p> :
       error ? <p role="alert">{error.message} <button className="underline" onClick={refetch}>Retry</button></p> :
       !currentData ? <p role="status">Loading monthly summary...</p> :
@@ -33,7 +33,7 @@ export default function MonthlySummary() {
             <th scope="row" className="sticky left-0 bg-[var(--color-surface)] p-3 text-left">
               {row.employee.fullName}<div className="text-xs font-normal">{row.employee.employeeCode}</div>
             </th>
-            {[row.finalizedDays, row.pendingDays, row.presentDays, row.counts.HALF_DAY, row.counts.ABSENT,
+            {[row.finalizedDays, row.pendingDays, row.presentDays, row.counts.HALF_DAY, leaveDays(row), row.counts.ABSENT,
               row.counts.MISSING_PUNCH, row.counts.WEEKLY_OFF, row.weeklyOffWorkedDays, row.lateDays,
               duration(row.workedMinutes), duration(row.lateMinutes), duration(row.earlyLeaveMinutes)]
               .map((value, index) => <td key={headers[index + 1]} className="p-3">{value}</td>)}

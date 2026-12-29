@@ -155,3 +155,35 @@ test("different shifts use their own closing times and lunch labels", () => {
   assert.equal(history(general).events.at(-1).title, "Day End");
   assert.equal(history(evening).events.at(-1).title, "Break start (in progress)");
 });
+
+test("leave filters distinguish full leave from approved leave with punches", () => {
+  const full = { status: "LEAVE", leaveDayPart: "FULL", leaveRequestId: "l1" };
+  const partial = { status: "PRESENT", leaveDayPart: "FIRST_HALF", leaveRequestId: "l2" };
+  const rows = [full, partial, { status: "HALF_DAY" }, { status: "ABSENT" }];
+  assert.deepEqual(filterRecords(rows, "", "LEAVE"), [full]);
+  assert.deepEqual(filterRecords(rows, "", "WITH_LEAVE"), [full, partial]);
+  assert.match(csvText(rows, false), /"First half leave","l2"/);
+  assert.doesNotMatch(csvText([], true), /Leave request ID/);
+  const totals = dailyTotals([
+    { totalDays: 2, lateDays: 0, counts: { HALF_DAY: 1, LEAVE: 1 }, leaveDays: 1 },
+    { totalDays: 1, lateDays: 0, counts: { LEAVE: 1 } },
+  ]);
+  assert.equal(totals.LEAVE, 2);
+  assert.equal(totals.HALF_DAY, 1);
+  assert.equal(totals.ABSENT, 0);
+});
+
+test("punch status combines with source and search, and CSV includes the selected status", () => {
+  const active = { employee: { employeeCode: "A1" }, source: "MANUAL", isIgnored: false, punchedAt: "2026-12-01T03:00:00Z" };
+  const ignored = { ...active, isIgnored: true };
+  const rows = [active, ignored, { ...ignored, source: "TERMINAL" }, { ...ignored, employee: { employeeCode: "B2" } }];
+  assert.deepEqual(filterRecords(rows, "", "", true), rows);
+  assert.deepEqual(filterRecords(rows, "", "", true, "active"), [active]);
+  const filtered = filterRecords(rows, "a1", "MANUAL", true, "ignored");
+  assert.deepEqual(filtered, [ignored]);
+  const csv = csvText(filtered, true);
+  assert.match(csv, /"Punch status"/);
+  assert.match(csv, /"Ignored"/);
+  assert.doesNotMatch(csv, /"Active"/);
+  assert.deepEqual(filterRecords([active], "", "", false, "ignored"), [active]);
+});

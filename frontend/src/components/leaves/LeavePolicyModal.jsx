@@ -1,43 +1,63 @@
 import { useState } from "react";
-import { AlertCircle, CalendarDays } from "lucide-react";
-import LeaveFormModal, { leaveInputClass, leaveLabelClass } from "./LeaveFormModal";
+import { CalendarDays } from "lucide-react";
+import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
+import { useCreateLeaveTypeMutation, useDeactivateLeaveTypeMutation, useUpdateLeaveTypeMutation } from "../../services/leaveApi";
 
-function LeavePolicyModal({ policy, onClose, onSave }) {
-  const [allowance, setAllowance] = useState(String(policy.monthlyLeaveAllowance ?? 0));
+export default function LeavePolicyModal({ type, toggle, onClose, onSaved }) {
+  const [create, creating] = useCreateLeaveTypeMutation();
+  const [update, updating] = useUpdateLeaveTypeMutation();
+  const [deactivate, disabling] = useDeactivateLeaveTypeMutation();
   const [error, setError] = useState("");
-  const leaveTypes = policy.leaveTypes || [];
+  const busy = creating.isLoading || updating.isLoading || disabling.isLoading;
+  const verb = toggle ? (type.isActive ? "Deactivate" : "Reactivate") : type ? "Edit" : "Create";
 
-  const handleSubmit = (event) => {
+  async function submit(event) {
     event.preventDefault();
-    const monthlyLeaveAllowance = Number(allowance);
-    if (!Number.isFinite(monthlyLeaveAllowance) || monthlyLeaveAllowance < 0) {
-      setError("Monthly allowance must be zero or more.");
-      return;
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    setError("");
+    try {
+      if (toggle) {
+        if (type.isActive) await deactivate(type.id).unwrap();
+        else await update({ id: type.id, isActive: true }).unwrap();
+        onSaved(type.name + (type.isActive ? " deactivated." : " reactivated."));
+        return;
+      }
+      const body = {
+        name: form.get("name").trim(),
+        code: form.get("code").trim().toUpperCase(),
+        description: form.get("description").trim() || null,
+        isPaid: form.has("isPaid"),
+        allowHalfDay: form.has("allowHalfDay"),
+      };
+      if (body.name.length < 2) return setError("Enter a name of at least two characters.");
+      if (type) await update({ id: type.id, ...body }).unwrap();
+      else await create(body).unwrap();
+      onSaved(body.name + " saved.");
+    } catch (err) {
+      setError(err.message);
     }
-    onSave({ ...policy, monthlyLeaveAllowance });
-  };
+  }
 
-  return (
-    <LeaveFormModal
-      title="Manage Leave Policy"
-      description="Set the shared monthly allowance used across leave types."
-      icon={CalendarDays}
-      onClose={onClose}
-      onSubmit={handleSubmit}
-      submitLabel="Save Policy"
-    >
-      {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-[var(--color-danger-bg)] px-3 py-2.5 text-xs text-[var(--color-danger)]"><AlertCircle size={15} className="mt-0.5 shrink-0" />{error}</p>}
-      <label className={leaveLabelClass}>
-        Shared monthly allowance (days)
-        <input required type="number" min="0" step="0.5" value={allowance} onChange={(event) => setAllowance(event.target.value)} className={leaveInputClass} />
-      </label>
-      <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4">
-        <p className="text-xs font-bold text-[var(--color-text-primary)]">Leave types covered by this policy</p>
-        <p className="mt-2 text-xs leading-5 text-[var(--color-text-secondary)]">{leaveTypes.join(", ")}</p>
-        <p className="mt-2 text-[10px] leading-4 text-[var(--color-text-muted)]">Approved days of any listed type are deducted from the same monthly balance.</p>
+  return <DirectoryDialog title={verb + " leave type"} section="Leave Management" icon={CalendarDays} busy={busy} onClose={onClose}>
+    <form onSubmit={submit}>
+      <div className="space-y-4 p-5">
+        {toggle ? <p>{verb} <strong>{type.name}</strong>? {type.isActive
+          ? "Employees will no longer be able to request this type. Resolve pending requests first."
+          : "Employees will be able to request this type again."}</p> : <>
+          <label className="block">Name<input required name="name" className={field} minLength={2} maxLength={80} defaultValue={type?.name} /></label>
+          <label className="block">Code<input required name="code" className={field + " uppercase"} pattern="[A-Za-z][A-Za-z0-9_]{1,49}"
+            title="Use 2 to 50 letters, digits or underscores, starting with a letter" maxLength={50} defaultValue={type?.code} /></label>
+          <label className="block">Description (optional)<textarea name="description" className={field} maxLength={255} defaultValue={type?.description || ""} /></label>
+          <div className="flex flex-wrap gap-5">
+            <label><input type="checkbox" name="isPaid" defaultChecked={type?.isPaid ?? true} /> Paid leave</label>
+            <label><input type="checkbox" name="allowHalfDay" defaultChecked={type?.allowHalfDay ?? true} /> Allow half days</label>
+          </div>
+          <p className="text-xs">These two rules are locked once a request or balance exists for this type.</p>
+        </>}
+        {error && <p role="alert" className="text-[var(--color-danger)]">{error}</p>}
       </div>
-    </LeaveFormModal>
-  );
+      <FormActions busy={busy} onClose={onClose}>{busy ? "Saving..." : toggle ? verb : "Save type"}</FormActions>
+    </form>
+  </DirectoryDialog>;
 }
-
-export default LeavePolicyModal;

@@ -16,7 +16,8 @@ function AttendanceStats({ records }) {
     ["Present", "PRESENT", UserCheck, "green", "Full days present"],
     ["Absent", "ABSENT", UserX, "red", "Recorded absences"],
     ["Late Arrivals", "late", Clock, "orange", "Finalized days only"],
-    ["Half Day", "HALF_DAY", Clock, "purple", "Partial days worked"],
+    ["Half Day", "HALF_DAY", Clock, "purple", "Includes half-day leave"],
+    ["Leave", "LEAVE", CalendarOff, "purple", "Full days on leave"],
     ["Weekly Off", "WEEKLY_OFF", CalendarOff, "blue", "Scheduled days off"],
     ["Missing Punch", "MISSING_PUNCH", CalendarOff, "red", "Incomplete punch pairs"],
     ["In Progress", "IN_PROGRESS", Clock, "green", "Open attendance days"],
@@ -58,7 +59,7 @@ function AttendanceStats({ records }) {
   };
 
   return (
-    <div className="grid grid-cols-3 gap-1.5 sm:gap-3 xl:grid-cols-4">
+    <div className="stats-grid grid grid-cols-3 gap-1.5 sm:gap-3 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         const style = styles[stat.color];
@@ -68,7 +69,7 @@ function AttendanceStats({ records }) {
             key={stat.title}
             className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-2 text-center shadow-sm sm:p-4 sm:text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"
           >
-            <div className="hidden items-start justify-between sm:flex">
+            <div className="hidden items-start justify-between sm:flex lg:hidden">
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}
               >
@@ -83,8 +84,8 @@ function AttendanceStats({ records }) {
               </div>
             </div>
 
-            <div className="sm:mt-4">
-              <p className="text-[11px] font-medium sm:text-[13px] text-[var(--color-text-secondary)]">
+            <div className="stat-content sm:mt-4">
+              <p className="stat-label text-[11px] font-medium sm:text-[13px] text-[var(--color-text-secondary)]">
                 {stat.title}
               </p>
 
@@ -100,13 +101,13 @@ function AttendanceStats({ records }) {
                 )}
               </div>
 
-              <p className="mt-1.5 hidden text-[11px] sm:block text-[var(--color-text-muted)]">
+              <p title={stat.subtitle} className="stat-detail mt-1.5 hidden text-[11px] sm:block text-[var(--color-text-muted)]">
                 {stat.subtitle}
               </p>
             </div>
 
             {stat.percentage !== null && (
-              <div className="mt-1 h-1 sm:mt-3 sm:h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
+              <div className="mt-1 h-1 sm:mt-3 sm:h-1.5 lg:absolute lg:inset-x-0 lg:bottom-0 lg:h-0.5 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
                   style={{

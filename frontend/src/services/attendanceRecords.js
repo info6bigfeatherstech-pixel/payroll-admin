@@ -1,4 +1,13 @@
-export const statuses = ["PRESENT", "ABSENT", "HALF_DAY", "WEEKLY_OFF", "MISSING_PUNCH", "IN_PROGRESS"];
+export const statuses = ["PRESENT", "ABSENT", "HALF_DAY", "LEAVE", "WEEKLY_OFF", "MISSING_PUNCH", "IN_PROGRESS"];
+
+export const leaveDays = summary => summary.leaveDays ?? summary.counts?.LEAVE ?? 0;
+
+export function leaveLabel(row) {
+  if (row.leaveDayPart === "FIRST_HALF") return "First half leave";
+  if (row.leaveDayPart === "SECOND_HALF") return "Second half leave";
+  if (row.leaveDayPart === "FULL" || row.status === "LEAVE") return "Full day leave";
+  return row.leaveRequestId ? "Approved leave" : "";
+}
 
 export function dailyTotals(rows) {
   const result = { total: 0, late: 0, finalizedDays: 0, pendingDays: 0, workedMinutes: 0, lateMinutes: 0, ...Object.fromEntries(statuses.map(key => [key, 0])) };
@@ -8,7 +17,7 @@ export function dailyTotals(rows) {
     for (const key of ["finalizedDays", "pendingDays", "workedMinutes", "lateMinutes"]) {
       result[key] += row[key] ?? 0;
     }
-    for (const key of statuses) result[key] += row.counts[key] ?? 0;
+    for (const key of statuses) result[key] += key === "LEAVE" ? leaveDays(row) : row.counts[key] ?? 0;
   }
   return result;
 }
@@ -40,11 +49,15 @@ export const shiftEnd = row => row.shiftEndsAt ? officeStamp.format(new Date(row
 
 export function csvText(rows, punches) {
   const header = ["Employee", "Code", "Shift", ...(punches ?
-    ["Office date", "Time (IST)", "Shift date", "Method", "Source"] :
-    ["Department", "Date", "Status", "Check in (IST)", "Last Punch (IST)", "Check out (IST)", "Shift End Time (IST)", "Finalized Status", "Worked minutes", "Late minutes", "Early leave minutes", "Punches"])];
+    ["Office date", "Time (IST)", "Shift date", "Method", "Source", "Punch status"] :
+    ["Department", "Date", "Status", "Check in (IST)", "Last Punch (IST)", "Check out (IST)", "Shift End Time (IST)", "Finalized Status", "Worked minutes", "Late minutes", "Early leave minutes", "Punches", "Approved leave", "Leave request ID"])];
   const values = rows.map(r => [r.employee?.fullName, r.employee?.employeeCode, r.shift?.name, ...(punches ?
-    [r.officeDate, punchTime(r), r.shiftDate, label(r.method), label(r.source)] :
-    [r.employee?.department?.name, r.date, label(r.status), r.checkInTime, r.lastPunchTime, checkout(r), shiftEnd(r), phase(r), r.workedMinutes, r.lateMinutes, r.earlyLeaveMinutes, r.punchCount])]);
+    [r.officeDate, punchTime(r), r.shiftDate, label(r.method), label(r.source), r.isIgnored ? "Ignored" : "Active"] :
+    [r.employee?.department?.name, r.date, label(r.status), r.checkInTime, r.lastPunchTime, checkout(r), shiftEnd(r), phase(r), r.workedMinutes, r.lateMinutes, r.earlyLeaveMinutes, r.punchCount, leaveLabel(r), r.leaveRequestId])]);
+  return csvRows(header, values);
+}
+
+export function csvRows(header, values) {
   const quote = value => {
     const text = String(value ?? "").replaceAll('"', '""');
     return '"' + (/^\s*[=+@-]/.test(text) ? "'" : "") + text + '"';
@@ -52,12 +65,14 @@ export function csvText(rows, punches) {
   return [header, ...values].map(row => row.map(quote).join(",")).join("\r\n");
 }
 
-export function filterRecords(rows, query, filter, punches = false) {
+export function filterRecords(rows, query, filter, punches = false, punchStatus = "") {
   const term = query.trim().toLowerCase();
   return rows.filter(row => {
+    if (punches && punchStatus && Boolean(row.isIgnored) !== (punchStatus === "ignored")) return false;
     const matches = !term || [row.employee?.fullName, row.employee?.employeeCode, row.employee?.department?.name, row.shift?.name]
       .some(value => value?.toLowerCase().includes(term));
     if (!filter) return matches;
+    if (!punches && filter === "WITH_LEAVE") return matches && !!leaveLabel(row);
     if (filter === "LATE") return matches && row.lateMinutes > 0;
     return matches && filter === (punches ? row.source : row.status);
   });

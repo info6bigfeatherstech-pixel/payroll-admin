@@ -1,4 +1,5 @@
 import { Activity, CalendarDays, Download } from "lucide-react";
+import PendingLeaveApprovals from "../components/dashboard/PendingLeaveApprovals";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
 import { useRecordsQuery } from "../services/workforce";
@@ -58,7 +59,7 @@ function WorkforceDashboard() {
             </h1>
 
             <p className="mt-3 max-w-lg text-sm leading-6 text-[var(--color-text-secondary)]">
-              Review employee records, departments and attendance.
+              Review employee records, departments, leave and attendance.
             </p>
           </div>
 
@@ -108,13 +109,15 @@ function WorkforceDashboard() {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
+        <div className="stats-grid grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
           {failed ? <p role="alert" className="col-span-full">Could not load workforce statistics. <button className="underline" onClick={() => { all.refetch(); active.refetch(); departments.refetch(); }}>Retry</button></p> : dashboardStats.some(stat => !Number.isFinite(stat.value)) ? <p role="status">Loading workforce...</p> : dashboardStats.map((stat) => (
             <StatCard key={stat.id} stat={stat} />
           ))}
         </div>
 
       </section>
+
+      <PendingLeaveApprovals />
 
       {/* Attendance Analytics */}
       <section>

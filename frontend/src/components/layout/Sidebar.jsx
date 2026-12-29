@@ -44,6 +44,7 @@ const employeeMenuItems = [
   ...menuItems.filter(item => item.permission === PERMISSIONS.EMPLOYEES_VIEW),
   { name: "My Tasks", path: "/employee/tasks", icon: ListTodo, permission: PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW },
   { name: "Team", path: "/employee/team", icon: UsersRound, permission: PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW },
+  { name: "Team Leave", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },
   { name: "Leave Request", path: "/employee/leave-request", icon: CalendarDays, permission: PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW },
   shifts,
   { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },

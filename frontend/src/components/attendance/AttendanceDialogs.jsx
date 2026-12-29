@@ -1,11 +1,12 @@
-﻿import { useState } from "react";
+﻿import PunchFields from "./PunchFields";
+import { useState } from "react";
 import { Calculator, Clock3, Fingerprint } from "lucide-react";
 import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
 import { useShiftPunchesQuery, useAttendanceDetailQuery, useCalculateAttendanceMutation, useManualPunchMutation } from "../../services/attendanceApi";
 import { useReportingManagersQuery } from "../../services/workforce";
 import { useGetDepartmentOptionsQuery } from "../../services/departmentApi";
 import { officeDate } from "../../services/attendanceData";
-import { punchShift, punchHistory, checkout, phase, shiftEnd, calculationBody, duration, label, manualBody, punchTime } from "../../services/attendanceRecords";
+import { punchShift, punchHistory, checkout, phase, shiftEnd, calculationBody, duration, label, leaveLabel, manualBody, punchTime } from "../../services/attendanceRecords";
 
 function PunchDay({ row }) {
   const scope = punchShift(row);
@@ -16,7 +17,7 @@ function PunchDay({ row }) {
   if (error) return <p role="alert">Could not load punches. <button onClick={refetch} className="underline">Retry</button></p>;
   if (!currentData) return <p role="status">Loading history...</p>;
   const finalized = scope.endsAt != null ? fulfilledTimeStamp >= scope.endsAt : scope.date < officeDate();
-  return <PunchTimeline entries={currentData} date={scope.date} shift={row.shift} finalized={finalized} />;
+  return <PunchTimeline entries={currentData.filter(entry => !entry.isIgnored)} date={scope.date} shift={row.shift} finalized={finalized} />;
 }
 function PunchTimeline({ entries, date, shift, finalized }) {
   if (!entries?.length) return <p className="my-4 text-sm">{entries ? "No punches recorded." : "Timeline unavailable."}</p>;
@@ -40,7 +41,7 @@ function PunchTimeline({ entries, date, shift, finalized }) {
     </ol>
   </section>;
 }
-export function RecordDetails({ collection, id, onClose }) {
+export function RecordDetails({ collection, id, onClose, onCorrect }) {
   const { currentData: row, error, refetch } = useAttendanceDetailQuery({ collection, id }, { pollingInterval: 60000 });
   const punch = collection === "punches";
   const shift = row?.shift;
@@ -49,9 +50,10 @@ export function RecordDetails({ collection, id, onClose }) {
     Shift: shift?.name, "Shift hours (IST)": shift && shift.startTime + " - " + shift.endTime + (shift.crossesMidnight ? " (next day)" : ""),
     ...(punch ? {
       "Office date": row.officeDate, "Punch time (IST)": punchTime(row), "Shift date": row.shiftDate,
-      Method: label(row.method), Source: label(row.source), Device: row.deviceId, Site: row.siteId, Vendor: row.vendor,
+      Status: row.isIgnored ? "Ignored" : "Active", Method: label(row.method), Source: label(row.source), Device: row.deviceId, Site: row.siteId, Vendor: row.vendor,
     } : {
       Department: row.employee?.department?.name, Date: row.date, Status: label(row.status), Punches: row.punchCount,
+      ...(leaveLabel(row) && { "Approved leave": leaveLabel(row), "Leave request ID": row.leaveRequestId }),
       "Check in (IST)": row.checkInTime, "Check out (IST)": checkout(row),
       "Last punch (IST)": row.lastPunchTime, "Shift end (IST)": shiftEnd(row), State: phase(row),
       Scheduled: duration(row.scheduledMinutes), Worked: duration(row.workedMinutes),
@@ -67,6 +69,12 @@ export function RecordDetails({ collection, id, onClose }) {
           <dl className="grid grid-cols-2 gap-4">{Object.entries(fields).map(([key, value]) =>
           <div key={key}><dt className="text-xs text-[var(--color-text-muted)]">{key}</dt>
             <dd className="mt-1 break-words font-semibold">{value ?? "--"}</dd></div>)}</dl>
+          {punch && onCorrect && <div className="mt-5 border-t border-[var(--color-border)] pt-4">
+            <button className="rounded-xl border border-[var(--color-border)] px-4 py-2 text-sm font-semibold"
+              onClick={() => onCorrect(row.isIgnored ? "restore" : "ignore", row)}>
+              {row.isIgnored ? "Restore Punch" : "Ignore Punch"}
+            </button>
+          </div>}
 
         </div>}
   </DirectoryDialog>;
@@ -91,6 +99,7 @@ export function AttendanceForm({ manual, date, onClose, onSaved }) {
     setError("");
     try {
       if (manual) {
+        if (!values.confirmedShift) throw new Error("Verify the assigned shift before saving.");
         const body = manualBody(employee?.employeeCode, values.date, values.time);
         const result = await add(body).unwrap();
         onSaved(result.officeDate, "Punch recorded. Attendance updated for " + result.shiftDate + ".");
@@ -125,8 +134,8 @@ export function AttendanceForm({ manual, date, onClose, onSaved }) {
           </select></label>}
         {manual ? <>
           <label className="col-span-full">Employee code<input className={field} readOnly value={employee?.employeeCode || ""} /></label>
-          <label>Office date<input className={field} type="date" name="date" required max={today} defaultValue={date} /></label>
-          <label>Punch time (IST)<input className={field} type="time" name="time" required /></label>
+          <PunchFields employeeId={employeeId} date={date} />
+
           <label>Method<input className={field} readOnly value="Manual" /></label>
           <label>Source<input className={field} readOnly value="Manual" /></label>
           <p className="col-span-full text-xs">Each entry records one punch and updates attendance automatically. Saved punches cannot be edited here.</p>

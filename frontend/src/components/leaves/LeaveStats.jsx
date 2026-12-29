@@ -80,7 +80,7 @@ function LeaveStats({ leaves }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stats-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         const style = colors[stat.color];
@@ -90,7 +90,7 @@ function LeaveStats({ leaves }) {
             key={stat.title}
             className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
           >
-            <div className="flex items-center justify-between">
+            <div className="lg:hidden flex items-center justify-between">
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}
               >
@@ -103,8 +103,8 @@ function LeaveStats({ leaves }) {
               />
             </div>
 
-            <div className="mt-4">
-              <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">
+            <div className="stat-content mt-4">
+              <p className="stat-label text-[13px] font-medium text-[var(--color-text-secondary)]">
                 {stat.title}
               </p>
 
@@ -112,12 +112,12 @@ function LeaveStats({ leaves }) {
                 {stat.value}
               </h3>
 
-              <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
-                {stat.description}
+              <p className="stat-detail mt-1.5 text-[11px] text-[var(--color-text-muted)]">
+                {stat.description}<span className="hidden lg:inline"> ({stat.percentage.toFixed(0)}%)</span>
               </p>
             </div>
 
-            <div className="mt-4">
+            <div className="lg:hidden mt-4">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-400">
                   Share of requests

@@ -215,7 +215,7 @@ function Employees() {
             Statistics reflect records returned by the employee and department APIs.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
+        <div className="stats-grid grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
           {stats.map((stat) => {
             const Icon = stat.icon;
             return (
@@ -223,16 +223,16 @@ function Employees() {
                 key={stat.title}
                 className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm transition sm:p-4 hover:-translate-y-0.5 hover:shadow-md"
               >
-                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}>
+                <span className={`lg:hidden flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}>
                   <Icon size={19} />
                 </span>
-                <p className="mt-2 text-xs sm:mt-4 sm:text-[13px] font-medium text-[var(--color-text-secondary)]">
+                <p className="stat-label mt-2 text-xs sm:mt-4 sm:text-[13px] font-medium text-[var(--color-text-secondary)]">
                   {stat.title}
                 </p>
                 <h3 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
                   {stat.value}
                 </h3>
-                <p className="mt-1.5 hidden text-[11px] sm:block text-[var(--color-text-muted)]">
+                <p title={stat.description} className="stat-detail mt-1.5 hidden text-[11px] sm:block text-[var(--color-text-muted)]">
                   {stat.description}
                 </p>
               </div>

@@ -60,7 +60,7 @@ function StatCard({ stat }) {
         className={`pointer-events-none absolute -right-9 -top-9 h-28 w-28 rounded-full opacity-20 blur-2xl transition-all duration-300 group-hover:opacity-40 ${colors.glow}`}
       />
 
-      <div className="relative flex items-start justify-between">
+      <div className="lg:hidden relative flex items-start justify-between">
 
         {/* Icon */}
         <div
@@ -78,9 +78,9 @@ function StatCard({ stat }) {
       </div>
 
       {/* Statistics */}
-      <div className="relative mt-2 sm:mt-5">
+      <div className="stat-content relative mt-2 sm:mt-5">
 
-        <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">
+        <p className="stat-label text-[13px] font-medium text-[var(--color-text-secondary)]">
           {stat.title}
         </p>
 
@@ -90,13 +90,13 @@ function StatCard({ stat }) {
             {stat.value}
           </h3>
 
-          <div className="mb-1 flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)] transition-all duration-200 group-hover:bg-[var(--color-primary)] group-hover:text-[var(--color-accent)]">
+          <div className="mb-1 flex h-8 w-8 lg:mb-0 lg:size-6 items-center justify-center rounded-xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)] transition-all duration-200 group-hover:bg-[var(--color-primary)] group-hover:text-[var(--color-accent)]">
             <ArrowUpRight size={17} />
           </div>
 
         </div>
 
-        <p className="mt-2 hidden text-[11px] sm:block leading-5 text-[var(--color-text-muted)]">
+        <p title={stat.description} className="stat-detail mt-2 hidden text-[11px] sm:block leading-5 text-[var(--color-text-muted)]">
           {stat.description}
         </p>
 

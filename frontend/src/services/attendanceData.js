@@ -1,4 +1,4 @@
-import { checkout } from "./attendanceRecords.js";
+import { checkout, leaveLabel } from "./attendanceRecords.js";
 export function officeDate() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
@@ -20,12 +20,13 @@ export function weekDates(monday) {
 
 export function weeklyCounts(dates, records) {
   const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const days = dates.map((date, i) => ({ day: labels[i], present: 0, absent: 0 }));
+  const days = dates.map((date, i) => ({ day: labels[i], present: 0, absent: 0, leave: 0 }));
   for (const record of records) {
     const day = days[dates.indexOf(record.date)];
     if (!day) continue;
     if (record.status === "PRESENT") day.present++;
     if (record.status === "HALF_DAY") day.present += 0.5;
+    if (record.status === "LEAVE") day.leave++;
     if (record.status === "ABSENT") day.absent++;
   }
   return days;
@@ -38,6 +39,7 @@ export function formatDay(record) {
     id: record.id,
     date: record.date,
     status: record.status === "PRESENT" && record.lateMinutes > 0 ? "Late" : label,
+    ...(leaveLabel(record) && { leave: leaveLabel(record) }),
     checkIn: record.checkInTime,
     checkOut: checkout(record),
     lastPunchTime: record.lastPunchTime,

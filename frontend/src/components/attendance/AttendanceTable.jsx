@@ -1,26 +1,27 @@
 import { PhaseBadge } from "./AttendanceState";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Eye, Search } from "lucide-react";
-import { checkout, shiftEnd, duration, label, punchTime, statuses } from "../../services/attendanceRecords";
+import { checkout, shiftEnd, duration, label, punchTime, statuses, leaveLabel } from "../../services/attendanceRecords";
 
 const colors = {
   PRESENT: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
   ABSENT: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
   MISSING_PUNCH: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
+  LEAVE: "bg-violet-100 text-violet-800",
   HALF_DAY: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
 };
 const control = "min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--color-accent-dark)]";
 const cell = "whitespace-nowrap px-5 py-4";
 const icon = "rounded-lg p-2 hover:bg-[var(--color-surface-hover)] disabled:opacity-40";
 
-export default function AttendanceTable({ records, punches, onView, query, setQuery, filter, setFilter }) {
+export default function AttendanceTable({ records, punches, onCorrect, onHistory, onView, query, setQuery, filter, setFilter, punchStatus, setPunchStatus }) {
   const [page, setPage] = useState(1);
   const pages = Math.max(1, Math.ceil(records.length / 10));
   const current = Math.min(page, pages);
   const headers = ["Employee", "Shift", ...(punches ?
     ["Office date", "Time (IST)", "Method", "Source"] :
     ["Check in", "Last punch", "Check out", "Worked", "Punches", "Status"]), "Details"];
-  const options = punches ? ["TERMINAL", "MANUAL", "SIMULATOR"] : [...statuses, "LATE"];
+  const options = punches ? ["TERMINAL", "MANUAL", "SIMULATOR"] : [...statuses, "WITH_LEAVE", "LATE"];
   return <section className="overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
     <div className="flex flex-col justify-between gap-3 p-3 sm:p-5 xl:flex-row xl:items-center">
       <h2 className="text-lg font-bold">{punches ? "Punch Logs" : "Employee Attendance Records"}</h2>
@@ -35,6 +36,12 @@ export default function AttendanceTable({ records, punches, onView, query, setQu
           <option value="">{punches ? "All sources" : "All statuses"}</option>
           {options.map(value => <option key={value} value={value}>{label(value)}</option>)}
         </select>
+        {punches && <select className={control} aria-label="Filter by punch status" value={punchStatus}
+          onChange={event => { setPunchStatus(event.target.value); setPage(1); }}>
+          <option value="">All punches</option>
+          <option value="active">Active</option>
+          <option value="ignored">Ignored</option>
+        </select>}
       </div>
     </div>
     <div className="overflow-x-auto">
@@ -55,19 +62,29 @@ export default function AttendanceTable({ records, punches, onView, query, setQu
                 </div>
               </td>
               <td className={cell}>{row.shift?.name || "--"}
+                {punches && <p className="text-xs text-[var(--color-text-muted)]">Shift date: {row.shiftDate}</p>}
                 {!punches && <p className="text-xs text-[var(--color-text-muted)]">Ends {shiftEnd(row)} IST</p>}
               </td>
               {punches ? <>
                 <td className={cell}>{row.officeDate}</td><td className={cell}>{punchTime(row)}</td>
-                <td className={cell}>{label(row.method)}</td><td className={cell}>{label(row.source)}</td>
+                <td className={cell}>{label(row.method)}</td><td className={cell}>{label(row.source)}<p className="text-xs font-semibold">{row.isIgnored ? "Ignored" : "Active"}</p></td>
               </> : <>
                 <td className={cell}>{row.checkInTime || "--"}{row.lateMinutes > 0 && <p className="text-xs text-[var(--color-warning)]">{row.lateMinutes} min late</p>}</td>
                 <td className={cell}>{row.lastPunchTime || "--"}</td>
                 <td className={cell}>{checkout(row) || "--"}</td><td className={cell}>{duration(row.workedMinutes)}</td>
                 <td className={cell}>{row.punchCount}</td>
-                <td className={cell}><span className={"rounded-full px-3 py-1 text-xs font-semibold " + (colors[row.status] || "bg-[var(--color-info-bg)] text-[var(--color-info)]")}>{label(row.status)}</span><div className="mt-1"><PhaseBadge row={row} /></div></td>
+                <td className={cell}><span className={"rounded-full px-3 py-1 text-xs font-semibold " + (colors[row.status] || "bg-[var(--color-info-bg)] text-[var(--color-info)]")}>{label(row.status)}</span>
+                  {leaveLabel(row) && <p className="mt-1 text-xs font-medium">{leaveLabel(row)}</p>}
+                  <div className="mt-1"><PhaseBadge row={row} /></div></td>
               </>}
-              <td className={cell}><button className={icon} aria-label={"View details for " + row.employee?.fullName} title="View details"><Eye size={17} /></button></td>
+              <td className={cell}><button className={icon} aria-label={"View details for " + row.employee?.fullName} title="View details"><Eye size={17} /></button>
+                {!punches && onCorrect && <button className="ml-2 text-xs font-semibold underline" onClick={event => {
+                  event.stopPropagation();
+                  onCorrect("add", row);
+                }}>Add Correction</button>}
+                {!punches && onHistory && <button className="ml-2 text-xs font-semibold underline"
+                  onClick={event => { event.stopPropagation(); onHistory(row.employee); }}>Correction History</button>}
+              </td>
             </tr>)}
         </tbody>
       </table>

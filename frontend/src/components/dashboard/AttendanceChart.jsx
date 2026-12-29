@@ -100,6 +100,9 @@ function AttendanceChart() {
           </span>
         </div>
 
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
+          <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />Leave
+        </div>
         <div className="ml-auto flex items-center gap-2 text-xs text-[var(--color-text-light)]">
           <Users size={14} />
           {isError ? <button className="underline" onClick={refetch}>Attendance unavailable. Retry</button> : weeklyAttendance ? "Weekly data" : "Loading..."}
@@ -108,9 +111,9 @@ function AttendanceChart() {
 
       {/* Chart */}
       <div className="h-52 w-full sm:h-[280px]">
-        {weeklyAttendance && !isError && !weeklyAttendance.some(day => day.present || day.absent) ?
+        {weeklyAttendance && !isError && !weeklyAttendance.some(day => day.present || day.absent || day.leave) ?
           <p className="grid h-full place-items-center text-center text-sm text-[var(--color-text-muted)]" role="status">
-            No present, half-day or absent records for this week.
+            No present, half-day, leave or absent records for this week.
           </p> :
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
@@ -176,6 +179,7 @@ function AttendanceChart() {
               maxBarSize={32}
               isAnimationActive={false}
             />
+            <Bar dataKey="leave" name="Leave" fill="#8b5cf6" radius={[7, 7, 2, 2]} maxBarSize={32} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>}
       </div>

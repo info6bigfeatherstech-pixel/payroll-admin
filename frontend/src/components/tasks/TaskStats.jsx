@@ -82,7 +82,7 @@ const TaskStats = ({ tasks }) => {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stats-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         const styles = colorStyles[stat.color];
@@ -94,8 +94,8 @@ const TaskStats = ({ tasks }) => {
           >
             {/* Card Header */}
             <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm font-semibold text-[var(--color-text-secondary)]">
+              <div className="min-w-0">
+                <p className="stat-label text-sm font-semibold text-[var(--color-text-secondary)]">
                   {stat.title}
                 </p>
 
@@ -103,12 +103,12 @@ const TaskStats = ({ tasks }) => {
                   {stat.value}
                 </h3>
 
-                <p className="mt-1.5 text-xs text-[var(--color-text-muted)]">
-                  {stat.subtitle}
+                <p className="stat-detail mt-1.5 text-xs text-[var(--color-text-muted)]">
+                  {stat.subtitle}<span className="hidden lg:inline"> ({stat.percentage.toFixed(0)}%)</span>
                 </p>
               </div>
 
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-surface-secondary)] transition-transform duration-300 group-hover:scale-105">
+              <div className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-surface-secondary)] transition-transform duration-300 group-hover:scale-105">
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-lg ${styles.icon}`}
                 >
@@ -118,7 +118,7 @@ const TaskStats = ({ tasks }) => {
             </div>
 
             {/* Progress */}
-            <div className="mt-4">
+            <div className="lg:hidden mt-4">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-medium text-[var(--color-text-muted)]">
                   Task distribution
@@ -140,7 +140,7 @@ const TaskStats = ({ tasks }) => {
             </div>
 
             {/* Bottom Indicator */}
-            <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-3">
+            <div className="lg:hidden mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-3">
               <span className="text-xs font-medium text-[var(--color-text-muted)]">
                 Task Summary
               </span>

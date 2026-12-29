@@ -1,70 +1,97 @@
 import { useState } from "react";
-import { CalendarDays, CheckCircle2, Clock3, Send, ShieldCheck, X } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { hasPermission, PERMISSIONS } from "../auth/permissions";
+import { officeDate } from "../services/attendanceData";
+import { useLeaveRequestsQuery, useLeaveTypeOptionsQuery } from "../services/leaveApi";
+import { action, field } from "../components/DirectoryDialog";
 import LeaveBalancePanel from "../components/leaves/LeaveBalancePanel";
+import { ApplyLeave, ReviewLeave } from "../components/leaves/RequestDialogs";
 
-const formatDate = (value, options = { day: "numeric", month: "short", year: "numeric" }) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", options) : "Not set";
+const button = "rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-40";
+const colors = {
+  PENDING: "bg-amber-50 text-amber-800",
+  APPROVED: "bg-emerald-50 text-emerald-800",
+  REJECTED: "bg-red-50 text-red-800",
+  CANCELLED: "bg-slate-100 text-slate-700",
+};
 
 export default function EmployeeLeavePage() {
-  const {
-    employees,
-    leaves,
-    setLeaves,
-    addNotification,
-    user,
-    activeEmployeeId,
-    leavePolicy,
-    leaveBalanceAdjustments,
-  } = useWorkspace();
-  const employee = activeEmployeeId && employees.find((item) => item.employeeId === activeEmployeeId);
-  const [form, setForm] = useState({ leaveType: "Casual Leave", fromDate: "", toDate: "", reason: "" });
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  if (!employee) return <section className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center text-sm text-[var(--color-text-muted)]">No employee account is connected yet.</section>;
-  const ownLeaves = leaves.filter((leave) => leave.employeeId === employee.employeeId).sort((a, b) => b.appliedOn.localeCompare(a.appliedOn));
-  const pendingCount = ownLeaves.filter((leave) => leave.status === "Pending").length;
-  const approvedCount = ownLeaves.filter((leave) => leave.status === "Approved").length;
+  const { user, role, employeeInactive } = useWorkspace();
+  const [year, setYear] = useState(() => officeDate().slice(0, 4));
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
+  const [dialog, setDialog] = useState(null);
+  const [notice, setNotice] = useState("");
+  const types = useLeaveTypeOptionsQuery();
+  const { currentData, isFetching, error, refetch } = useLeaveRequestsQuery(
+    { own: true, userId: user.id, page, filters: { status } }, { refetchOnMountOrArgChange: true },
+  );
+  const pages = currentData?.meta?.totalPages || 1;
+  const active = types.data?.filter(t => t.isActive) || [];
+  function open(value) {
+    setNotice("");
+    setDialog(value);
+  }
+  function saved(message, request) {
+    if (request) {
+      setYear(request.from.slice(0, 4));
+      setPage(1);
+      setStatus("");
+    } else if (status === "PENDING" && currentData?.data.length === 1 && page > 1) {
+      setPage(page - 1);
+    }
+    setDialog(null);
+    setNotice(message);
+  }
+  const controls = { personal: true, onClose: () => setDialog(null), onSaved: saved };
 
-  const submit = (event) => {
-    event.preventDefault(); setMessage(""); setError("");
-    if (!form.fromDate || !form.toDate || form.toDate < form.fromDate) { setError("Choose valid dates. The end date must be on or after the start date."); return; }
-    if (ownLeaves.some((leave) => ["Pending", "Approved"].includes(leave.status) && leave.fromDate <= form.toDate && leave.toDate >= form.fromDate)) { setError("These dates overlap an existing pending or approved request."); return; }
-    const days = Math.round((new Date(`${form.toDate}T00:00:00`) - new Date(`${form.fromDate}T00:00:00`)) / 86400000) + 1;
-    setLeaves((current) => [{ id: `LEAVE-${employee.employeeId}-${Date.now()}`, employeeId: employee.employeeId, name: employee.name, department: employee.department, leaveType: form.leaveType, fromDate: form.fromDate, toDate: form.toDate, days, reason: form.reason.trim(), appliedOn: new Date().toISOString().slice(0, 10), status: "Pending", adminRemark: "" }, ...current]);
-    addNotification(employee.employeeId, "Leave request submitted", `${form.leaveType} for ${formatDate(form.fromDate)} to ${formatDate(form.toDate)} is pending review.`, "info");
-    setForm({ leaveType: "Casual Leave", fromDate: "", toDate: "", reason: "" });
-    setMessage("Your request has been sent for review.");
-  };
-
-  const cancel = (leaveId) => {
-    const leave = ownLeaves.find((item) => item.id === leaveId && item.status === "Pending");
-    if (!leave) return;
-    setLeaves((current) => current.map((item) => item.id === leaveId && item.employeeId === employee.employeeId && item.status === "Pending" ? { ...item, status: "Cancelled", cancelledOn: new Date().toISOString().slice(0, 10) } : item));
-    addNotification(employee.employeeId, "Leave request cancelled", `${leave.leaveType} for ${formatDate(leave.fromDate)} was cancelled.`, "info");
-  };
-
-  const stats = [
-    { label: "Total requests", value: ownLeaves.length, detail: "All leave applications", icon: CalendarDays, tone: "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]" },
-    { label: "Pending review", value: pendingCount, detail: "Awaiting a decision", icon: Clock3, tone: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]" },
-    { label: "Approved", value: approvedCount, detail: "Approved requests", icon: CheckCircle2, tone: "bg-[var(--color-success-bg)] text-[var(--color-success)]" },
-  ];
-
-  return <div className="space-y-7">
-    <section className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8"><div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" /><div className="pointer-events-none absolute -bottom-20 right-1/3 h-40 w-40 rounded-full bg-[var(--color-accent-soft)]/60 blur-3xl" /><div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center"><div><div className="mb-3 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-dark)]" /><span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-accent-dark)]">{user.role.name} Workspace</span></div><h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">Leave Request</h1><p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">Apply for time off and follow each request through review.</p></div><div className="flex w-fit items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3"><ShieldCheck size={20} className="text-[var(--color-accent-dark)]" /><div><p className="text-[10px] text-[var(--color-text-muted)]">Pending review</p><p className="mt-0.5 text-sm font-bold text-[var(--color-text-primary)]">{pendingCount} request{pendingCount === 1 ? "" : "s"}</p></div></div></div></section>
-
-    <LeaveBalancePanel
-      employee={employee}
-      leaves={ownLeaves}
-      leavePolicy={leavePolicy}
-      adjustments={leaveBalanceAdjustments}
-    />
-
-    <section className="grid gap-3 sm:grid-cols-3">{stats.map((stat) => { const Icon = stat.icon; return <article key={stat.label} className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-[var(--color-text-secondary)]">{stat.label}</p><p className="mt-2 text-xl font-bold tracking-tight text-[var(--color-text-primary)]">{stat.value}</p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{stat.detail}</p></div><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}><Icon size={18} /></span></div></article>; })}</section>
-
-    <div className="grid items-start gap-4 xl:grid-cols-5">
-      <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm xl:col-span-2"><div className="border-b border-[var(--color-border)] p-4 sm:p-5"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-warning-bg)] text-[var(--color-warning)]"><CalendarDays size={18} /></span><div><h2 className="text-sm font-bold text-[var(--color-text-primary)]">Request time off</h2><p className="mt-1 text-xs text-[var(--color-text-muted)]">Your manager or HR will review this request.</p></div></div></div><div className="p-4 sm:p-5">{error && <p role="alert" className="mb-3 rounded-lg bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]">{error}</p>}{message && <p role="status" className="mb-3 rounded-lg bg-[var(--color-success-bg)] px-3 py-2 text-xs text-[var(--color-success)]">{message}</p>}<form onSubmit={submit} className="space-y-3"><label className="block text-[11px] font-semibold text-[var(--color-text-secondary)]">Leave type<select value={form.leaveType} onChange={(event) => setForm((current) => ({ ...current, leaveType: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/10"><option>Casual Leave</option><option>Sick Leave</option><option>Earned Leave</option><option>Unpaid Leave</option></select></label><label className="block text-[11px] font-semibold text-[var(--color-text-secondary)]">From date<input required type="date" value={form.fromDate} onChange={(event) => setForm((current) => ({ ...current, fromDate: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/10" /></label><label className="block text-[11px] font-semibold text-[var(--color-text-secondary)]">To date<input required type="date" min={form.fromDate || undefined} value={form.toDate} onChange={(event) => setForm((current) => ({ ...current, toDate: event.target.value }))} className="mt-1.5 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/10" /></label><label className="block text-[11px] font-semibold text-[var(--color-text-secondary)]">Reason<input required maxLength={240} value={form.reason} onChange={(event) => setForm((current) => ({ ...current, reason: event.target.value }))} placeholder="Briefly explain your request" className="mt-1.5 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5 text-xs text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/10" /></label><button className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-xs font-bold text-[var(--color-accent)] shadow-sm transition hover:bg-[var(--color-primary-hover)]"><Send size={13} />Submit leave request</button></form></div></section>
-
-      <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm xl:col-span-3"><div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] p-4 sm:p-5"><div><h2 className="text-sm font-bold text-[var(--color-text-primary)]">My request history</h2><p className="mt-1 text-xs text-[var(--color-text-muted)]">{ownLeaves.length} request{ownLeaves.length === 1 ? "" : "s"} on record</p></div><span className="rounded-full bg-[var(--color-surface-secondary)] px-2.5 py-1.5 text-[10px] font-bold text-[var(--color-text-secondary)]">Latest first</span></div><div className="grid max-h-[650px] grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">{ownLeaves.length ? ownLeaves.map((leave) => { const statusTone = leave.status === "Approved" ? "bg-[var(--color-success-bg)] text-[var(--color-success)]" : leave.status === "Rejected" ? "bg-[var(--color-danger-bg)] text-[var(--color-danger)]" : leave.status === "Pending" ? "bg-[var(--color-warning-bg)] text-[var(--color-warning)]" : "bg-[var(--color-surface)] text-[var(--color-text-secondary)]"; return <article key={leave.id} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-3.5 transition hover:border-[var(--color-border-hover)]"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-xs font-bold text-[var(--color-text-primary)]">{leave.leaveType}</h3><span className={`rounded-full px-2.5 py-1 text-[9px] font-bold ${statusTone}`}>{leave.status}</span></div><p className="mt-2 text-[10px] font-medium text-[var(--color-text-secondary)]">{formatDate(leave.fromDate)} - {formatDate(leave.toDate)} <span className="text-[var(--color-text-muted)]">· {leave.days} {leave.days === 1 ? "day" : "days"}</span></p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">Requested {formatDate(leave.appliedOn)}</p></div>{leave.status === "Pending" && <button type="button" onClick={() => cancel(leave.id)} aria-label={`Cancel ${leave.leaveType} request`} className="flex items-center gap-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-[10px] font-bold text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]"><X size={12} />Cancel</button>}</div>{leave.reason && <div className="mt-3 rounded-lg bg-[var(--color-surface)] px-3 py-2.5"><p className="text-[9px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">Reason</p><p className="mt-1 text-[11px] leading-4 text-[var(--color-text-secondary)]">{leave.reason}</p></div>}{leave.adminRemark && <p className="mt-2 rounded-lg bg-[var(--color-info-bg)] px-3 py-2 text-[10px] text-[var(--color-info)]">HR note: {leave.adminRemark}</p>}</article>; }) : <div className="col-span-full rounded-xl bg-[var(--color-surface-secondary)] px-3 py-10 text-center"><CalendarDays size={23} className="mx-auto text-[var(--color-text-light)]" /><p className="mt-2 text-xs font-semibold text-[var(--color-text-secondary)]">No leave requests yet.</p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">Submit a request with the form to see it here.</p></div>}</div></section>
-    </div>
+  return <div className="space-y-5 text-[var(--color-text-primary)]">
+    <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-6">
+      <div>
+        <h1 className="flex items-center gap-3 text-2xl font-bold"><CalendarDays /> My leave</h1>
+        <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Apply for time off and track your requests.</p>
+      </div>
+      {hasPermission(role, PERMISSIONS.EMPLOYEE_SELF_LEAVES_CREATE) &&
+        <button className={action + " flex items-center gap-2"} disabled={employeeInactive || !active.length || !!types.error}
+          onClick={() => open({ create: true })}><Plus size={16} /> Apply leave</button>}
+    </header>
+    {employeeInactive && <p role="alert">Your employee record is inactive. Contact HR to apply for leave.</p>}
+    {types.error ? <p role="alert">{types.error.message} <button className="underline" onClick={types.refetch}>Retry</button></p>
+      : types.data && !active.length && <p>No leave types are currently available.</p>}
+    {notice && <p role="status" className="font-semibold">{notice}</p>}
+    <LeaveBalancePanel userId={user.id} year={year} onYearChange={setYear} types={active} />
+    <section className="space-y-4 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Request history {currentData && "(" + currentData.meta.total + ")"}</h2>
+        <label className="text-xs font-semibold">Status
+          <select className={field} value={status} onChange={e => { setPage(1); setStatus(e.target.value); }}>
+            <option value="">All statuses</option>
+            {["Pending", "Approved", "Rejected", "Cancelled"].map(s => <option key={s} value={s.toUpperCase()}>{s}</option>)}
+          </select>
+        </label>
+      </header>
+      {error ? <p role="alert">{error.message} <button className="underline" onClick={refetch}>Retry</button></p>
+        : !currentData ? <p role="status">Loading requests...</p> : <>
+          {!currentData.data.length && <p>No requests found.</p>}
+          {currentData.data.map(row => <article key={row.id} className="flex flex-wrap items-center gap-3 border-t border-[var(--color-border)] pt-4">
+            <div className="min-w-0 flex-1 basis-52">
+              <h3 className="break-words font-semibold">{row.leaveType.name}</h3>
+              <p className="text-sm">{row.from}{row.from !== row.to && " to " + row.to} / {row.days} {row.days === 1 ? "day" : "days"}
+                {row.dayPart !== "FULL" && " (" + row.dayPart.toLowerCase().replace("_", " ") + ")"}</p>
+              {row.decisionNote && <p className="mt-1 break-words text-sm">Reviewer note: {row.decisionNote}</p>}
+            </div>
+            <span className={"rounded-full px-3 py-1 text-xs font-semibold capitalize " + colors[row.status]}>{row.status.toLowerCase()}</span>
+            <button className={button} onClick={() => open({ id: row.id })}>View details</button>
+          </article>)}
+          {(pages > 1 || page > 1) && <footer className="flex items-center justify-between gap-2 text-xs">
+            <button className={button} disabled={page === 1 || isFetching} onClick={() => setPage(page - 1)}>Previous</button>
+            Page {page} of {pages}
+            <button className={button} disabled={page >= pages || isFetching} onClick={() => setPage(page + 1)}>Next</button>
+          </footer>}
+        </>}
+    </section>
+    {dialog?.create && <ApplyLeave {...controls} types={active} />}
+    {dialog?.id && <ReviewLeave {...controls} id={dialog.id} />}
   </div>;
 }

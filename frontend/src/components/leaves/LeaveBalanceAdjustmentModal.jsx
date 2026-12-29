@@ -1,80 +1,37 @@
-import { useId, useState } from "react";
-import { AlertCircle, CalendarDays, MessageSquareText } from "lucide-react";
-import LeaveFormModal, { leaveInputClass, leaveLabelClass } from "./LeaveFormModal";
+import { useState } from "react";
+import { CalendarDays } from "lucide-react";
+import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
+import { useSetLeaveBalanceMutation } from "../../services/leaveApi";
 
-function LeaveBalanceAdjustmentModal({ employee, period: initialPeriod, nextAdjustmentNumber, onClose, onSave }) {
-  const adjustmentId = useId();
-  const today = new Date();
-  const currentPeriod = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-  const [period, setPeriod] = useState(initialPeriod || currentPeriod);
-  const [direction, setDirection] = useState("Increase");
-  const [days, setDays] = useState("");
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState("");
+export default function LeaveBalanceAdjustmentModal({ employee, year, type, balance, onClose, onSaved }) {
+  const [save, { isLoading, error }] = useSetLeaveBalanceMutation();
+  const [days, setDays] = useState(balance?.allocated ?? "");
+  const minimum = (balance?.used ?? 0) + (balance?.pending ?? 0);
+  const allocated = Number(days);
+  const valid = days !== "" && allocated >= minimum && allocated <= 366 && Number.isInteger(allocated * 2);
 
-  const handleSubmit = (event) => {
+  async function submit(event) {
     event.preventDefault();
-    const amount = Number(days);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setError("Enter an adjustment greater than zero.");
-      return;
-    }
-    if (!reason.trim()) {
-      setError("Enter a reason for this balance adjustment.");
-      return;
-    }
-    const [year, month] = period.split("-");
-    onSave({
-      id: `${adjustmentId}-${nextAdjustmentNumber}`,
-      employeeId: employee.employeeId,
-      employeeName: employee.name,
-      period,
-      month: `${year}-${month}`,
-      days: direction === "Increase" ? amount : -amount,
-      reason: reason.trim(),
-      createdAt: new Date().toISOString(),
-    });
-  };
+    if (!valid || isLoading) return;
+    const result = await save({ employeeId: employee.id, leaveTypeId: type.id, year, allocated });
+    if (!result.error) onSaved(type.name + " allocation saved for " + employee.fullName + " (" + year + ").");
+  }
 
-  return (
-    <LeaveFormModal
-      title="Adjust Leave Balance"
-      description={`${employee.name} · ${employee.employeeId}`}
-      icon={CalendarDays}
-      onClose={onClose}
-      onSubmit={handleSubmit}
-      submitLabel="Save Adjustment"
-    >
-      {error && <p role="alert" className="flex items-start gap-2 rounded-xl bg-[var(--color-danger-bg)] px-3 py-2.5 text-xs text-[var(--color-danger)]"><AlertCircle size={15} className="mt-0.5 shrink-0" />{error}</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className={leaveLabelClass}>
-          Balance period
-          <span className="relative mt-1.5 block">
-            <CalendarDays size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
-            <input required type="month" value={period} onChange={(event) => setPeriod(event.target.value)} className={`${leaveInputClass} pl-10`} />
-          </span>
+  return <DirectoryDialog title="Set yearly allocation" section="Leave Management" icon={CalendarDays} busy={isLoading} onClose={onClose}>
+    <form onSubmit={submit}>
+      <div className="space-y-4 p-5">
+        <p className="font-semibold">{employee.fullName} ({employee.employeeCode}) / {year}</p>
+        <p>{type.name} / Currently allocated {balance?.allocated ?? 0} days</p>
+        <label className="block">New annual total (days)
+          <input required type="number" className={field} min={minimum} max={366} step="0.5" value={days} onChange={e => setDays(e.target.value)} />
         </label>
-        <label className={leaveLabelClass}>
-          Adjustment
-          <select value={direction} onChange={(event) => setDirection(event.target.value)} className={leaveInputClass}>
-            <option>Increase</option>
-            <option>Decrease</option>
-          </select>
-        </label>
+        <p className="text-xs">This replaces the annual allocation. Used and pending days require at least {minimum} days.</p>
+        <p aria-live="polite">{valid ? "Available after saving: " + (allocated - minimum) + " days" : "Enter " + minimum + " to 366 days in half-day steps."}</p>
+        {error && <p role="alert" className="text-[var(--color-danger)]">{error.message}</p>}
       </div>
-      <label className={leaveLabelClass}>
-        Days
-        <input required type="number" min="0.5" step="0.5" value={days} onChange={(event) => setDays(event.target.value)} className={leaveInputClass} />
-      </label>
-      <label className={leaveLabelClass}>
-        Reason
-        <span className="relative mt-1.5 block">
-          <MessageSquareText size={15} className="pointer-events-none absolute left-3.5 top-3.5 text-[var(--color-text-muted)]" />
-          <textarea required maxLength={300} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Explain why the employee balance is changing" className={`${leaveInputClass} resize-y pl-10`} />
-        </span>
-      </label>
-    </LeaveFormModal>
-  );
+      <FormActions busy={isLoading} disabled={!valid || allocated === balance?.allocated} onClose={onClose}>
+        {isLoading ? "Saving..." : "Save allocation"}
+      </FormActions>
+    </form>
+  </DirectoryDialog>;
 }
-
-export default LeaveBalanceAdjustmentModal;

@@ -246,3 +246,56 @@ a {
     line-height: 1.25rem;
   }
 }
+
+/* Match the five-column Self History summary at desktop widths. */
+@media (min-width: 1024px) {
+  .stats-grid.grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .5rem;
+  }
+
+  .stats-grid > :is(article, a, div) {
+    min-width: 0;
+    min-height: 5.1875rem;
+    padding: .625rem .75rem;
+    border-radius: 1rem;
+    text-align: left;
+  }
+
+  .stats-grid .stat-content {
+    margin-top: 0;
+  }
+
+  .stats-grid :is(.stat-label, .stat-detail) {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 9px;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  .stats-grid .stat-label {
+    margin-top: 0;
+    font-weight: 700;
+    letter-spacing: .025em;
+    text-transform: uppercase;
+  }
+
+  .stats-grid :is(h3, .stat-value) {
+    margin-top: .25rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .stats-grid .stat-label + div > h3 {
+    margin-top: 0;
+  }
+
+  .stats-grid .stat-detail {
+    margin-top: .125rem;
+  }
+}

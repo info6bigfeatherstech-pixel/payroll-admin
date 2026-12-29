@@ -10,6 +10,9 @@ import Employees from "../pages/Employees";
 import Designations from "../pages/Designations";
 import Departments from "../pages/Departments";
 import Shifts from "../pages/Shifts";
+import EmployeeLeavePage from "../pages/EmployeeLeavePage";
+import TeamLeavePage from "../pages/TeamLeavePage";
+import LeaveManagement from "../pages/LeaveManagement";
 import Attendance from "../pages/Attendance";
 import Settings from "../pages/Settings";
 import EmployeeProfilePage from "../pages/EmployeeProfilePage";
@@ -22,7 +25,8 @@ function PermissionRoute({ permission, children }) {
   const { role, user, activeEmployeeId, employeeError, employeeInactive, retryEmployee } = useWorkspace();
   if (!hasPermission(role, permission)) return <Navigate to="/" replace />;
   if (user.mustChangePassword) return <Account passwordRequired />;
-  if (role !== ROLES.EMPLOYEE || activeEmployeeId) return children;
+  const managerLeave = role === ROLES.MANAGER && [PERMISSIONS.LEAVES_VIEW, PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW].includes(permission);
+  if ((role !== ROLES.EMPLOYEE && !managerLeave) || activeEmployeeId) return children;
   if (employeeError?.status === 403 && /temporary password/i.test(employeeError.message)) {
     return <Account passwordRequired />;
   }
@@ -61,7 +65,7 @@ function AppRoutes() {
         <Route path="/employee/profile" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW}><EmployeeProfilePage /></PermissionRoute>} />
         <Route path="/employee/tasks" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW}><Unavailable title="My Tasks" /></PermissionRoute>} />
         <Route path="/employee/team" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW}><EmployeeTeamPage /></PermissionRoute>} />
-        <Route path="/employee/leave-request" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW}><Unavailable title="Leave Request" /></PermissionRoute>} />
+        <Route path="/employee/leave-request" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW}><EmployeeLeavePage /></PermissionRoute>} />
         <Route path="/employee/self-history" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW}><EmployeeSelfHistoryPage /></PermissionRoute>} />
         <Route
           path="/employees"
@@ -109,7 +113,7 @@ function AppRoutes() {
           path="/leaves"
           element={
             <PermissionRoute permission={PERMISSIONS.LEAVES_VIEW}>
-              <Unavailable title="Leave Management" />
+              {role === ROLES.MANAGER ? <TeamLeavePage /> : <LeaveManagement />}
             </PermissionRoute>
           }
         />

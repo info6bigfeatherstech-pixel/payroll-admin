@@ -2,7 +2,6 @@ import {
   Wallet,
   CheckCircle,
   Clock,
-  IndianRupee,
   ArrowUpRight,
   ReceiptText,
 } from "lucide-react";
@@ -94,7 +93,7 @@ const SalaryRecordStats = ({ records }) => {
     }).format(amount);
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stats-grid grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         const style = styles[stat.color];
@@ -108,7 +107,7 @@ const SalaryRecordStats = ({ records }) => {
               className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full ${style.glow} blur-2xl`}
             />
 
-            <div className="relative flex items-start justify-between">
+            <div className="lg:hidden relative flex items-start justify-between">
               <div
               className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon} transition-transform duration-300 group-hover:scale-105`}
               >
@@ -120,8 +119,8 @@ const SalaryRecordStats = ({ records }) => {
               </div>
             </div>
 
-            <div className="relative mt-4">
-              <p className="text-sm font-medium text-slate-500">
+            <div className="stat-content relative mt-4">
+              <p className="stat-label text-sm font-medium text-slate-500">
                 {stat.title}
               </p>
 
@@ -131,7 +130,7 @@ const SalaryRecordStats = ({ records }) => {
                   : formatCurrency(stat.value)}
               </h3>
 
-              <p className="mt-2 text-xs font-medium text-slate-400">
+              <p className="stat-detail mt-2 text-xs font-medium text-slate-400">
                 {stat.description}
               </p>
             </div>

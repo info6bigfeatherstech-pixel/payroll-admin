@@ -130,24 +130,25 @@ function Departments() {
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-2 sm:gap-4">
+      <section className="stats-grid grid grid-cols-2 gap-2 sm:gap-4">
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+          <span className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
             <Building2 size={19} />
           </span>
-          <p className="mt-2 text-xs font-medium sm:mt-4 sm:text-sm text-[var(--color-text-secondary)]">Total departments</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
+          <p className="stat-label mt-2 text-xs font-medium sm:mt-4 sm:text-sm text-[var(--color-text-secondary)]">Total departments</p>
+          <p className="stat-value mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
             {pagination?.total ?? 0}
           </p>
         </div>
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-info-bg)] text-[var(--color-info)]">
+          <span className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-info-bg)] text-[var(--color-info)]">
             <UsersRound size={19} />
           </span>
-          <p className="mt-2 text-xs font-medium sm:mt-4 sm:text-sm text-[var(--color-text-secondary)]">Active departments on this page</p>
-          <p className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
+          <p className="stat-label mt-2 text-xs font-medium sm:mt-4 sm:text-sm text-[var(--color-text-secondary)]" title="Active departments on this page">Active departments<span className="lg:hidden"> on this page</span></p>
+          <p className="stat-value mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
             {activeCount}
           </p>
+          <p className="stat-detail hidden">On this page</p>
         </div>
       </section>
 

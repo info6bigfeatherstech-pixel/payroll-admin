@@ -1,6 +1,7 @@
+import { CorrectionHistory } from "../components/attendance/Corrections";
 import { PersonalDay } from "../components/attendance/AttendanceState";
 import { RecordDetails } from "../components/attendance/AttendanceDialogs";
-import { duration } from "../services/attendanceRecords";
+import { duration, leaveDays } from "../services/attendanceRecords";
 import { officeDate } from "../services/attendanceData";
 import { useSelfHistoryQuery } from "../services/attendanceApi";
 import { useState } from "react";
@@ -11,11 +12,18 @@ const months = ["January", "February", "March", "April", "May", "June", "July", 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dateLabel = (value, options = { day: "numeric", month: "short", year: "numeric" }) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", options) : "Not recorded";
 const shiftMonth = (value, offset) => { const [year, month] = value.split("-").map(Number); const date = new Date(year, month - 1 + offset, 1); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`; };
-const statusSurfaces = { Present: "bg-[var(--color-success-bg)] text-[var(--color-success)]", Late: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]", Absent: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]" };
-const statusCellStyles = { Present: "border-emerald-200 bg-emerald-100 text-emerald-800", Late: "border-amber-200 bg-amber-100 text-amber-800", Absent: "border-rose-200 bg-rose-100 text-rose-800" };
-const statusDotStyles = { Present: "bg-emerald-500", Late: "bg-amber-500", Absent: "bg-rose-500" };
+const statusSurfaces = { Leave: "bg-violet-50 text-violet-800", "Half Day": "bg-sky-50 text-sky-800", Present: "bg-[var(--color-success-bg)] text-[var(--color-success)]", Late: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]", Absent: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]" };
+const statusCellStyles = { Leave: "border-violet-200 bg-violet-100 text-violet-800", "Half Day": "border-sky-200 bg-sky-100 text-sky-800", Present: "border-emerald-200 bg-emerald-100 text-emerald-800", Late: "border-amber-200 bg-amber-100 text-amber-800", Absent: "border-rose-200 bg-rose-100 text-rose-800" };
+const statusDotStyles = { Leave: "bg-violet-500", "Half Day": "bg-sky-500", Present: "bg-emerald-500", Late: "bg-amber-500", Absent: "bg-rose-500" };
 
 export default function EmployeeSelfHistoryPage() {
+  return <div className="space-y-7">
+    <MonthlyHistory />
+    <CorrectionHistory own />
+  </div>;
+}
+
+function MonthlyHistory() {
   const { user } = useWorkspace();
   const currentDate = new Date(officeDate() + "T00:00:00");
   const currentMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}`;
@@ -24,7 +32,7 @@ export default function EmployeeSelfHistoryPage() {
   const [selectedDay, setSelectedDay] = useState(null);
 
   const { currentData, error, refetch } = useSelfHistoryQuery(
-    { userId: user.id, month: selectedMonth }, { refetchOnMountOrArgChange: true },
+    { userId: user.id, month: selectedMonth }, { refetchOnMountOrArgChange: true, pollingInterval: 60000 },
   );
   if (error || !currentData) {
     return <section role="status" className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-center text-sm text-[var(--color-text-muted)]">{error ? <>{error.status === 404 ? "No employee record is linked to this login." : "Unable to load attendance."} <button className="underline" onClick={refetch}>Retry</button></> : "Loading attendance..."}</section>;
@@ -101,12 +109,13 @@ export default function EmployeeSelfHistoryPage() {
       </div>
     </section>
 
-    <section className="grid grid-cols-3 gap-1.5 sm:gap-2">
+    <section className="stats-grid grid grid-cols-2 gap-1.5 sm:grid-cols-5 sm:gap-2">
       {[
         { label: "Attendance", value: summary.totalDays, tone: "text-[var(--color-text-primary)]" },
         { label: "Present", value: presentCount, tone: "text-[var(--color-success)]" },
         { label: "Late (finalized)", value: lateCount, tone: "text-[var(--color-warning)]" },
         { label: "Absent", value: absentCount, tone: "text-[var(--color-danger)]" },
+        { label: "Leave days", value: leaveDays(summary), tone: "text-[var(--color-info)]" },
         { label: "Half days", value: summary.counts.HALF_DAY, tone: "text-[var(--color-info)]" },
         { label: "Finalized", value: summary.finalizedDays, tone: "text-[var(--color-success)]" },
         { label: "Pending", value: summary.pendingDays, tone: "text-[var(--color-warning)]" },
@@ -136,7 +145,7 @@ export default function EmployeeSelfHistoryPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold text-[var(--color-text-secondary)]">
-            {["Present", "Late", "Absent"].map((status) => (
+            {["Present", "Late", "Absent", "Leave", "Half Day"].map((status) => (
               <span key={status} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 ${statusSurfaces[status]}`}>
                 <span className={`h-2 w-2 rounded-full ${statusDotStyles[status]}`} />
                 {status}
@@ -175,6 +184,7 @@ export default function EmployeeSelfHistoryPage() {
                       <span>{dateLabel(`${selectedMonth}-${String(day).padStart(2, "0")}`, { day: "numeric", month: "short" })}</span>
                       <span>{record.status}</span>
                     </span>
+                    {record?.leave && <span className="mt-1 block">{record.leave}</span>}
                     {record && <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px] leading-4"><span className="opacity-70">Check in</span><strong>{record.checkIn && record.checkIn !== "--" ? record.checkIn : "Not recorded"}</strong><span className="opacity-70">Check out</span><strong>{record.checkOut && record.checkOut !== "--" ? record.checkOut : "Not recorded"}</strong><span className="opacity-70">Hours</span><strong>{record.workingHours && record.workingHours !== "--" ? record.workingHours : "Not recorded"}</strong></span>}
                   </span>
                 )}
@@ -184,6 +194,7 @@ export default function EmployeeSelfHistoryPage() {
         </div>
         {selectedDay && <div className={`mt-4 rounded-xl border p-3.5 ${selectedRecord ? statusSurfaces[selectedRecord.status] || "border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)]" : "border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]"}`}>
           <p className="text-xs font-bold">{new Date(year, month - 1, selectedDay).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}{selectedRecord ? ` - ${selectedRecord.status}` : " - No attendance record"}</p>
+          {selectedRecord?.leave && <p className="mt-1 text-xs">{selectedRecord.leave}</p>}
           {selectedRecord && <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[11px]"><span>Check in: <strong>{selectedRecord.checkIn && selectedRecord.checkIn !== "--" ? selectedRecord.checkIn : "Not recorded"}</strong></span><span>Check out: <strong>{selectedRecord.checkOut && selectedRecord.checkOut !== "--" ? selectedRecord.checkOut : "Not recorded"}</strong></span><span>Hours: <strong>{selectedRecord.workingHours && selectedRecord.workingHours !== "--" ? selectedRecord.workingHours : "Not recorded"}</strong></span></div>}
         </div>}
       {!monthAttendance.length && <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">No attendance records for {monthLabel}.</p>}

@@ -3,8 +3,11 @@ import { RecordDetails } from "../components/attendance/AttendanceDialogs";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarCheck, CalendarDays, Clock3, Users } from "lucide-react";
+import PendingLeaveApprovals from "../components/dashboard/PendingLeaveApprovals";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { useRecentAttendanceQuery, useSelfHistoryQuery } from "../services/attendanceApi";
+import { ROLES } from "../auth/permissions";
+import { leaveDays } from "../services/attendanceRecords";
 import { officeDate } from "../services/attendanceData";
 import Unavailable from "../components/Unavailable";
 
@@ -21,7 +24,7 @@ function formatDate(value, options = { day: "numeric", month: "short" }) {
 }
 
 export default function EmployeeDashboard() {
-  const { user, employee, employeeLoading, retryEmployee } = useWorkspace();
+  const { role, user, employee, employeeLoading, retryEmployee } = useWorkspace();
   const [detailId, setDetailId] = useState(null);
   const date = officeDate();
   const today = formatDate(date, { day: "numeric", month: "long", year: "numeric" });
@@ -38,6 +41,7 @@ export default function EmployeeDashboard() {
   const stats = [
     { label: "Present days", value: summary?.presentDays ?? state, detail: "This month, including half days", icon: CalendarCheck, tone: "bg-[var(--color-success-bg)] text-[var(--color-success)]" },
     { label: "Late arrivals", value: summary?.lateDays ?? state, detail: "Finalized days this month", icon: Clock3, tone: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]" },
+    { label: "Leave days", value: summary ? leaveDays(summary) : state, detail: "Full days this month", icon: CalendarDays, tone: "bg-violet-100 text-violet-800" },
     { label: "Absent days", value: summary?.counts.ABSENT ?? state, detail: "This month", icon: Users, tone: "bg-[var(--color-info-bg)] text-[var(--color-info)]" },
   ];
   return (
@@ -57,15 +61,17 @@ export default function EmployeeDashboard() {
           <div className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3.5 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)]"><CalendarDays size={15} className="text-[var(--color-accent-dark)]" />{today}</div>
         </div>
       </section>
+      <Link className="inline-block text-sm font-semibold underline" to="/employee/leave-request">My leave requests and balances</Link>
+      {role === ROLES.MANAGER && <PendingLeaveApprovals />}
 
       <section>
         <h2 className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)] sm:hidden">This month</h2>
-        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+        <div className="stats-grid grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-3">
         {stats.map(({ label, value, detail, icon: Icon, tone }) =>
           <article key={label} className="min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-1 py-2 text-center shadow-sm sm:rounded-2xl sm:p-4 sm:text-left">
-            <div className="flex flex-col-reverse items-center gap-1 text-[11px] font-semibold sm:flex-row sm:justify-between sm:gap-0 sm:text-xs">{label}<span className={"rounded-lg p-1 sm:rounded-xl sm:p-2 " + tone}><Icon className="size-3.5 sm:size-[17px]" /></span></div>
-            <p className={typeof value === "number" ? "text-lg font-bold sm:text-xl" : "break-words text-[11px] font-bold sm:text-xl"}>{value}</p>
-            <p className="sr-only sm:not-sr-only sm:mt-1 sm:text-xs sm:text-[var(--color-text-muted)]">{detail}</p>
+            <div className="stat-label flex flex-col-reverse items-center gap-1 text-[11px] font-semibold sm:flex-row sm:justify-between sm:gap-0 sm:text-xs">{label}<span className={"lg:hidden rounded-lg p-1 sm:rounded-xl sm:p-2 " + tone}><Icon className="size-3.5 sm:size-[17px]" /></span></div>
+            <p className={"stat-value " + (typeof value === "number" ? "text-lg font-bold sm:text-xl" : "break-words text-[11px] font-bold sm:text-xl")}>{value}</p>
+            <p title={detail} className="stat-detail sr-only sm:not-sr-only sm:mt-1 sm:text-xs sm:text-[var(--color-text-muted)]">{detail}</p>
           </article>)}
         </div>
       </section>

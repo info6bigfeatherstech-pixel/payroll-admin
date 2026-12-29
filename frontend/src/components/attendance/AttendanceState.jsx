@@ -11,6 +11,7 @@ export function PersonalDay({ record, date, tone, onView }) {
   return <button type="button" onClick={() => onView(record.id)}
     className="flex w-full items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2.5 text-left hover:bg-[var(--color-surface-hover)]">
     <span className="text-xs font-bold">{date}
+      {record.leave && <span className="mt-1 block text-xs font-medium">{record.leave}</span>}
       <span className="mt-1 block text-[11px] font-normal leading-5 text-[var(--color-text-secondary)]">
         In {record.checkIn || "--"} / Last punch {record.lastPunchTime || "--"} / Out {record.checkOut || "--"}
       </span>

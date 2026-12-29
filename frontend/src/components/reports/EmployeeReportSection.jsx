@@ -197,7 +197,7 @@ export default function EmployeeReportSection({ salaryRecords = [] }) {
             </span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+          <div className="stats-grid grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             {[
               { label: "Attendance entries", value: employeeAttendance.length, icon: Clock3 },
               { label: "Net salary", value: employeeSalary.length ? formatCurrency(monthlyNetSalary) : "—", icon: Wallet },
@@ -205,12 +205,12 @@ export default function EmployeeReportSection({ salaryRecords = [] }) {
               { label: "EOD submissions", value: employeeEndOfDayReports.length, icon: ClipboardCheck },
             ].map(({ label, value, icon: Icon }) => (
               <div key={label} className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+                <span className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
                   <Icon size={17} />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{label}</p>
-                  <p className="mt-0.5 truncate text-base font-bold text-[var(--color-text-primary)]">{value}</p>
+                  <p className="stat-label truncate text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{label}</p>
+                  <p className="stat-value mt-0.5 truncate text-base font-bold text-[var(--color-text-primary)]">{value}</p>
                 </div>
               </div>
             ))}
