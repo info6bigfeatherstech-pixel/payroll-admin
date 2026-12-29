@@ -24,8 +24,8 @@ export default function AttendanceTable({ records, punches, onCorrect, onHistory
   const options = punches ? ["TERMINAL", "MANUAL", "SIMULATOR"] : [...statuses, "WITH_LEAVE", "LATE"];
   return <section className="overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
     <div className="flex flex-col justify-between gap-3 p-3 sm:p-5 xl:flex-row xl:items-center">
-      <h2 className="text-lg font-bold">{punches ? "Punch Logs" : "Employee Attendance Records"}</h2>
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <h2 className="text-lg font-bold">{punches ? "Punch Logs" : "Employee Attendance Records"}<span className="ml-2 inline-block rounded-full bg-[var(--color-accent-light)] px-2.5 py-1 text-xs">{records.length}</span></h2>
+      <div className="rounded-2xl bg-[var(--color-surface-secondary)] p-2 flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
         <label className="relative">
           <Search size={16} className="absolute left-3 top-3.5 text-[var(--color-text-muted)]" />
           <input className={control + " w-full pl-9"} type="search" aria-label="Search records" placeholder="Search employee or shift" value={query}

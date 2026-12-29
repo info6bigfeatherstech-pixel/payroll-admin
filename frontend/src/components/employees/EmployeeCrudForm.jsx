@@ -1,11 +1,11 @@
-import { UserRound, KeyRound } from "lucide-react";
+import { UserRound, KeyRound, BriefcaseBusiness } from "lucide-react";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { ROLES, canManageIdentity } from "../../auth/permissions";
 import { useDesignationOptionsQuery } from "../../services/directoryApi";
 import { useRecordQuery, useReportingManagersQuery, useActiveRolesQuery, saveRecord } from "../../services/workforce";
-import DirectoryDialog, { field, FormActions, PasswordFields } from "../DirectoryDialog";
+import DirectoryDialog, { FormSection, field, FormActions, PasswordFields } from "../DirectoryDialog";
 
 function Lookup({ label, name, selected, options, optional, emptyLabel, loading, error }) {
   return <label>{label}
@@ -25,7 +25,8 @@ function LoginFields() {
   const canChooseRole = role === ROLES.SUPER_ADMIN || role === ROLES.HR;
   const { data = [], error, isLoading } = useActiveRolesQuery(undefined, { skip: !canChooseRole });
   return <>
-    <div className="col-span-full border-t border-[var(--color-border)] pt-4">
+    <FormSection title="Login details" icon={KeyRound}>
+    <div className="col-span-full">
       {canChooseRole ? (
         <Lookup label="Login role (optional)" name="roleId" optional emptyLabel="Employee (default)"
           options={data.filter(item => item.code !== "EMPLOYEE" && (role !== ROLES.HR || item.code === "MANAGER"))} loading={isLoading}
@@ -35,6 +36,7 @@ function LoginFields() {
       )}
     </div>
     <PasswordFields/>
+    </FormSection>
   </>;
 }
 
@@ -42,13 +44,16 @@ function EmployeeFields({ employee, locked, departments, departmentsLoading, dep
   const jobs = useDesignationOptionsQuery(undefined, { refetchOnMountOrArgChange: 300 });
   const managers = useReportingManagersQuery();
   return <>
-    <label>Employee code<input className={field} name="employeeCode" defaultValue={employee?.employeeCode}
+    <FormSection title="Employee details" icon={UserRound}>
+    <label>Employee code<input className={field} name="employeeCode" placeholder="EMP-001" defaultValue={employee?.employeeCode}
       pattern="[A-Za-z0-9][A-Za-z0-9_\x2D]{1,29}" title="Use 2–30 letters, numbers, underscores or hyphens. Start with a letter or number." required/></label>
-    <label>Email<input className={field} type="email" maxLength={160} name="email" disabled={locked} required defaultValue={employee?.email}/></label>
+    <label>Email<input className={field} type="email" placeholder="name@company.com" maxLength={160} name="email" disabled={locked} required defaultValue={employee?.email}/></label>
     <label>First name<input className={field} name="firstName" required minLength={2} maxLength={80} defaultValue={employee?.firstName}/></label>
     <label>Last name<input className={field} name="lastName" required minLength={2} maxLength={80} defaultValue={employee?.lastName}/></label>
     <label>Phone (optional)<input className={field} name="phone" type="tel" pattern="[+]?[0-9]{10,15}" title="10–15 digits, optionally starting with +" defaultValue={employee?.phone}/></label>
     <label>Joining date<input className={field} name="dateOfJoining" required type="date" defaultValue={employee?.dateOfJoining}/></label>
+    </FormSection>
+    <FormSection title="Work assignment" icon={BriefcaseBusiness}>
     <Lookup label="Department" name="departmentId" selected={employee?.department} options={departments} loading={departmentsLoading} error={departmentsError}/>
     <Lookup label="Designation" name="designationId" selected={employee?.designation} options={jobs.data || []} loading={jobs.isLoading} error={jobs.error?.message}/>
     <Lookup label="Reporting manager" name="reportingManagerId" optional selected={employee?.reportingManager}
@@ -58,7 +63,8 @@ function EmployeeFields({ employee, locked, departments, departmentsLoading, dep
       <option value="FULL_TIME">Full time</option><option value="PART_TIME">Part time</option>
       <option value="CONTRACT">Contract</option><option value="INTERN">Intern</option>
     </select></label>
-    {locked && <p className="col-span-full text-sm">Only an admin can change the email or active status for this login.</p>}
+    </FormSection>
+    {locked && <p className="form-hint">Only an admin can change the email or active status for this login.</p>}
     {employee && !locked && !employee.isActive && <label className="col-span-full"><input type="checkbox" name="activate"/> Reactivate employee and linked login
       <span className="mt-1 block text-xs text-[var(--color-text-secondary)]">The department, designation and any assigned shift must be active.</span>
     </label>}
@@ -124,7 +130,7 @@ export default function EmployeeCrudForm({ mode, id, onClose, onSaved, ...option
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           {mode !== "login" && <EmployeeFields locked={locked} employee={employee} {...options}/>}
-          {mode === "add" && <label className="col-span-full"><input type="checkbox" checked={login} onChange={e => setLogin(e.target.checked)}/> Create login account</label>}
+          {mode === "add" && <label className="col-span-full"><input type="checkbox" checked={login} onChange={e => setLogin(e.target.checked)}/> <span>Create login account<small>Set a role and temporary password for this employee.</small></span></label>}
           {login && <LoginFields/>}
           {failure && <p className="col-span-full text-[var(--color-danger)]" role="alert">{failure}</p>}
         </fieldset>

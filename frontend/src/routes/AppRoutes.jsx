@@ -7,8 +7,7 @@ import Dashboard from "../pages/Dashboard";
 import Account from "../pages/Account";
 import Access from "../pages/Access";
 import Employees from "../pages/Employees";
-import Designations from "../pages/Designations";
-import Departments from "../pages/Departments";
+import Organization from "../pages/Organization";
 import Shifts from "../pages/Shifts";
 import EmployeeLeavePage from "../pages/EmployeeLeavePage";
 import TeamLeavePage from "../pages/TeamLeavePage";
@@ -76,12 +75,12 @@ function AppRoutes() {
           }
         />
         <Route path="/shifts" element={<PermissionRoute permission={PERMISSIONS.SHIFTS_VIEW}><Shifts /></PermissionRoute>} />
-        <Route path="/designations" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEES_VIEW}><Designations /></PermissionRoute>} />
+        <Route path="/designations" element={<Navigate replace to="/departments?tab=designations" />} />
         <Route
           path="/departments"
           element={
             <PermissionRoute permission={PERMISSIONS.EMPLOYEES_VIEW}>
-              <Departments />
+              <Organization />
             </PermissionRoute>
           }
         />

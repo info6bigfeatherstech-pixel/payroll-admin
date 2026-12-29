@@ -1,3 +1,5 @@
+import WorkspacePicker from "../components/WorkspacePicker";
+import PageHeader from "../components/PageHeader";
 import { officeDate } from "../services/attendanceData";
 import { useState } from "react";
 import { CalendarClock, Plus, UserPlus, Pencil, Power, ChevronLeft, ChevronRight } from "lucide-react";
@@ -68,10 +70,10 @@ function ShiftList({ assignments, manage, open }) {
   const meta = currentData?.meta;
   const selected = current.currentData?.assignment?.shift;
   return <>
-    <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+    <div className="workspace-panel flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
       <div><h2 className="text-lg font-bold">{assignments ? "Shift Assignments" : "All Shifts"}</h2>
         <p className={muted}>{assignments ? "View current, past and scheduled employee shifts." : "Select a shift name to view its details."}</p></div>
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <div className="flex min-w-0 flex-col gap-3 rounded-2xl bg-[var(--color-surface-secondary)] p-3 sm:flex-row sm:flex-wrap">
         {assignments ? <>
           <select className={control + " sm:max-w-64"} aria-label="Filter by employee" value={employeeId} onChange={change(setEmployee)}>
             <option value="">All employees</option>
@@ -132,26 +134,17 @@ export default function Shifts() {
     setAssignments(dialog.mode === "assign");
     setDialog(null);
   }
-  return <div className="space-y-7 text-[var(--color-text-primary)]">
-    <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 shadow-sm sm:p-8">
-      <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" />
-      <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-        <div>
-          <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent-light)] px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-accent-dark)]"><CalendarClock size={16} /> Workforce</div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Shift Management</h1>
-          <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Review working hours, weekly days off and employee assignments.</p>
-        </div>
+  return <div className="space-y-4 text-[var(--color-text-primary)]">
+    <PageHeader section="Workforce management" icon={CalendarClock}
+        title="Shift Management"
+        description="Review working hours, weekly days off and employee assignments.">
         {manage && <div className="flex flex-wrap gap-3">
           <button className={control + " flex items-center gap-2 font-semibold"} onClick={() => open({ mode: "assign" })}><UserPlus size={17} />Assign Shift</button>
           <button className="flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm hover:bg-[var(--color-primary-hover)]" onClick={() => open({ mode: "create" })}><Plus size={17} />Add Shift</button>
         </div>}
-      </div>
-    </section>
-    <div className="inline-flex rounded-xl bg-[var(--color-surface-secondary)] p-1">
-      {["Shifts", "Assignments"].map((label, index) => <button key={label} aria-pressed={assignments === !!index}
-        onClick={() => { setAssignments(!!index); setMessage(""); }}
-        className={"rounded-lg px-4 py-2.5 text-sm font-semibold " + (assignments === !!index ? "bg-[var(--color-surface)] shadow-sm" : "text-[var(--color-text-muted)]")}>{label}</button>)}
-    </div>
+      </PageHeader>
+    <WorkspacePicker label="Shift management" items={["Shifts", "Assignments"]} active={Number(assignments)}
+      onChange={index => { setAssignments(index === 1); setMessage(""); }} />
     {message && <p role="status" className="text-sm font-semibold text-[var(--color-success)]">{message}</p>}
     <ShiftList key={String(assignments)} assignments={assignments} manage={manage} open={open} />
     {dialog && <ShiftDialog {...dialog} onClose={() => setDialog(null)} onSaved={saved} />}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { History, Clock3 } from "lucide-react";
-import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
+import DirectoryDialog, { FormSection, field, FormActions } from "../DirectoryDialog";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { useReportingManagersQuery } from "../../services/workforce";
 import PunchFields from "./PunchFields";
@@ -15,7 +15,7 @@ function EmployeePicker({ selected, onChange }) {
   const { data = [], isLoading, error, refetch } = useReportingManagersQuery();
   const [search, setSearch] = useState("");
   const options = data.filter(item => item.id === selected || person(item).toLowerCase().includes(search.trim().toLowerCase()));
-  return <div className="grid gap-2 sm:grid-cols-2">
+  return <div className="col-span-full grid gap-3 sm:grid-cols-2">
     <label>Find employee<input type="search" placeholder="Name or employee code" className={field}
       value={search} onChange={e => { setSearch(e.target.value); onChange(""); }} /></label>
     <label>Employee<select required className={field} value={selected} onChange={e => onChange(e.target.value)}>
@@ -43,14 +43,16 @@ export function CorrectionForm({ action, row, date, onClose, onSaved }) {
   return <DirectoryDialog section="Attendance" title={title} icon={Clock3} busy={isLoading} onClose={onClose}>
     <form onSubmit={submit}>
       <fieldset disabled={isLoading} className="dialog-content space-y-4 text-sm">
-        {row ? <strong>{person(row.employee)}</strong> : <EmployeePicker selected={employeeId} onChange={setEmployee} />}
+        <FormSection title="Correction details" icon={Clock3}>
+        {row ? <strong className="col-span-full">{person(row.employee)}</strong> : <EmployeePicker selected={employeeId} onChange={setEmployee} />}
         {adding ? <PunchFields employeeId={employeeId} date={date} targetDate={row?.date} /> :
-          <p>{stamp(row.punchedAt)} · {label(row.source)}<br />{row.shift?.name} · Shift date {row.shiftDate}</p>}
+          <p className="col-span-full">{stamp(row.punchedAt)} · {label(row.source)}<br />{row.shift?.name} · Shift date {row.shiftDate}</p>}
         {verificationError && <p role="alert">Verify the assigned shift before saving.</p>}
-        <label className="block">Reason (5–500 characters)
+        <label className="col-span-full">Reason (5–500 characters)
           <textarea required minLength={5} maxLength={500} rows={3} name="reason" className={field} />
         </label>
-        <p>This will {adding ? "add a missing punch" : action === "ignore" ? "exclude this punch" : "include this punch again"} and recalculate attendance immediately.</p>
+        </FormSection>
+        <p className="form-hint">This will {adding ? "add a missing punch" : action === "ignore" ? "exclude this punch" : "include this punch again"} and recalculate attendance immediately.</p>
         {error && <p role="alert" className="text-[var(--color-danger)]">{error.message}</p>}
       </fieldset>
       <FormActions busy={isLoading} disabled={adding && !employeeId} onClose={onClose}>{isLoading ? "Saving..." : title}</FormActions>

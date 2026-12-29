@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Building2, ChevronLeft, ChevronRight, Plus, Trash2, UsersRound, X } from "lucide-react";
+import { Building2, ChevronLeft, ChevronRight, Plus, Trash2, UsersRound } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { PERMISSIONS, hasPermission } from "../auth/permissions";
 import {
@@ -11,7 +11,7 @@ import {
   useUpdateDepartmentMutation,
 } from "../services/departmentApi";
 import { getApiErrorMessage } from "../utils/apiError";
-import DirectoryDialog, { action } from "../components/DirectoryDialog";
+import DirectoryDialog, { action, FormActions } from "../components/DirectoryDialog";
 import DepartmentForm from "../components/departments/DepartmentForm";
 import DepartmentTable from "../components/departments/DepartmentTable";
 
@@ -99,37 +99,6 @@ function Departments() {
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
-        <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-[var(--color-text-secondary)]">
-              <Building2 size={14} />
-              WORKFORCE MANAGEMENT
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
-              Departments
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
-              Manage department names, codes and active status.
-            </p>
-          </div>
-          {canCreate && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setShowForm(true);
-              }}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)]"
-            >
-              <Plus size={18} />
-              Add Department
-            </button>
-          )}
-        </div>
-      </section>
-
       <section className="stats-grid grid grid-cols-2 gap-2 sm:gap-4">
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-5">
           <span className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
@@ -155,13 +124,25 @@ function Departments() {
       <section className="overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
         <div className="flex flex-col justify-between gap-2 border-b border-[var(--color-border)] p-5 sm:flex-row sm:items-center sm:p-6">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">
-              Department Directory
+            <h2 className="directory-title"><Building2 /> Department Directory
             </h2>
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
               Edit a department to change its details or reactivate it.
             </p>
           </div>
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setShowForm(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)]"
+            >
+              <Plus size={18} />
+              Add Department
+            </button>
+          )}
           {isFetching && !isLoading && (
             <span role="status" className="text-xs text-[var(--color-text-muted)]">
               Refreshing departments…
@@ -264,57 +245,17 @@ function Departments() {
         )
       )}
 
-      {canDelete && deleteDepartment && createPortal(
-        <div className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-xl">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-department-title"
-            className="w-full max-w-md rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h3 id="delete-department-title" className="text-lg font-semibold text-[var(--color-text-primary)]">
-                Deactivate Department
-              </h3>
-              <button
-                type="button"
-                onClick={() => setDeleteDepartment(null)}
-                disabled={deleteState.isLoading}
-                aria-label="Close deactivation dialog"
-                className="rounded-xl p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]"
-              >
-                <X size={19} />
-              </button>
-            </div>
-            <p className="mt-5 text-sm leading-6 text-[var(--color-text-secondary)]">
-              Deactivate <strong>{deleteDepartment.name}</strong>? It will no longer appear in department options for new assignments.
-            </p>
-            {deleteError && (
-              <p role="alert" className="mt-4 rounded-xl bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
-                {deleteError}
-              </p>
-            )}
-            <div className="mt-7 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleteDepartment(null)}
-                disabled={deleteState.isLoading}
-                className="rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteDepartment}
-                disabled={deleteState.isLoading}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {deleteState.isLoading ? "Deactivating…" : <><Trash2 size={15} /> Deactivate Department</>}
-              </button>
-            </div>
-          </section>
-        </div>,
-        document.body,
+      {canDelete && deleteDepartment && (
+        <DirectoryDialog title="Deactivate Department" section="Workforce management" icon={Trash2}
+          busy={deleteState.isLoading} onClose={() => setDeleteDepartment(null)}>
+          <div className="dialog-content space-y-4">
+            <p>Deactivate <strong>{deleteDepartment.name}</strong>? It will no longer appear in department options for new assignments.</p>
+            {deleteError && <p role="alert">{deleteError}</p>}
+          </div>
+          <FormActions danger busy={deleteState.isLoading} onClose={() => setDeleteDepartment(null)} onConfirm={handleDeleteDepartment}>
+            {deleteState.isLoading ? "Deactivating..." : "Deactivate Department"}
+          </FormActions>
+        </DirectoryDialog>
       )}
     </div>
   );

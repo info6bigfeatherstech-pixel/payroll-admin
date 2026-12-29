@@ -1,3 +1,4 @@
+import PageHeader from "../components/PageHeader";
 import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -38,12 +39,12 @@ export default function TeamLeavePage() {
     setNotice("");
   }
 
-  return <section className="space-y-5 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-[var(--color-text-primary)]">
-    <header>
-      <h1 className="flex items-center gap-3 text-2xl font-bold"><CalendarDays /> Team leave</h1>
-      <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Review leave requests from employees who report directly to you.</p>
-    </header>
-    <div className="grid gap-3 text-sm sm:grid-cols-2">
+  return <div className="space-y-4 text-[var(--color-text-primary)]">
+    <PageHeader section="Team management" icon={CalendarDays} title="Team Leave"
+      description="Review leave requests from employees who report directly to you." />
+    <section className="workspace-panel space-y-5">
+    <h2 className="directory-title"><CalendarDays />Team requests</h2>
+    <div className="grid grid-cols-1 gap-3 rounded-2xl bg-[var(--color-surface-secondary)] p-4 text-sm font-semibold sm:grid-cols-2 [&>label]:min-w-0 [&_.form-control]:bg-white">
       <label>Team member<select className={field} value={selected} onChange={e => filter(setSelected, e.target.value)}>
         <option value="">All direct reports</option>
         {members.map(e => <option value={e.id} key={e.id}>{e.fullName} ({e.employeeCode})</option>)}
@@ -70,5 +71,6 @@ export default function TeamLeavePage() {
       </>}
     {detail && !directory.error && <ReviewLeave id={detail} employees={directory} onClose={() => setDetail(null)}
       onSaved={message => { setNotice(message); setDetail(null); }} />}
-  </section>;
+    </section>
+  </div>;
 }

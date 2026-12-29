@@ -1,5 +1,6 @@
+import PageHeader from "../components/PageHeader";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import DirectoryDialog, { FormActions } from "../components/DirectoryDialog";
 import { useSearchParams } from "react-router-dom";
 import {
   CalendarClock,
@@ -175,22 +176,10 @@ function Employees() {
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
-        <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div>
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-3 py-1.5 text-[10px] font-semibold tracking-wide text-[var(--color-text-secondary)]">
-              <Users size={14} />
-              WORKFORCE MANAGEMENT
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
-              Employee Management
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
-              Manage employee records and department assignments.
-            </p>
-          </div>
-          {canCreate && (
+      <PageHeader section="Workforce management" icon={Users}
+        title="Employee Management"
+        description="Manage employee records and department assignments.">
+        {canCreate && (
             <button
               type="button"
               onClick={() => setDialog({ mode: "add" })}
@@ -200,8 +189,7 @@ function Employees() {
               Add Employee
             </button>
           )}
-        </div>
-      </section>
+      </PageHeader>
 
       <section>
         <div className="mb-5">
@@ -245,8 +233,7 @@ function Employees() {
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--color-border)] p-5 sm:flex-row sm:items-center sm:p-6">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold tracking-tight text-[var(--color-text-primary)]">
-                Employee Directory
+              <h2 className="directory-title"><Users /> Employee Directory
               </h2>
               <span className="rounded-lg bg-[var(--color-accent-light)] px-2.5 py-1 text-xs font-bold text-[var(--color-accent-dark)]">
                 {totalEmployees}
@@ -262,7 +249,7 @@ function Employees() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-3 sm:p-5 lg:p-6">
+        <div className="flex flex-col gap-3 rounded-2xl bg-[var(--color-surface-secondary)] m-3 p-3 sm:m-5 sm:p-4">
           <div className="flex flex-1 items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 focus-within:ring-2 focus-within:ring-[var(--color-accent-light)]">
             <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" />
             <input
@@ -564,62 +551,17 @@ function Employees() {
         }}
       />}
 
-      {canDelete && deleteEmployee && createPortal(
-        <div className="fixed inset-0 z-[100000] flex min-h-screen items-center justify-center bg-[var(--color-overlay)] p-4 backdrop-blur-xl">
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-employee-title"
-            className="w-full max-w-md rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-danger-bg)] text-[var(--color-danger)]">
-                  <Trash2 size={19} />
-                </span>
-                <h3 id="delete-employee-title" className="text-lg font-semibold text-[var(--color-text-primary)]">
-                  Deactivate Employee
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDeleteEmployee(null)}
-                disabled={deactivating}
-                aria-label="Close deactivation dialog"
-                className="rounded-xl p-2 text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)]"
-              >
-                <X size={19} />
-              </button>
-            </div>
-            <p className="mt-5 text-sm leading-6 text-[var(--color-text-secondary)]">
-              Deactivate <strong>{employeeName(deleteEmployee)}</strong>? This also disables their linked login. Employee records are retained.
-            </p>
-            {deleteError && (
-              <p role="alert" className="mt-4 rounded-xl bg-[var(--color-danger-bg)] px-4 py-3 text-sm text-[var(--color-danger)]">
-                {deleteError}
-              </p>
-            )}
-            <div className="mt-7 flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setDeleteEmployee(null)}
-                disabled={deactivating}
-                className="rounded-xl border border-[var(--color-border)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteEmployee}
-                disabled={deactivating}
-                className="rounded-xl bg-[var(--color-danger)] px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {deactivating ? "Deactivating…" : "Deactivate Employee"}
-              </button>
-            </div>
-          </section>
-        </div>,
-        document.body,
+      {canDelete && deleteEmployee && (
+        <DirectoryDialog title="Deactivate Employee" section="Workforce management" icon={Trash2}
+          busy={deactivating} onClose={() => setDeleteEmployee(null)}>
+          <div className="dialog-content space-y-4">
+            <p>Deactivate <strong>{employeeName(deleteEmployee)}</strong>? This also disables their linked login. Employee records are retained.</p>
+            {deleteError && <p role="alert">{deleteError}</p>}
+          </div>
+          <FormActions danger busy={deactivating} onClose={() => setDeleteEmployee(null)} onConfirm={handleDeleteEmployee}>
+            {deactivating ? "Deactivating..." : "Deactivate Employee"}
+          </FormActions>
+        </DirectoryDialog>
       )}
 
 

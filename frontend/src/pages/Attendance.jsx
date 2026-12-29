@@ -1,7 +1,10 @@
+import WorkspacePicker from "../components/WorkspacePicker";
+import ReportPicker, { ReportMetrics } from "../components/reports/ReportPicker";
+import PageHeader from "../components/PageHeader";
 import { createPortal } from "react-dom";
 import { CorrectionForm, CorrectionHistory } from "../components/attendance/Corrections";
 import { useState } from "react";
-import { Calculator, CalendarDays, Download, Plus } from "lucide-react";
+import { Calculator, CalendarDays, Download, Plus, FileSpreadsheet, Fingerprint, CircleCheck, Ban, Users } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { PERMISSIONS, hasPermission } from "../auth/permissions";
 import { useDailyRecordsQuery } from "../services/attendanceApi";
@@ -78,34 +81,12 @@ export default function Attendance({ report = false }) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  return <div className="space-y-7 text-[var(--color-text-primary)]">
+  return <div className="space-y-4 text-[var(--color-text-primary)]">
       {/* Page Header */}
-      <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 shadow-sm sm:p-8">
-        <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" />
-        <div className="absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-[var(--color-surface-hover)] blur-3xl" />
-
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-lg bg-[var(--color-accent-light)] px-3 py-1.5">
-              <CalendarDays
-                size={15}
-                className="text-[var(--color-accent-dark)]"
-              />
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-accent-dark)]">
-                Workforce Management
-              </span>
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">
-              {report ? "Attendance and Leave Reports" : "Attendance Management"}
-            </h1>
-
-            <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">
-              {report ? "Filter attendance, punch logs or leave requests and export matching records." : "Monitor daily attendance, review shifts and track employee punches."}
-            </p>
-          </div>
-
-          <div ref={setHeaderActions} className="flex flex-wrap items-center gap-3">
+      <PageHeader section={report ? "Workspace insights" : "Workforce management"} icon={report ? FileSpreadsheet : CalendarDays}
+        title={report ? "Attendance and Leave Reports" : "Attendance Management"}
+        description={report ? "Filter attendance, punch logs or leave requests and export matching records." : "Monitor daily attendance, review shifts and track employee punches."}>
+        <div ref={setHeaderActions} className="flex flex-wrap items-center gap-3">
             {canCreate && <button
               onClick={() => open("manual")}
               className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
@@ -124,24 +105,24 @@ export default function Attendance({ report = false }) {
             {canCorrect && <button className="rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-accent)]" onClick={() => open("add")}>Add Correction</button>}
             {canExport && !history && !monthly && <ExportButton disabled={!rows.length || !!records.error} onClick={handleExport} />}
           </div>
-        </div>
-      </section>
+      </PageHeader>
 
-      <div className="grid grid-cols-2 rounded-xl bg-[var(--color-surface-secondary)] p-1 sm:inline-flex sm:flex-wrap">
-        {(report ? ["Attendance Records", "Punch Logs", "Leave Requests"] : ["Attendance Records", "Punch Logs", "Monthly Summary", "Corrections"]).map((name, i) =>
-          <button key={name} aria-pressed={history ? i === 3 : monthly ? i === 2 : i === Number(punches)} onClick={() => {
-            if (i === 3) return showHistory();
-            changeView(i === 1, selectedDate);
-            setMonthly(i === 2);
-          }}
-            className={"rounded-lg px-1 py-2.5 text-xs font-semibold sm:px-4 sm:text-sm " + ((history ? i === 3 : monthly ? i === 2 : i === Number(punches)) ? "bg-[var(--color-surface)] shadow-sm" : "text-[var(--color-text-muted)]")}>{name}</button>)}
-      </div>
+      {report ? <ReportPicker active={monthly ? 2 : Number(punches)} onChange={index => {
+        changeView(index === 1, selectedDate);
+        setMonthly(index === 2);
+      }} /> : <WorkspacePicker label="Attendance" items={["Attendance Records", "Punch Logs", "Monthly Summary", "Corrections"]}
+        active={history ? 3 : monthly ? 2 : Number(punches)} onChange={index => {
+          if (index === 3) return showHistory();
+          changeView(index === 1, selectedDate);
+          setMonthly(index === 2);
+        }} />}
       {history ? <CorrectionHistory key={history.employee?.id || "all"} employee={history.employee} /> : monthly ? (report ? <LeaveReport
         renderExport={props => canExport && headerActions && createPortal(<ExportButton {...props} />, headerActions)}
       /> : <MonthlySummary />) : <>
       {notice && <p role="status" className={"break-words text-sm font-semibold " + (notice.failed ? "text-[var(--color-warning)]" : "text-[var(--color-success)]")}>{notice.text}</p>}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
+      <div className="workspace-panel flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <span className="hidden size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-accent-light)] text-[#725914] sm:grid">{punches ? <Fingerprint /> : <CalendarDays />}</span>
+        <div className="flex-1">
           <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
             {punches ? "Daily Punch Logs" : "Daily Attendance Overview"}
           </h2>
@@ -178,6 +159,12 @@ export default function Attendance({ report = false }) {
       {!valid ? <p role="alert">Select today or an earlier date.</p> : <>
         {!punches && (summary.error ? <LoadError request={summary} /> : summary.currentData ?
           <AttendanceStats records={summary.currentData} /> : <p role="status">Loading summary...</p>)}
+        {report && punches && records.currentData && !records.error && <ReportMetrics items={[
+          ["Matching punches", rows.length, Fingerprint, "bg-amber-50 text-amber-800"],
+          ["Active", rows.filter(row => !row.isIgnored).length, CircleCheck, "bg-emerald-50 text-emerald-700"],
+          ["Ignored", rows.filter(row => row.isIgnored).length, Ban, "bg-rose-50 text-rose-700"],
+          ["Employees", new Set(rows.map(row => row.employee?.id || row.employee?.employeeCode).filter(Boolean)).size, Users, "bg-blue-50 text-blue-700"],
+        ]} />}
         {records.error ? <LoadError request={records} /> : records.currentData ?
           <AttendanceTable key={collection + selectedDate} records={rows} punches={punches} query={query} setQuery={setQuery}
             onCorrect={canCorrect ? (mode, row) => setDialog({ mode, row }) : null}

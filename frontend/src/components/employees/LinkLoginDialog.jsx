@@ -35,7 +35,7 @@ export default function LinkLoginDialog({ employee, onClose, onLinked }) {
   return <DirectoryDialog title="Link Existing User" section="Employees" icon={Link2} onClose={onClose} busy={isLoading}>
     <form onSubmit={submit}>
       <fieldset disabled={isLoading} className="space-y-4">
-        <div className="rounded-xl bg-[var(--color-surface-secondary)] p-4">
+        <div className="form-group">
           <p className="font-semibold">{employee.fullName} ({employee.employeeCode})</p>
           <p className="mt-1 break-all text-xs text-[var(--color-text-secondary)]">{employee.email}</p>
         </div>
@@ -48,7 +48,7 @@ export default function LinkLoginDialog({ employee, onClose, onLinked }) {
               {matches.currentData.map(user => <option key={user.id} value={user.id}>{user.fullName} ({user.role?.name})</option>)}
             </select>
           </label>}
-        {ready && <p className="text-sm text-[var(--color-text-secondary)]">
+        {ready && <p className="form-hint">
           Linking will change the account name from <strong>{selected.fullName}</strong> to <strong>{employee.fullName}</strong>.
           The password and role ({selected.role?.name}) will stay the same.
         </p>}

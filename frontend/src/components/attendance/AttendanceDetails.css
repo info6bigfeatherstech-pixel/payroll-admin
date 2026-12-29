@@ -1,0 +1,146 @@
+.attendance-log {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+}
+.log-panel {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: #fffefa;
+  box-shadow: 0 3px 8px -6px #473e2626;
+}
+.log-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.log-avatar {
+  display: grid;
+  place-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--color-primary);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.log-person h3 { font-size: 16px; font-weight: 700; }
+.log-sub, .attendance-log small, .attendance-log dt, .log-note {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.log-status, .log-duration, .log-heading > span {
+  padding: 4px 10px;
+  font-size: 11px;
+  line-height: 17px;
+  font-weight: 650;
+  border-radius: 999px;
+  background: #f5eed6;
+  color: #755e16;
+}
+.log-status:is([data-state="ACTIVE"], [data-state="PRESENT"]) { background: #e2f3ea; color: #216440; }
+.log-status:is([data-state="ABSENT"], [data-state="MISSING_PUNCH"], [data-state="IGNORED"]) { background: #fbe8e4; color: #993b2e; }
+.log-status[data-state="LEAVE"] { background: #ede8fa; color: #604599; }
+.log-shift, .log-heading, .log-breaks, .log-event-body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.log-shift {
+  margin: 14px 0;
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--color-text-secondary);
+}
+.log-shift span, .log-heading h3 { display: flex; gap: 7px; align-items: center; }
+.log-shift svg, .log-heading svg, .log-breaks svg { color: var(--color-accent-dark); flex-shrink: 0; }
+.log-shift strong { margin-left: auto; font-size: 11px; }
+.log-metrics {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 12px 0;
+  border-radius: 12px;
+  background: var(--color-surface-secondary);
+  text-align: center;
+}
+.log-metrics > div + div { border-left: 1px solid var(--color-border-hover); }
+.log-metrics dd { font-size: 15px; font-weight: 700; margin-top: 3px; }
+.log-person ~ .log-metrics dd { font-size: 17px; }
+.log-heading { justify-content: space-between; margin-bottom: 12px; }
+.log-heading h3 { font-size: 15px; font-weight: 700; }
+.log-heading > span { color: var(--color-text-secondary); background: var(--color-surface-secondary); }
+.log-events li {
+  display: grid;
+  grid-template-columns: 72px 30px minmax(0, 1fr);
+  gap: 12px;
+  position: relative;
+  align-items: start;
+  padding-block: 10px;
+}
+.log-events time { font-size: 13px; font-weight: 650; padding-top: 5px; }
+.log-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 50%;
+  background: #efece5;
+  color: #615b50;
+}
+.log-events li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 40px;
+  bottom: -10px;
+  left: 99px;
+  width: 1px;
+  background: var(--color-border-hover);
+}
+.log-events [data-kind="in"] .log-marker { background: #e2f3ea; color: #216440; }
+.log-events [data-kind="break"] .log-marker { background: #fbedd2; color: #916017; }
+.log-events [data-kind="return"] .log-marker { background: #e5effc; color: #305f93; }
+.log-events [data-kind="out"] .log-marker { background: #ede8fa; color: #604599; }
+.log-event-body { justify-content: space-between; }
+.log-events [aria-current] .log-event-body strong { text-decoration: underline 3px var(--color-accent); text-underline-offset: 3px; }
+.log-duration { white-space: nowrap; }
+.log-breaks {
+  margin-top: 6px;
+  padding: 11px 12px;
+  background: var(--color-surface-secondary);
+  border-radius: 12px;
+  font-size: 12px;
+  gap: 6px;
+}
+.log-breaks strong { margin-left: auto; }
+.log-note { margin-top: 12px; }
+.log-note summary { cursor: pointer; font-weight: 600; }
+.log-note p { margin-top: 6px; }
+.log-device { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.log-device dd { font-weight: 600; }
+@media (max-width: 520px) {
+  .attendance-log { padding: 10px; gap: 10px; }
+  .log-panel { padding: 13px; }
+  .log-person { gap: 8px; }
+  .log-person h3 { font-size: 14px; }
+  .log-status { max-width: 88px; text-align: center; }
+  .log-shift { gap: 7px; }
+  .log-shift span:nth-child(2) { order: 1; flex-basis: 100%; }
+  .log-events li { grid-template-columns: 61px 30px minmax(0, 1fr); gap: 8px; }
+  .log-events li:not(:last-child)::before { left: 84px; }
+  .log-events time, .log-event-body strong { font-size: 12px; }
+  .log-metrics:has(> div:nth-child(4)) { grid-template-columns: repeat(2, 1fr); grid-auto-flow: row; row-gap: 14px; }
+  .log-metrics > div:nth-child(3):not(:last-child) { border-left: 0; }
+  .log-person ~ .log-metrics dd { font-size: 14px; }
+}

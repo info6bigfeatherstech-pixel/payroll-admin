@@ -1,10 +1,11 @@
-import { BriefcaseBusiness } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
+import { BriefcaseBusiness, Plus } from "lucide-react";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { hasPermission, PERMISSIONS } from "../auth/permissions";
 import { useSearch, useRecordsQuery, useRecordQuery, saveRecord } from "../services/workforce";
-import DirectoryDialog, { field, action, FormActions } from "../components/DirectoryDialog";
+import DirectoryDialog, { FormSection, field, action, FormActions } from "../components/DirectoryDialog";
 
 function Editor({ row, close, done }) {
   const dispatch = useDispatch();
@@ -33,9 +34,11 @@ function Editor({ row, close, done }) {
     {row.id && !data ? <p className="dialog-content" role="status">{error?.message || "Loading designation…"}</p> :
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid gap-4">
-          <label>Name<input required name="name" minLength={2} maxLength={80} defaultValue={data?.name} className={field}/></label>
-          <label>Code<input required name="code" pattern="[a-zA-Z][a-zA-Z0-9_]{1,49}" title="Start with a letter. Use 2–50 letters, digits or underscores." defaultValue={data?.code} className={field}/></label>
-          <label>Description<textarea name="description" maxLength={255} defaultValue={data?.description} className={field}/></label>
+          <FormSection title="Designation details" icon={BriefcaseBusiness}>
+          <label>Name<input required name="name" placeholder="Software Engineer" minLength={2} maxLength={80} defaultValue={data?.name} className={field}/></label>
+          <label>Code<input required name="code" placeholder="SWE" pattern="[a-zA-Z][a-zA-Z0-9_]{1,49}" title="Start with a letter. Use 2–50 letters, digits or underscores." defaultValue={data?.code} className={field}/></label>
+          <label className="col-span-full">Description (optional)<textarea placeholder="Describe the responsibilities of this role" name="description" maxLength={255} defaultValue={data?.description} className={field}/></label>
+          </FormSection>
           {data && !data.isActive && <label><input type="checkbox" name="activate"/> Reactivate designation</label>}
           {failure && <p role="alert">{failure}</p>}
         </fieldset>
@@ -69,22 +72,28 @@ export default function Designations() {
       setBusy(false);
     }
   }
-  return <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm sm:p-6 text-[var(--color-text-primary)]">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold">Designations ({currentData?.meta.total ?? 0})</h1>
-      {canWrite && <button className={action} onClick={() => setEditing({})}>Add designation</button>}
-    </header>
+  return <div className="space-y-6 text-sm text-[var(--color-text-primary)]">
+    <section className="workspace-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="directory-title"><BadgeCheck />Designation Directory ({currentData?.meta.total ?? 0})</h2>
+          <p className="mt-1 text-xs text-[var(--color-text-muted)]">Manage job titles, codes and descriptions.</p>
+        </div>
+        {canWrite && <button className={action + " inline-flex items-center justify-center gap-2"} onClick={() => setEditing({})}>
+          <Plus size={18} /> Add Designation
+        </button>}
+      </div>
     <input className={field + " my-5"} type="search" maxLength={80} aria-label="Search designations"
       placeholder="Search designations" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/>
     {error && <p role="alert">{error.message} <button onClick={refetch}>Retry</button></p>}
     {isFetching && <p role="status">Loading designations…</p>}
     {currentData?.data.length === 0 && <p>No designations found.</p>}
-    {currentData?.data.map(row => <div key={row.id} className="flex flex-wrap items-center gap-4 border-t border-[var(--color-border)] py-4">
+    {currentData?.data.map(row => <div key={row.id} className="flex flex-wrap items-center gap-4 directory-entry">
       <div className="min-w-0 flex-1 basis-52 break-words">
         <strong>{row.name}</strong> · {row.code}
         <p className="text-[var(--color-text-secondary)]">{row.description}</p>
       </div>
-      <span>{row.isActive ? "Active" : "Inactive"}</span>
+      <span className="directory-status" data-active={row.isActive}>{row.isActive ? "Active" : "Inactive"}</span>
       {canWrite && <button className={action} onClick={() => setEditing(row)}>Edit</button>}
       {canWrite && row.isActive && <button className="text-[var(--color-danger)]" onClick={() => { setFailure(""); setTarget(row); }}>Deactivate</button>}
     </div>)}
@@ -101,7 +110,7 @@ export default function Designations() {
       <div className="dialog-content"><p>Deactivate {target.name}? It will no longer be available for new assignments.</p>
       {failure && <p role="alert">{failure}</p>}
       </div>
-      <FormActions busy={busy} onClose={() => setTarget(null)} onConfirm={deactivate}>Deactivate</FormActions>
+      <FormActions danger busy={busy} onClose={() => setTarget(null)} onConfirm={deactivate}>Deactivate</FormActions>
     </DirectoryDialog>}
-  </section>;
+  </section></div>;
 }

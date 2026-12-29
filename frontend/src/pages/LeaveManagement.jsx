@@ -1,5 +1,6 @@
+import PageHeader from "../components/PageHeader";
 import { useState } from "react";
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, ClipboardList, Plus, RotateCcw } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { hasPermission, PERMISSIONS } from "../auth/permissions";
 import { useReportingManagersQuery } from "../services/workforce";
@@ -20,7 +21,9 @@ export default function LeaveManagement() {
   if (hasPermission(role, PERMISSIONS.LEAVES_BALANCE_ADJUST)) sections["Yearly balances"] = LeaveBalances;
   const Section = sections[view] || Requests;
   return <div className="space-y-4 text-[var(--color-text-primary)]">
-    <nav aria-label="Leave management" className="flex flex-wrap gap-2">
+    <PageHeader section="Workforce management" icon={CalendarDays} title="Leave Management"
+      description="Review requests, manage leave types and allocate yearly balances." />
+    <nav aria-label="Leave management" className="page-tabs">
       {Object.keys(sections).map(name => <button key={name} aria-pressed={Section === sections[name]}
         className={Section === sections[name] ? action : button} onClick={() => setView(name)}>{name}</button>)}
     </nav>
@@ -65,21 +68,25 @@ function Requests() {
   }
   const controls = { onClose: () => setDialog(null), onSaved: saved };
   return <div className="space-y-5 text-[var(--color-text-primary)]">
-    <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-6">
-      <div>
-        <h1 className="flex items-center gap-3 text-2xl font-bold"><CalendarDays /> Leave Management</h1>
-        <p className="mt-2 text-sm text-[var(--color-text-secondary)]">Review leave history and submit requests for employees.</p>
-      </div>
-      {hasPermission(role, PERMISSIONS.LEAVES_CREATE) && <button className={action + " flex items-center gap-2"}
-        disabled={!employees.data || !types.data} onClick={() => open({ create: true })}><Plus size={16} /> Apply leave</button>}
-    </header>
     {notice && <p role="status" className="font-semibold">{notice}</p>}
-    <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">Leave requests {list.currentData && !invalid && "(" + total + ")"}</h2>
-        <button className={button} onClick={() => { setFilters({}); setPage(1); }}>Reset filters</button>
-      </div>
-      <div className="my-5 grid gap-3 text-xs font-semibold sm:grid-cols-2 xl:grid-cols-3">
+    <section className="workspace-panel">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-primary)] text-[var(--color-accent)]"><ClipboardList size={22} /></span>
+          <div>
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">Leave requests
+              {list.currentData && !invalid && <span className="rounded-full bg-[var(--color-accent-light)] px-2.5 py-1 text-xs">{total}</span>}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Review pending requests and track past decisions.</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className={button + " inline-flex min-h-11 items-center gap-2 hover:bg-[var(--color-surface-secondary)]"} onClick={() => { setFilters({}); setPage(1); }}><RotateCcw size={15} />Reset filters</button>
+          {hasPermission(role, PERMISSIONS.LEAVES_CREATE) && <button className={action + " flex min-h-11 items-center gap-2"}
+            disabled={!employees.data || !types.data} onClick={() => open({ create: true })}><Plus size={16} /> Apply leave</button>}
+        </div>
+      </header>
+      <div className="my-5 grid grid-cols-1 gap-3 rounded-2xl bg-[var(--color-surface-secondary)] p-4 text-xs font-semibold sm:grid-cols-2 lg:grid-cols-3 min-[1600px]:grid-cols-6 [&>label]:min-w-0 [&_.form-control]:bg-white">
         <label>Employee<select {...bind("employeeId")}><option value="">All employees</option>
           {options.employees.map(e => <option key={e.id} value={e.id}>{e.fullName} ({e.employeeCode})</option>)}</select></label>
         <label>Department<select {...bind("departmentId")}><option value="">All departments</option>
@@ -98,11 +105,11 @@ function Requests() {
         : !list.currentData ? <p role="status">Loading requests...</p>
         : <>
           <LeaveTable rows={list.currentData.data} onOpen={id => open({ id })} />
-          <footer className="mt-4 flex items-center justify-between gap-2 text-xs">
+          {(pages > 1 || page > 1) && <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
             <button className={button} disabled={page === 1 || list.isFetching} onClick={() => setPage(page - 1)}>Previous</button>
             Page {page} of {pages}
             <button className={button} disabled={page >= pages || list.isFetching} onClick={() => setPage(page + 1)}>Next</button>
-          </footer>
+          </footer>}
         </>}
     </section>
     {dialog?.create && <ApplyLeave {...options} {...controls} />}

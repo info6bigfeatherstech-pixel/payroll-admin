@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CalendarDays } from "lucide-react";
-import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
+import { CalendarDays, SlidersHorizontal } from "lucide-react";
+import DirectoryDialog, { FormSection, field, FormActions } from "../DirectoryDialog";
 import { useCreateLeaveTypeMutation, useDeactivateLeaveTypeMutation, useUpdateLeaveTypeMutation } from "../../services/leaveApi";
 
 export default function LeavePolicyModal({ type, toggle, onClose, onSaved }) {
@@ -45,15 +45,17 @@ export default function LeavePolicyModal({ type, toggle, onClose, onSaved }) {
         {toggle ? <p>{verb} <strong>{type.name}</strong>? {type.isActive
           ? "Employees will no longer be able to request this type. Resolve pending requests first."
           : "Employees will be able to request this type again."}</p> : <>
-          <label className="block">Name<input required name="name" className={field} minLength={2} maxLength={80} defaultValue={type?.name} /></label>
-          <label className="block">Code<input required name="code" className={field + " uppercase"} pattern="[A-Za-z][A-Za-z0-9_]{1,49}"
+          <FormSection title="Leave type details" icon={CalendarDays}>
+          <label>Name<input placeholder="Casual Leave" required name="name" className={field} minLength={2} maxLength={80} defaultValue={type?.name} /></label>
+          <label className="block">Code<input placeholder="CL" required name="code" className={field + " uppercase"} pattern="[A-Za-z][A-Za-z0-9_]{1,49}"
             title="Use 2 to 50 letters, digits or underscores, starting with a letter" maxLength={50} defaultValue={type?.code} /></label>
-          <label className="block">Description (optional)<textarea name="description" className={field} maxLength={255} defaultValue={type?.description || ""} /></label>
-          <div className="flex flex-wrap gap-5">
+          <label className="col-span-full">Description (optional)<textarea name="description" className={field} maxLength={255} defaultValue={type?.description || ""} /></label>
+          </FormSection>
+          <FormSection title="Leave rules" icon={SlidersHorizontal}>
             <label><input type="checkbox" name="isPaid" defaultChecked={type?.isPaid ?? true} /> Paid leave</label>
             <label><input type="checkbox" name="allowHalfDay" defaultChecked={type?.allowHalfDay ?? true} /> Allow half days</label>
-          </div>
-          <p className="text-xs">These two rules are locked once a request or balance exists for this type.</p>
+          </FormSection>
+          <p className="form-hint">These two rules are locked once a request or balance exists for this type.</p>
         </>}
         {error && <p role="alert" className="text-[var(--color-danger)]">{error}</p>}
       </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CalendarDays } from "lucide-react";
-import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
+import DirectoryDialog, { FormSection, field, FormActions } from "../DirectoryDialog";
 import { useSetLeaveBalanceMutation } from "../../services/leaveApi";
 
 export default function LeaveBalanceAdjustmentModal({ employee, year, type, balance, onClose, onSaved }) {
@@ -20,13 +20,19 @@ export default function LeaveBalanceAdjustmentModal({ employee, year, type, bala
   return <DirectoryDialog title="Set yearly allocation" section="Leave Management" icon={CalendarDays} busy={isLoading} onClose={onClose}>
     <form onSubmit={submit}>
       <div className="space-y-4 p-5">
-        <p className="font-semibold">{employee.fullName} ({employee.employeeCode}) / {year}</p>
-        <p>{type.name} / Currently allocated {balance?.allocated ?? 0} days</p>
-        <label className="block">New annual total (days)
+        <FormSection title={type.name + " / " + year} icon={CalendarDays}>
+        <p className="col-span-full font-semibold">{employee.fullName} ({employee.employeeCode})</p>
+        <dl className="allocation-summary col-span-full">
+          {["Allocated", "Used", "Pending"].map(label => <div key={label}>
+            <dt>{label}</dt><dd>{balance?.[label.toLowerCase()] ?? 0}</dd>
+          </div>)}
+        </dl>
+        <label className="col-span-full">New annual total (days)
           <input required type="number" className={field} min={minimum} max={366} step="0.5" value={days} onChange={e => setDays(e.target.value)} />
         </label>
-        <p className="text-xs">This replaces the annual allocation. Used and pending days require at least {minimum} days.</p>
-        <p aria-live="polite">{valid ? "Available after saving: " + (allocated - minimum) + " days" : "Enter " + minimum + " to 366 days in half-day steps."}</p>
+        </FormSection>
+        <p className="form-hint">This replaces the annual allocation. Used and pending days require at least {minimum} days.</p>
+        <p className="allocation-preview" aria-live="polite">{valid ? "Available after saving: " + (allocated - minimum) + " days" : "Enter " + minimum + " to 366 days in half-day steps."}</p>
         {error && <p role="alert" className="text-[var(--color-danger)]">{error.message}</p>}
       </div>
       <FormActions busy={isLoading} disabled={!valid || allocated === balance?.allocated} onClose={onClose}>

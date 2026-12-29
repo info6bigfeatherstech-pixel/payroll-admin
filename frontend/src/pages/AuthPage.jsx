@@ -17,7 +17,7 @@ function Field({ label, icon: Icon, type = "text", ...props }) {
       <label htmlFor={props.name} className="mb-2 block text-sm font-semibold text-[var(--color-text-secondary)]">
         {label} <span aria-hidden="true" className="text-[var(--color-danger)]">*</span>
       </label>
-      <div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 transition focus-within:border-[var(--color-accent-dark)] focus-within:ring-4 focus-within:ring-[var(--color-accent)]/15">
+      <div className="auth-field flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 transition focus-within:border-[var(--color-accent-dark)] focus-within:ring-4 focus-within:ring-[var(--color-accent)]/15">
         <Icon size={17} aria-hidden="true" className="shrink-0 text-[var(--color-text-secondary)]" />
         <input {...props} id={props.name} type={visible ? "text" : type} required
           className="min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-[var(--color-text-muted)]" />
@@ -53,7 +53,7 @@ export default function AuthPage({ mode }) {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 sm:gap-7 bg-gradient-to-br from-[var(--color-workspace)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] px-3 py-5 sm:px-4 sm:py-10 text-sm text-[var(--color-text-primary)]">
-      <section className="w-full max-w-lg overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
+      <section className="form-shell w-full max-w-lg overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
         <header className="flex items-center gap-3 bg-[var(--color-primary)] px-4 py-5 sm:px-6">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent)] text-[var(--color-primary)]">
             <BriefcaseBusiness size={21} />

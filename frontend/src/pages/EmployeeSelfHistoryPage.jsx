@@ -1,3 +1,4 @@
+import PageHeader from "../components/PageHeader";
 import { CorrectionHistory } from "../components/attendance/Corrections";
 import { PersonalDay } from "../components/attendance/AttendanceState";
 import { RecordDetails } from "../components/attendance/AttendanceDialogs";
@@ -17,7 +18,7 @@ const statusCellStyles = { Leave: "border-violet-200 bg-violet-100 text-violet-8
 const statusDotStyles = { Leave: "bg-violet-500", "Half Day": "bg-sky-500", Present: "bg-emerald-500", Late: "bg-amber-500", Absent: "bg-rose-500" };
 
 export default function EmployeeSelfHistoryPage() {
-  return <div className="space-y-7">
+  return <div className="space-y-4">
     <MonthlyHistory />
     <CorrectionHistory own />
   </div>;
@@ -72,9 +73,11 @@ function MonthlyHistory() {
   };
   const initials = employee.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 
-  return <div className="space-y-7">
+  return <div className="space-y-4">
       {detailId && <RecordDetails collection="attendance/me" id={detailId} onClose={() => setDetailId(null)} />}
-    <section className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-8"><div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" /><div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center"><div><div className="mb-3 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-dark)]" /><span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-accent-dark)]">{user.role.name} Workspace</span></div><h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">Self History</h1><p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">Browse your monthly attendance records.</p></div><div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] text-xs font-bold text-[var(--color-accent)]">{initials}</span><div><p className="text-xs font-bold text-[var(--color-text-primary)]">{employee.name}</p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{employee.employeeId} · {employee.department}</p></div></div></div></section>
+    <PageHeader icon={CalendarDays} section={user.role.name + " workspace"} title="Self History" description="Browse your monthly attendance records.">
+      <div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] text-xs font-bold text-[var(--color-accent)]">{initials}</span><div><p className="text-xs font-bold text-[var(--color-text-primary)]">{employee.name}</p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{employee.employeeId} · {employee.department}</p></div></div>
+    </PageHeader>
 
     <section className="flex flex-col gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex items-center gap-3">
@@ -82,7 +85,7 @@ function MonthlyHistory() {
           <CalendarDays size={18} />
         </span>
         <div className="min-w-0">
-          <h2 className="text-sm font-bold text-[var(--color-text-primary)]">Monthly history</h2>
+          <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Monthly history</h2>
           <p className="mt-1 text-xs text-[var(--color-text-muted)]">Browse your records month by month</p>
         </div>
       </div>
@@ -138,9 +141,9 @@ function MonthlyHistory() {
       <section className="min-w-0 overflow-visible rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5 xl:col-span-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-info-bg)] text-[var(--color-info)]"><CalendarDays size={18} /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[#725914]"><CalendarDays size={18} /></span>
             <div>
-              <h2 className="text-sm font-bold text-[var(--color-text-primary)]">Attendance calendar</h2>
+              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Attendance calendar</h2>
               <p className="mt-1 text-[10px] text-[var(--color-text-muted)] sm:text-xs">{presentCount} present · {lateCount} late · {absentCount} absent</p>
             </div>
           </div>
@@ -200,7 +203,7 @@ function MonthlyHistory() {
       {!monthAttendance.length && <p className="mt-3 text-center text-xs text-[var(--color-text-muted)]">No attendance records for {monthLabel}.</p>}
     </section>
 
-    <div className="grid grid-cols-1 items-start gap-4 xl:col-span-6 xl:h-[350px]"><section className="flex min-h-0 flex-col overflow-hidden xl:h-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm"><div className="flex items-center gap-3 border-b border-[var(--color-border)] p-4"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-success-bg)] text-[var(--color-success)]"><Clock3 size={16} /></span><div><h2 className="text-sm font-bold text-[var(--color-text-primary)]">Attendance history</h2><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{monthLabel}</p></div></div>{monthAttendance.length ? <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">{monthAttendance.map((record) => <PersonalDay key={record.id}
+    <div className="grid grid-cols-1 items-start gap-4 xl:col-span-6 xl:h-[350px]"><section className="flex min-h-0 flex-col overflow-hidden xl:h-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm"><div className="flex items-center gap-3 border-b border-[var(--color-border)] p-4"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[#725914]"><Clock3 size={16} /></span><div><h2 className="text-lg font-bold text-[var(--color-text-primary)]">Attendance history</h2><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{monthLabel}</p></div></div>{monthAttendance.length ? <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">{monthAttendance.map((record) => <PersonalDay key={record.id}
       record={record} date={dateLabel(record.date)} tone={statusSurfaces[record.status]} onView={setDetailId} />)}</div> : <p className="p-4 text-xs text-[var(--color-text-muted)]">No attendance records for this month.</p>}</section>
     </div></div>
   </div>;

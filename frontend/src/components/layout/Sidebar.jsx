@@ -27,8 +27,7 @@ const shifts = { name: "Shifts", path: "/shifts", icon: CalendarClock, permissio
 const menuItems = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
   { name: "Employees", path: "/employees", icon: Users, permission: PERMISSIONS.EMPLOYEES_VIEW },
-  { name: "Departments", path: "/departments", icon: UsersRound, permission: PERMISSIONS.EMPLOYEES_VIEW },
-  { name: "Designations", path: "/designations", icon: BriefcaseBusiness, permission: PERMISSIONS.EMPLOYEES_VIEW },
+  { name: "Organization", path: "/departments", icon: UsersRound, permission: PERMISSIONS.EMPLOYEES_VIEW },
   shifts,
   { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },
   { name: "Task Assignment", path: "/tasks", icon: ListTodo, permission: PERMISSIONS.TASKS_VIEW },

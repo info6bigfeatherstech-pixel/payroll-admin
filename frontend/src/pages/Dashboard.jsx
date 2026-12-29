@@ -1,4 +1,5 @@
-import { Activity, CalendarDays, Download } from "lucide-react";
+import { Activity, ArrowRight, CalendarDays } from "lucide-react";
+import { Link } from "react-router-dom";
 import PendingLeaveApprovals from "../components/dashboard/PendingLeaveApprovals";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
@@ -19,7 +20,7 @@ export default function Dashboard() {
 function WorkforceDashboard() {
   const { role, user } = useWorkspace();
   const isHr = role === ROLES.HR;
-  const canExportReports = hasPermission(role, PERMISSIONS.REPORTS_EXPORT);
+  const canViewReports = hasPermission(role, PERMISSIONS.REPORTS_VIEW);
   const options = { refetchOnMountOrArgChange: true };
   const params = { type: "TeamEmployee", page: 1, pageSize: 1 };
   const all = useRecordsQuery(params, options);
@@ -38,10 +39,10 @@ function WorkforceDashboard() {
   const today = new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="space-y-9">
+    <div className="space-y-5">
 
       {/* Welcome Header */}
-      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8 lg:p-9">
+      <section className="page-hero page-hero-custom relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8 lg:p-9">
 
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
         <div className="pointer-events-none absolute bottom-0 right-1/3 h-40 w-40 rounded-full bg-white/70 blur-3xl" />
@@ -72,21 +73,20 @@ function WorkforceDashboard() {
               {today}
             </div>
 
-            {canExportReports && <button
-              type="button"
-              onClick={() => (window.location.href = "/reports")}
+            {canViewReports && <Link
+              to="/reports"
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-xs font-semibold text-[var(--color-accent)] shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-lg"
             >
-              <Download size={16} />
-              View Reports
-            </button>}
+              Go to Reports
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>}
           </div>
 
         </div>
       </section>
 
       {/* Organization Statistics */}
-      <section>
+      <section className="workspace-panel">
 
         <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
@@ -120,7 +120,7 @@ function WorkforceDashboard() {
       <PendingLeaveApprovals />
 
       {/* Attendance Analytics */}
-      <section>
+      <section className="workspace-panel">
 
         <div className="mb-5">
           <p className="mb-1 text-[10px] font-bold uppercase tracking-[1.8px] text-[var(--color-text-light)]">

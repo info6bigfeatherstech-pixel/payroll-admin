@@ -1,5 +1,5 @@
 import { useState } from "react";
-import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
+import DirectoryDialog, { FormSection, field, FormActions } from "../DirectoryDialog";
 import { AlertCircle, Building2 } from "lucide-react";
 import { getApiErrorMessage } from "../../utils/apiError";
 
@@ -42,11 +42,12 @@ function DepartmentForm({ department, isSubmitting, onClose, onSave }) {
       icon={Building2} onClose={onClose} busy={isSubmitting}>
       <form onSubmit={handleSubmit}>
           <fieldset className="grid gap-4" disabled={isSubmitting}>
+            <FormSection title="Department details" icon={Building2}>
             <label className="block text-sm font-semibold text-[var(--color-text-secondary)]">
-              Department Name <span className="text-[var(--color-danger)]">*</span>
+              Department name
               <input
                 autoFocus
-                name="name"
+                name="name" placeholder="Engineering"
                 value={name}
                 onChange={(event) => {
                   setName(event.target.value);
@@ -59,9 +60,9 @@ function DepartmentForm({ department, isSubmitting, onClose, onSave }) {
               />
             </label>
             <label className="block text-sm font-semibold">
-              Department Code *
+              Department code
               <input
-                name="code"
+                name="code" placeholder="ENG"
                 value={code}
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
                 required
@@ -72,10 +73,10 @@ function DepartmentForm({ department, isSubmitting, onClose, onSave }) {
                 className={field}
               />
             </label>
-            <label className="block text-sm font-semibold">
-              Description
+            <label className="col-span-full">
+              Description (optional)
               <textarea
-                name="description"
+                name="description" placeholder="What does this department handle?"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 maxLength={255}
@@ -83,6 +84,7 @@ function DepartmentForm({ department, isSubmitting, onClose, onSave }) {
                 className={field}
               />
             </label>
+            </FormSection>
             {department && !department.isActive && (
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={isActive} disabled={isSubmitting}

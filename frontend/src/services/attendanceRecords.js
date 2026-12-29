@@ -106,17 +106,18 @@ export function punchHistory(entries, finalized = false, shift) {
   for (const event of events) {
     const previous = scans.at(-1);
     if (previous && Date.parse(event.punchedAt) - Date.parse(previous.punchedAt) < 60000) {
+      event.kind = "repeat";
       event.title = "Repeat scan";
     } else {
       scans.push(event);
     }
   }
   const first = scans.shift();
-  if (first) first.title = "Office check-in";
+  if (first) Object.assign(first, { kind: "in", title: "Office check-in" });
 
   // Reserve the last scan before pairing breaks, even when a return is missing.
   const closed = finalized || entries.some(entry => entry.type === "CHECK_OUT");
-  if (closed && scans.length) scans.pop().title = "Day End";
+  if (closed && scans.length) Object.assign(scans.pop(), { kind: "out", title: "Day End" });
 
   let breakMinutes = 0;
   let completed = 0;
@@ -124,12 +125,15 @@ export function punchHistory(entries, finalized = false, shift) {
     const start = scans[i];
     const end = scans[i + 1];
     const name = (!shift || shift.code === "GENERAL") && punchTime(start).startsWith("13:") ? "Lunch break" : "Break";
+    start.kind = "break";
     start.title = name + " start";
     if (!end) {
       start.title += closed ? " (break end missing)" : " (in progress)";
       continue;
     }
     const minutes = Math.floor((Date.parse(end.punchedAt) - Date.parse(start.punchedAt)) / 60000);
+    end.kind = "return";
+    end.breakMinutes = minutes;
     end.title = name + " end (" + duration(minutes) + ")";
     breakMinutes += minutes;
     completed++;

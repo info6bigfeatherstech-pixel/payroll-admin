@@ -1,14 +1,16 @@
-﻿import { resetUserPassword, readStatus, listAll, listPage, refreshSession, teamRequest } from "../services/team";
+import WorkspacePicker from "../components/WorkspacePicker";
+import PageHeader from "../components/PageHeader";
+import { resetUserPassword, readStatus, listAll, listPage, refreshSession, teamRequest } from "../services/team";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
 import { api } from "../services/api";
-import DirectoryDialog, { field as input, FormActions, PasswordFields } from "../components/DirectoryDialog";
+import DirectoryDialog, { FormSection, field as input, FormActions, PasswordFields } from "../components/DirectoryDialog";
 import { Plus, RefreshCw, UserRound, ShieldCheck } from "lucide-react";
 import { hasPermission, PERMISSIONS } from "../auth/permissions";
 import { useWorkspace } from "../context/WorkspaceContext";
 
-const panel = "rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm";
+const panel = "workspace-panel";
 const button = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold";
 const primary = button + " bg-[var(--color-primary)] text-[var(--color-accent)]";
 
@@ -107,26 +109,24 @@ function Directory({ canManage }) {
   }
 
   return (
-    <div className="space-y-5 text-sm text-[var(--color-text-primary)]">
-      <header className={panel}>
-        <h1 className="text-2xl font-semibold">Users &amp; Roles</h1>
-        <p className="mt-2 text-[var(--color-text-secondary)]">
-          Signed in as {user.email}
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
-          {tabs.map(item => (
-            <button key={item} aria-pressed={tab === item} className={tab === item ? primary : button}
-              disabled={busy} onClick={() => { setError(""); setNotice(""); if (tab !== item) {
-                setBusy(item === "Users" || item === "Roles");
-                setPage(1);
-                setMeta({});
-                setDirectory({ users: [], roles: [] });
-                setTab(item);
-              }
-              setEditing(null); }}>{item}</button>
-          ))}
-        </div>
-      </header>
+    <div className="space-y-4 text-sm text-[var(--color-text-primary)]">
+      <PageHeader section="Administration" icon={ShieldCheck} title="Users &amp; Roles"
+        description={"Signed in as " + user.email} />
+      <WorkspacePicker label="Access management" items={tabs} active={tabs.indexOf(tab)} disabled={busy}
+        onChange={index => {
+          const item = tabs[index];
+          setError("");
+          setNotice("");
+          if (tab !== item) {
+            setBusy(item === "Users" || item === "Roles");
+            setPage(1);
+            setMeta({});
+            setDirectory({ users: [], roles: [] });
+            setTab(item);
+          }
+          setEditing(null);
+        }} />
+
 
       {notice && <p role="status">{notice}</p>}
       {resetUser && <ResetPassword row={resetUser} close={() => setResetUser(null)} done={() => {
@@ -158,7 +158,7 @@ function Directory({ canManage }) {
       ) : (
         <section className={panel}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">{tab}{meta.total != null && " (" + meta.total + ")"}</h2>
+            <h2 className="directory-title"><ShieldCheck />{tab}{meta.total != null && " (" + meta.total + ")"}</h2>
             <div className="flex flex-wrap items-center gap-3">
               {users && <select aria-label="Filter by employee link" value={linked}
                 className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 py-2 text-sm focus:border-[var(--color-accent-dark)]"
@@ -184,7 +184,7 @@ function Directory({ canManage }) {
           {directory[collection].map(row => {
             const role = row.role;
             return (
-              <div key={row.id} className="flex flex-wrap items-center gap-3 border-t border-[var(--color-border)] py-4">
+              <div key={row.id} className="flex flex-wrap items-center gap-3 directory-entry">
                 <div className="min-w-0 flex-1 basis-48 break-words">
                   <strong>{users ? row.firstName + " " + row.lastName : row.name}</strong>
                   <p className="text-[var(--color-text-secondary)]">{users ? row.email : row.description || (row.isSystem ? "System role" : "Custom role")}</p>
@@ -194,7 +194,7 @@ function Directory({ canManage }) {
                   {row.employee ? "Linked" : row.employee === null ? "Standalone" : "Link status unavailable"}
                 </span>}
                 <span className="break-all">{users ? role?.name : row.code}</span>
-                <span className="rounded-full bg-[var(--color-surface-secondary)] px-3 py-1 text-xs">{row.isActive ? "Active" : "Inactive"}</span>
+                <span className="directory-status" data-active={row.isActive}>{row.isActive ? "Active" : "Inactive"}</span>
                 {canManage && <button className={button} onClick={() => edit(row)}>Edit</button>}
                 {canManage && users && row.isActive && row.id !== user.id &&
                   <button className={button} onClick={() => { setNotice(""); setResetUser(row); }}>Reset password</button>}
@@ -244,7 +244,7 @@ function ResetPassword({ row, close, done }) {
     <p className="break-words border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-3 text-xs leading-5 sm:px-6">This will end all sessions for {row.email}. They must change the temporary password at sign-in.</p>
     <form onSubmit={submit}>
       <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
-        <PasswordFields/>
+        <FormSection title="Temporary credentials" icon={ShieldCheck}><PasswordFields/></FormSection>
         {failure && <p role="alert">{failure}</p>}
       </fieldset>
       <FormActions busy={saving} onClose={close}>{saving ? "Resetting..." : "Reset Password"}</FormActions>
@@ -282,6 +282,7 @@ function EntryForm({ busy, serverError, users, record, directory, save, cancel }
       title={(record.id ? "Edit " : "Add ") + (users ? "User" : "Role")} busy={busy} onClose={cancel}>
       <form onSubmit={submit}>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+      <FormSection title={users ? "User details" : "Role details"} icon={users ? UserRound : ShieldCheck}>
       {users ? <>
         {linked && <div className="col-span-full flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--color-surface-secondary)] p-3 text-xs">
           <p className="min-w-0 flex-1 basis-52">Name and email are managed on employee record <strong>{record.employee.employeeCode}</strong>.</p>
@@ -290,7 +291,7 @@ function EntryForm({ busy, serverError, users, record, directory, save, cancel }
         </div>}
         <label>First name<input className={input} required={!linked} readOnly={linked} name="firstName" maxLength={80} defaultValue={record.firstName} /></label>
         <label>Last name<input className={input} required={!linked} readOnly={linked} name="lastName" maxLength={80} defaultValue={record.lastName} /></label>
-        <label>Email<input className={input} required={!linked} readOnly={linked} type="email" maxLength={160} name="email" defaultValue={record.email} /></label>
+        <label className="col-span-full">Email<input placeholder="name@company.com" className={input} required={!linked} readOnly={linked} type="email" maxLength={160} name="email" defaultValue={record.email} /></label>
         {!record.id && <label>Initial password<input className={input} required name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} />
           <small>Use uppercase, lowercase and a number.</small></label>}
         <label>Role<select className={input} required name="roleId" defaultValue={record.roleId || ""}>
@@ -303,6 +304,7 @@ function EntryForm({ busy, serverError, users, record, directory, save, cancel }
         <label>Code<input className={input} required name="code" maxLength={50} readOnly={record.isSystem} defaultValue={record.code} /></label>
         <label className="sm:col-span-2">Description<textarea className={input} name="description" maxLength={255} defaultValue={record.description} /></label>
       </>}
+      </FormSection>
       {(error || serverError) && <p role="alert">{error || serverError}</p>}
       </fieldset>
       <FormActions busy={busy} onClose={cancel}>{busy ? "Saving..." : "Save Changes"}</FormActions>

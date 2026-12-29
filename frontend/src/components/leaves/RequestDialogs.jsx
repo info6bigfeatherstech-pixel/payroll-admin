@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { CalendarDays } from "lucide-react";
-import DirectoryDialog, { action, field, FormActions } from "../DirectoryDialog";
+import { CalendarDays, ClipboardCheck, Check, X, Ban } from "lucide-react";
+import DirectoryDialog, { FormSection, action, field, FormActions } from "../DirectoryDialog";
+import RequestSummary from "./RequestSummary";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { directReports } from "../../services/directReports";
 import { hasPermission, PERMISSIONS, ROLES } from "../../auth/permissions";
@@ -10,7 +11,11 @@ import {
 } from "../../services/leaveApi";
 
 const dialog = { section: "Leave Management", icon: CalendarDays };
-const stamp = date => new Date(date).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST";
+const decisionIcons = { Approve: Check, Reject: X, "Cancel leave": Ban };
+
+function revealDecision(form) {
+  form?.scrollIntoView({ block: "nearest" });
+}
 
 export function ApplyLeave({ personal = false, employees, types, onClose, onSaved }) {
   const [create, { isLoading }] = useCreateLeaveRequestMutation();
@@ -39,6 +44,7 @@ export function ApplyLeave({ personal = false, employees, types, onClose, onSave
   return <DirectoryDialog {...dialog} title="Apply leave" busy={isLoading} onClose={onClose}>
     <form onSubmit={submit}>
       <div className="grid gap-4 p-5 sm:grid-cols-2">
+        <FormSection title="Leave details" icon={CalendarDays}>
         {!personal && <label className="col-span-full">Employee<select required name="employeeId" className={field}>
           <option value="">{employees.length ? "Select employee" : "No active employees"}</option>
           {employees.map(e => <option value={e.id} key={e.id}>{e.fullName} ({e.employeeCode})</option>)}</select></label>}
@@ -54,8 +60,9 @@ export function ApplyLeave({ personal = false, employees, types, onClose, onSave
         <label>From<input className={field} type="date" name="from" required value={from} onChange={e => setFrom(e.target.value)} /></label>
         <label>To{half ? <input className={field} type="date" value={from} disabled />
           : <input className={field} type="date" name="to" min={from} required />}</label>
-        <label className="col-span-full">Reason<textarea className={field} required minLength={5} maxLength={500} name="reason" /></label>
-        <p className="col-span-full text-xs">Weekly offs are excluded when the request is submitted.</p>
+        <label className="col-span-full">Reason<textarea className={field} required minLength={5} maxLength={500} name="reason" placeholder="Add a short reason for your request" /></label>
+        </FormSection>
+        <p className="form-hint">Weekly offs are excluded when the request is submitted.</p>
         {error && <p role="alert" className="col-span-full text-[var(--color-danger)]">{error}</p>}
       </div>
       <FormActions busy={isLoading} onClose={onClose}>{isLoading ? "Submitting..." : "Submit request"}</FormActions>
@@ -103,24 +110,25 @@ export function ReviewLeave({ personal = false, id, employees, onClose, onSaved 
     <div className="space-y-4 p-5">
       {error ? <p role="alert">{error.message} <button onClick={refetch} className="underline">Retry</button></p>
         : !row ? <p>Loading request...</p> : outsideTeam ? <p role="alert">This request is outside your team.</p> : <>
-          <h3 className="font-bold">{row.employee.fullName} ({row.employee.employeeCode})</h3>
-          <p>{row.leaveType.name} / {row.status}</p>
-          <p>{row.from} to {row.to} ({row.days} days, {row.dayPart.toLowerCase().replace("_", " ")})</p>
-          <p className="whitespace-pre-wrap break-words"><strong>Reason</strong> {row.reason}</p>
-          <p>Submitted by {row.createdBy?.fullName} on {stamp(row.createdAt)}</p>
-          {row.decidedAt && <p>Reviewed by {row.decidedBy?.fullName} on {stamp(row.decidedAt)}</p>}
-          {row.decisionNote && <p className="break-words"><strong>Decision note</strong> {row.decisionNote}</p>}
-          {row.cancelledAt && <p>Cancelled by {row.cancelledBy?.fullName} on {stamp(row.cancelledAt)}</p>}
+          <RequestSummary row={row} />
           {pending && !personal && employees.error && <p role="alert">Cannot verify reviewer. <button onClick={employees.refetch}>Retry</button></p>}
           {pending && !personal && own && <p>Another reviewer must decide your request.</p>}
-          <div className="flex flex-wrap gap-2">{actions.map(name =>
-            <button key={name} disabled={busy} aria-pressed={name === choice} className={action + " aria-pressed:ring-2 aria-pressed:ring-offset-2"}
-              onClick={() => { setChoice(name); setMessage(""); }}>{name}</button>)}</div>
-          {actions.includes(choice) && <form onSubmit={submit} className="space-y-3">
-            {choice === "Cancel leave" ? <p>Cancel this request and release any reserved or used leave?</p>
-              : <label>Decision note {choice === "Approve" ? "(optional)" : "(required)"}
-                <textarea className={field} name="note" required={choice === "Reject"} minLength={5} maxLength={500} /></label>}
-            <button className={action} disabled={busy}>{busy ? "Saving..." : "Confirm " + choice.toLowerCase()}</button>
+          {actions.length > 0 && <div className="decision-options">
+            {actions.map(name => {
+              const Icon = decisionIcons[name];
+              return <button key={name} type="button" data-action={name} disabled={busy} aria-pressed={name === choice}
+                onClick={() => { setChoice(choice === name ? "" : name); setMessage(""); }}>
+                <Icon size={16} aria-hidden="true" />{name}
+              </button>;
+            })}
+          </div>}
+          {actions.includes(choice) && <form key={choice} ref={revealDecision} onSubmit={submit} className="space-y-3">
+            <FormSection title={choice} icon={ClipboardCheck}>
+            {choice === "Cancel leave" ? <p className="col-span-full">Cancel this request and release any reserved or used leave?</p>
+              : <label className="col-span-full">Decision note {choice === "Approve" ? "(optional)" : "(required)"}
+                <textarea className={field} name="note" placeholder={choice === "Reject" ? "Explain why this request cannot be approved" : "Add a note for the employee"} required={choice === "Reject"} minLength={5} maxLength={500} /></label>}
+            </FormSection>
+            <button className={choice === "Approve" ? action : "danger-action"} disabled={busy}>{busy ? "Saving..." : ({ Approve: "Confirm approval", Reject: "Confirm rejection", "Cancel leave": "Confirm cancellation" })[choice]}</button>
           </form>}
           {message && <p role="alert">{message}</p>}
         </>}

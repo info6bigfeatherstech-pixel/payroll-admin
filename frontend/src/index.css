@@ -142,6 +142,10 @@ a {
 
 /* Match attendance forms while keeping long dialogs usable on small screens. */
 .directory-dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   display: flex;
   flex-direction: column;
   max-height: 92dvh;

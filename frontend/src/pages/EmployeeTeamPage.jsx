@@ -1,3 +1,4 @@
+import PageHeader from "../components/PageHeader";
 import { useState } from "react";
 import { UsersRound } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -31,20 +32,22 @@ export default function EmployeeTeamPage() {
   const start = (currentPage - 1) * pageSize;
 
   return <section className="space-y-4">
-    <header className="flex items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 sm:p-6">
-      <UsersRound className="shrink-0 text-[var(--color-accent-dark)]" />
-      <div className="min-w-0 flex-1">
-        <h1 className="text-xl font-bold sm:text-2xl">My Team</h1>
-        <p className="text-xs text-[var(--color-text-secondary)]">Active employees who report directly to you</p>
-      </div>
+    <PageHeader section="My workspace" icon={UsersRound} title="My Team"
+      description="Active employees who report directly to you.">
       <span className="rounded-xl bg-[var(--color-primary)] px-3 py-2 font-bold text-[var(--color-accent)]">{members.length}</span>
-    </header>
+    </PageHeader>
     {!members.length && <p role="status">No active employees currently report to you.</p>}
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
       {members.slice(start, start + pageSize).map(person => (
-        <article key={person.id} className="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
-          <p className="text-xs font-semibold text-[var(--color-accent-dark)]">{person.employeeCode}</p>
-          <h2 className="mt-1 font-bold">{person.fullName}</h2>
+        <article key={person.id} className="min-w-0 rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-sm [overflow-wrap:anywhere]">
+          <header className="mb-4 flex items-center gap-3">
+            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] text-sm font-bold text-[#725914]">
+              {(person.fullName || person.employeeCode || "").trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()}
+            </span>
+            <div><h2 className="font-bold">{person.fullName}</h2>
+              <p className="text-xs text-[var(--color-text-secondary)]">ID {person.employeeCode}</p>
+            </div>
+          </header>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{person.designation?.name}</p>
           <p className="text-xs text-[var(--color-text-secondary)]">{person.department?.name}</p>
           <p className="mt-3 border-t border-[var(--color-border)] pt-3 text-xs">{person.email}</p>

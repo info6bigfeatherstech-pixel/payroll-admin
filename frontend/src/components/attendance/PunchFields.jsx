@@ -21,7 +21,7 @@ export default function PunchFields({ employeeId, date, targetDate }) {
   const mismatch = targetDate && targetDate !== shiftDate;
   const ready = employeeId && day && time && !error && !today.isFetching && !yesterday.isFetching;
   const shift = match?.shift;
-  return <div className="col-span-full grid grid-cols-2 gap-3">
+  return <div className="col-span-full grid gap-3 sm:grid-cols-2">
     <label>Punch date (IST)<input required type="date" name="date" max={officeDate()} className={field}
       value={day} onChange={event => setDay(event.target.value)} /></label>
     <label>Time (IST)<input required type="time" name="time" className={field}
