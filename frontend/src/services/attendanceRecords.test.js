@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filterRecords, calculationBody, csvText, dailyTotals, manualBody, punchTime } from "./attendanceRecords.js";
+import { matchesPunchShift, punchShift, punchHistory, filterRecords, calculationBody, csvText, dailyTotals, manualBody, punchTime } from "./attendanceRecords.js";
 import { hasPermission, ROLES, PERMISSIONS } from "../auth/permissions.js";
 
 test("manual entry sends office time with timezone and rejects future punches", () => {
@@ -73,4 +73,85 @@ test("summary uses backend totals independently of daily statuses", () => {
   assert.equal(result.finalizedDays, 2);
   assert.equal(result.workedMinutes, 750);
   assert.equal(result.lateMinutes, 5);
+});
+
+test("history keeps repeat scans and pairs only completed breaks", () => {
+  const scans = ["13:20:00", "09:00:00", "09:00:20", "13:00:00", "15:00:00", "15:10:00", "18:00:00"]
+    .map(time => ({ punchedAt: "2026-12-29T" + time + "+05:30" }));
+  const result = punchHistory(scans, true);
+  assert.deepEqual(result.events.filter(event => event.title.includes("end (") || event.title === "Office check-in").map(punchTime), ["09:00:00", "13:20:00", "15:10:00"]);
+  assert.equal(result.events.length, 7);
+  assert.equal(result.events[1].title, "Repeat scan");
+  assert.equal(result.breaks, 2);
+  assert.equal(result.breakMinutes, 30);
+  assert.equal(punchHistory(scans.slice(1, 4)).completed, 0);
+});
+
+test("day end takes priority over an unpaired afternoon break", () => {
+  const punches = ["09:00", "11:00", "11:10", "13:00", "13:50", "16:00", "18:00"]
+    .map(time => ({ punchedAt: "2026-12-29T" + time + ":00+05:30" }));
+  const open = punchHistory(punches.slice(0, 6));
+  assert.equal(open.events.at(-1).title, "Break start (in progress)");
+  const result = punchHistory(punches, true);
+  assert.deepEqual(result.events.map(event => event.title), [
+    "Office check-in", "Break start", "Break end (0h 10m)", "Lunch break start",
+    "Lunch break end (0h 50m)", "Break start (break end missing)", "Day End",
+  ]);
+  assert.equal(result.breaks, 3);
+  assert.equal(result.completed, 2);
+  assert.equal(result.breakMinutes, 60);
+  punches[6].type = "CHECK_OUT";
+  assert.deepEqual(punchHistory(punches), punchHistory(punches, true));
+  assert.equal(punchHistory([], true).breaks, 0);
+  assert.equal(punchHistory(punches.slice(0, 1), true).events[0].title, "Office check-in");
+});
+
+test("an IN_PROGRESS attendance timeline keeps LATEST open until finalization", () => {
+  const punchTimeline = ["04:02", "04:03", "04:20", "08:00", "08:20", "12:08"].map((time, index) => ({
+    punchedAt: "2026-12-28T" + time + ":00.000Z",
+    type: ["CHECK_IN", "MIDDLE", "MIDDLE", "MIDDLE", "MIDDLE", "LATEST"][index],
+  }));
+  const open = punchHistory(punchTimeline, false);
+  assert.deepEqual(open.events.map(event => event.title), [
+    "Office check-in", "Break start", "Break end (0h 17m)", "Lunch break start",
+    "Lunch break end (0h 20m)", "Break start (in progress)",
+  ]);
+  assert.equal(open.breaks, 3);
+  assert.equal(open.completed, 2);
+  assert.equal(open.breakMinutes, 37);
+  const closed = punchHistory(punchTimeline, true);
+  assert.equal(closed.events.at(-1).title, "Day End");
+  assert.equal(closed.breaks, 2);
+  assert.equal(closed.breakMinutes, 37);
+});
+
+test("overnight log follows shift date across midnight and isolates assignments", () => {
+  const row = { employeeId: "a", shiftDate: "2026-12-31", officeDate: "2027-01-01",
+    shift: { id: "night", startTime: "22:00", endTime: "06:00", crossesMidnight: true } };
+  const scope = punchShift(row);
+  assert.equal(scope.to, "2027-01-01");
+  assert.equal(scope.endsAt, Date.parse("2027-01-01T00:30:00Z"));
+  assert.ok(matchesPunchShift(row, scope));
+  assert.ok(matchesPunchShift({ ...row, officeDate: "2026-12-31" }, scope));
+  assert.ok(!matchesPunchShift({ ...row, shiftDate: "2027-01-01" }, scope));
+  assert.ok(!matchesPunchShift({ ...row, employeeId: "b" }, scope));
+  assert.ok(!matchesPunchShift({ ...row, shiftId: "day" }, scope));
+  const entries = ["2026-12-31T22:00", "2026-12-31T23:55", "2027-01-01T00:15", "2027-01-01T06:00"]
+    .map(time => ({ punchedAt: time + ":00+05:30" }));
+  const history = punchHistory(entries, true, row.shift);
+  assert.equal(history.breakMinutes, 20);
+  assert.equal(history.events.at(-1).title, "Day End");
+});
+
+test("different shifts use their own closing times and lunch labels", () => {
+  const date = "2026-12-29";
+  const general = { code: "GENERAL", endTime: "18:30" };
+  const evening = { code: "EVENING", endTime: "21:00" };
+  const now = Date.parse(date + "T19:00:00+05:30");
+  const entries = ["12:45", "13:15", "13:30", "18:30"].map(time => ({ punchedAt: date + "T" + time + ":00+05:30" }));
+  const history = shift => punchHistory(entries, now >= punchShift({ shift, shiftDate: date }).endsAt, shift);
+  assert.equal(history(general).events[1].title, "Lunch break start");
+  assert.equal(history(evening).events[1].title, "Break start");
+  assert.equal(history(general).events.at(-1).title, "Day End");
+  assert.equal(history(evening).events.at(-1).title, "Break start (in progress)");
 });

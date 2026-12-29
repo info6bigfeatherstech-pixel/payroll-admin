@@ -53,7 +53,7 @@ function StatCard({ stat }) {
     <Link
       to={stat.href || "/employees"}
       aria-label={`${stat.title}: ${stat.value}. ${stat.change}`}
-      className={`group relative block overflow-hidden rounded-2xl border border-[var(--color-border)] ${colors.card} p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--color-accent)]/25 ${colors.border}`}
+      className={`group relative block overflow-hidden rounded-2xl border border-[var(--color-border)] ${colors.card} p-3 sm:p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--color-accent)]/25 ${colors.border}`}
     >
       {/* Decorative Background */}
       <div
@@ -64,7 +64,7 @@ function StatCard({ stat }) {
 
         {/* Icon */}
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-xl ${colors.bg} ${colors.text} transition-transform duration-300 group-hover:scale-105`}
+          className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl ${colors.bg} ${colors.text} transition-transform duration-300 group-hover:scale-105`}
         >
           <Icon size={20} strokeWidth={1.9} />
         </div>
@@ -78,7 +78,7 @@ function StatCard({ stat }) {
       </div>
 
       {/* Statistics */}
-      <div className="relative mt-5">
+      <div className="relative mt-2 sm:mt-5">
 
         <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">
           {stat.title}
@@ -86,7 +86,7 @@ function StatCard({ stat }) {
 
         <div className="mt-1 flex items-end justify-between gap-2">
 
-          <h3 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+          <h3 className="text-lg font-semibold tracking-tight sm:text-2xl text-[var(--color-text-primary)]">
             {stat.value}
           </h3>
 
@@ -96,7 +96,7 @@ function StatCard({ stat }) {
 
         </div>
 
-        <p className="mt-2 text-[11px] leading-5 text-[var(--color-text-muted)]">
+        <p className="mt-2 hidden text-[11px] sm:block leading-5 text-[var(--color-text-muted)]">
           {stat.description}
         </p>
 

@@ -58,12 +58,16 @@ export default function EmployeeDashboard() {
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section>
+        <h2 className="mb-2 text-xs font-semibold text-[var(--color-text-secondary)] sm:hidden">This month</h2>
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
         {stats.map(({ label, value, detail, icon: Icon, tone }) =>
-          <article key={label} className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold">{label}<span className={"rounded-xl p-2 " + tone}><Icon size={17} /></span></div>
-            <p className="text-xl font-bold">{value}</p><p className="mt-1 text-xs text-[var(--color-text-muted)]">{detail}</p>
+          <article key={label} className="min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-1 py-2 text-center shadow-sm sm:rounded-2xl sm:p-4 sm:text-left">
+            <div className="flex flex-col-reverse items-center gap-1 text-[11px] font-semibold sm:flex-row sm:justify-between sm:gap-0 sm:text-xs">{label}<span className={"rounded-lg p-1 sm:rounded-xl sm:p-2 " + tone}><Icon className="size-3.5 sm:size-[17px]" /></span></div>
+            <p className={typeof value === "number" ? "text-lg font-bold sm:text-xl" : "break-words text-[11px] font-bold sm:text-xl"}>{value}</p>
+            <p className="sr-only sm:not-sr-only sm:mt-1 sm:text-xs sm:text-[var(--color-text-muted)]">{detail}</p>
           </article>)}
+        </div>
       </section>
         <article className="flex min-h-0 flex-col rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-5 ">
           <div className="mb-4 flex shrink-0 items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-success-bg)] text-[var(--color-success)]"><Clock3 size={18} /></span><div><h2 className="text-sm font-bold text-[var(--color-text-primary)]">Recent attendance</h2><p className="mt-0.5 text-xs text-[var(--color-text-muted)]">Your latest recorded days</p></div></div>

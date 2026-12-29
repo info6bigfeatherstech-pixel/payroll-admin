@@ -209,7 +209,7 @@ function Directory({ canManage }) {
             );
           })}
           {meta.totalPages > 1 && (
-            <nav aria-label="Directory pages" className="flex items-center justify-between border-t border-[var(--color-border)] pt-4">
+            <nav aria-label="Directory pages" className="flex flex-wrap gap-2 items-center justify-between border-t border-[var(--color-border)] pt-4">
               <button className={button + " disabled:opacity-40"} disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
               <span>Page {page} of {meta.totalPages}</span>
               <button className={button + " disabled:opacity-40"} disabled={page >= meta.totalPages} onClick={() => changePage(page + 1)}>Next</button>

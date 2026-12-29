@@ -40,12 +40,12 @@ function WorkforceDashboard() {
     <div className="space-y-9">
 
       {/* Welcome Header */}
-      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-6 sm:p-8 lg:p-9">
+      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8 lg:p-9">
 
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
         <div className="pointer-events-none absolute bottom-0 right-1/3 h-40 w-40 rounded-full bg-white/70 blur-3xl" />
 
-        <div className="relative flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
+        <div className="relative flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
 
           <div className="max-w-2xl">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-3 py-1.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
@@ -53,7 +53,7 @@ function WorkforceDashboard() {
               {isHr ? "HR WORKSPACE" : "WORKSPACE OVERVIEW"}
             </div>
 
-            <h1 className="text-3xl font-medium tracking-tight text-[var(--color-text-primary)] sm:text-4xl lg:text-[42px]">
+            <h1 className="text-2xl font-medium tracking-tight text-[var(--color-text-primary)] sm:text-4xl lg:text-[42px]">
               Welcome back, {user.firstName}
             </h1>
 
@@ -108,7 +108,7 @@ function WorkforceDashboard() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
           {failed ? <p role="alert" className="col-span-full">Could not load workforce statistics. <button className="underline" onClick={() => { all.refetch(); active.refetch(); departments.refetch(); }}>Retry</button></p> : dashboardStats.some(stat => !Number.isFinite(stat.value)) ? <p role="status">Loading workforce...</p> : dashboardStats.map((stat) => (
             <StatCard key={stat.id} stat={stat} />
           ))}

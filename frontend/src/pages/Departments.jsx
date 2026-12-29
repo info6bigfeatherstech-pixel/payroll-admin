@@ -88,7 +88,7 @@ function Departments() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       {feedback && (
         <div
           role="status"
@@ -99,7 +99,7 @@ function Departments() {
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-6 sm:p-8">
+      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div>
@@ -130,21 +130,21 @@ function Departments() {
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm">
+      <section className="grid grid-cols-2 gap-2 sm:gap-4">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
             <Building2 size={19} />
           </span>
-          <p className="mt-4 text-sm font-medium text-[var(--color-text-secondary)]">Total departments</p>
+          <p className="mt-2 text-xs font-medium sm:mt-4 sm:text-sm text-[var(--color-text-secondary)]">Total departments</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
             {pagination?.total ?? 0}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-sm">
+        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm sm:p-5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-info-bg)] text-[var(--color-info)]">
             <UsersRound size={19} />
           </span>
-          <p className="mt-4 text-sm font-medium text-[var(--color-text-secondary)]">Active departments on this page</p>
+          <p className="mt-2 text-xs font-medium sm:mt-4 sm:text-sm text-[var(--color-text-secondary)]">Active departments on this page</p>
           <p className="mt-1 text-2xl font-semibold text-[var(--color-text-primary)]">
             {activeCount}
           </p>
@@ -213,7 +213,7 @@ function Departments() {
         ) : null}
 
         {pagination?.totalPages > 1 && (
-          <div className="flex items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-4">
             <p className="text-xs text-[var(--color-text-muted)]">
               Page {pagination.page} of {pagination.totalPages}
             </p>

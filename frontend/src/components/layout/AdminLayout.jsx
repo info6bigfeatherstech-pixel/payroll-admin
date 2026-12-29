@@ -41,6 +41,30 @@ function AdminLayout() {
   }, [pathname]);
 
   useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    function resetNavigation() {
+      if (desktop.matches) setMobileOpen(false);
+      else setCollapsed(false);
+    }
+    desktop.addEventListener("change", resetNavigation);
+    return () => desktop.removeEventListener("change", resetNavigation);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function closeMenu(event) {
+      if (event.key === "Escape") setMobileOpen(false);
+    }
+    window.addEventListener("keydown", closeMenu);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", closeMenu);
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     const container = pageMotionRef.current;
     if (!container) return undefined;
 
@@ -70,6 +94,7 @@ function AdminLayout() {
     };
 
     const handlePointerOver = (event) => {
+      if (event.pointerType === "touch") return;
       const row = getRowFromEvent(event);
       if (!row || (event.relatedTarget instanceof Node && row.contains(event.relatedTarget))) {
         return;
@@ -109,10 +134,10 @@ function AdminLayout() {
           collapsed ? "lg:ml-20" : "lg:ml-64"
         }`}
       >
-        <Navbar setMobileOpen={setMobileOpen} />
+        <Navbar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
-        <main className="min-h-[calc(100vh-70px)] p-3 sm:p-5 lg:p-7">
-          <div className="min-h-[calc(100vh-110px)] rounded-[24px] bg-[var(--color-surface)] p-4 shadow-sm sm:rounded-[30px] sm:p-6 lg:p-8">
+        <main className="workspace min-h-[calc(100dvh-60px)] p-3 sm:min-h-[calc(100dvh-76px)] sm:p-4 xl:p-7">
+          <div className="min-h-[calc(100vh-110px)] rounded-[24px] bg-[var(--color-surface)] sm:rounded-[30px] sm:p-4 sm:shadow-sm xl:p-8">
             <div ref={pageMotionRef} className="min-h-[calc(100vh-158px)]">
               <Outlet />
             </div>

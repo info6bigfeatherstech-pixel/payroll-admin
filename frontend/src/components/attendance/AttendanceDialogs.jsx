@@ -1,32 +1,51 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Calculator, Clock3, Fingerprint } from "lucide-react";
 import DirectoryDialog, { field, FormActions } from "../DirectoryDialog";
-import { useAttendanceDetailQuery, useCalculateAttendanceMutation, useManualPunchMutation } from "../../services/attendanceApi";
+import { useShiftPunchesQuery, useAttendanceDetailQuery, useCalculateAttendanceMutation, useManualPunchMutation } from "../../services/attendanceApi";
 import { useReportingManagersQuery } from "../../services/workforce";
 import { useGetDepartmentOptionsQuery } from "../../services/departmentApi";
 import { officeDate } from "../../services/attendanceData";
-import { checkout, phase, shiftEnd, calculationBody, duration, label, manualBody, punchTime } from "../../services/attendanceRecords";
+import { punchShift, punchHistory, checkout, phase, shiftEnd, calculationBody, duration, label, manualBody, punchTime } from "../../services/attendanceRecords";
 
-function PunchTimeline({ entries }) {
-  return <section className="mt-5 border-t border-[var(--color-border)] pt-4">
-    <h3 className="font-bold">Punch timeline (IST)</h3>
-    {entries?.length ? <ol className="ml-2 mt-3 border-l border-[var(--color-border)]">
-      {entries.map(entry => <li key={entry.punchId} className="relative pb-3 pl-4 text-sm">
+function PunchDay({ row }) {
+  const scope = punchShift(row);
+  const { currentData, error, refetch, fulfilledTimeStamp } = useShiftPunchesQuery(scope, {
+    skip: !scope.employeeId, pollingInterval: 60000,
+  });
+  if (!scope.employeeId) return <p>Employee unavailable.</p>;
+  if (error) return <p role="alert">Could not load punches. <button onClick={refetch} className="underline">Retry</button></p>;
+  if (!currentData) return <p role="status">Loading history...</p>;
+  const finalized = scope.endsAt != null ? fulfilledTimeStamp >= scope.endsAt : scope.date < officeDate();
+  return <PunchTimeline entries={currentData} date={scope.date} shift={row.shift} finalized={finalized} />;
+}
+function PunchTimeline({ entries, date, shift, finalized }) {
+  if (!entries?.length) return <p className="my-4 text-sm">{entries ? "No punches recorded." : "Timeline unavailable."}</p>;
+  const { events, completed, breaks, breakMinutes } = punchHistory(entries, finalized, shift);
+  return <section className="my-5 border-y border-[var(--color-border)] py-4">
+    <h3 className="font-bold">{shift?.name || "Shift"} · {date} (IST)</h3>
+    <div className="my-3 rounded-xl bg-[var(--color-surface-secondary)] p-3 text-sm">
+      <strong>{events.length} punches · {breaks} breaks · {completed} completed</strong>
+      <p className="mt-1">Completed break time · {duration(breakMinutes)}</p>
+      <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
+        Breaks are estimated from alternating punches. {shift?.code === "GENERAL" && "General shift breaks starting between 1 and 2 PM are labeled lunch."}
+        Repeat scans within a minute are excluded.
+      </p>
+    </div>
+    <ol className="ml-2 border-l border-[var(--color-border)]">
+      {events.map(entry => <li key={entry.punchId ?? entry.id} className="relative pb-3 pl-4 text-sm">
         <span className="absolute -left-1 top-1.5 h-2 w-2 rounded-full bg-[var(--color-accent-dark)]" />
-        <strong><time dateTime={entry.punchedAt}>{entry.time}</time> / {label(entry.type)}</strong>
-        {entry.gapMinutes != null && <span className="ml-2 text-xs">+{entry.gapMinutes} min</span>}
-        <p className="text-xs text-[var(--color-text-secondary)]">Method: {label(entry.method)} / Source: {label(entry.source)}</p>
+        <strong><time dateTime={entry.punchedAt}>{punchTime(entry)}{Date.parse(entry.punchedAt) >= Date.parse(date + "T00:00:00+05:30") + 86400000 && " (+1 day)"}</time> · {entry.title}</strong>
+        <p className="text-xs text-[var(--color-text-secondary)]">{label(entry.method)} / {label(entry.source)}</p>
       </li>)}
-    </ol> : <p className="mt-2 text-sm">{entries ? "No punches recorded." : "Timeline unavailable."}</p>}
+    </ol>
   </section>;
 }
-
 export function RecordDetails({ collection, id, onClose }) {
-  const { currentData: row, error, refetch } = useAttendanceDetailQuery({ collection, id });
+  const { currentData: row, error, refetch } = useAttendanceDetailQuery({ collection, id }, { pollingInterval: 60000 });
   const punch = collection === "punches";
   const shift = row?.shift;
   const fields = row && {
-    Employee: row.employee?.fullName, "Employee code": row.employee?.employeeCode,
+
     Shift: shift?.name, "Shift hours (IST)": shift && shift.startTime + " - " + shift.endTime + (shift.crossesMidnight ? " (next day)" : ""),
     ...(punch ? {
       "Office date": row.officeDate, "Punch time (IST)": punchTime(row), "Shift date": row.shiftDate,
@@ -42,10 +61,13 @@ export function RecordDetails({ collection, id, onClose }) {
   return <DirectoryDialog section="Attendance" title={punch ? "Punch Details" : "Attendance Details"} icon={punch ? Fingerprint : Clock3} onClose={onClose}>
     {error ? <p className="dialog-content" role="alert">{error.message} <button onClick={refetch} className="underline">Retry</button></p> :
       !fields ? <p className="dialog-content">Loading details...</p> :
-        <div className="dialog-content"><dl className="grid grid-cols-2 gap-4">{Object.entries(fields).map(([key, value]) =>
+        <div className="dialog-content">
+          <h3 className="font-bold">{row.employee?.fullName} · {row.employee?.employeeCode}</h3>
+          {punch ? <PunchDay row={row} /> : <PunchTimeline entries={row.punchTimeline} date={row.date} shift={shift} finalized={row.isFinalized} />}
+          <dl className="grid grid-cols-2 gap-4">{Object.entries(fields).map(([key, value]) =>
           <div key={key}><dt className="text-xs text-[var(--color-text-muted)]">{key}</dt>
             <dd className="mt-1 break-words font-semibold">{value ?? "--"}</dd></div>)}</dl>
-          {!punch && <PunchTimeline entries={row.punchTimeline} />}
+
         </div>}
   </DirectoryDialog>;
 }

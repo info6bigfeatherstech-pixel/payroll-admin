@@ -58,7 +58,7 @@ function AttendanceStats({ records }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-3 gap-1.5 sm:gap-3 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon;
         const style = styles[stat.color];
@@ -66,9 +66,9 @@ function AttendanceStats({ records }) {
         return (
           <div
             key={stat.title}
-            className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"
+            className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-2 text-center shadow-sm sm:p-4 sm:text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-border-hover)] hover:shadow-md"
           >
-            <div className="flex items-start justify-between">
+            <div className="hidden items-start justify-between sm:flex">
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}
               >
@@ -83,30 +83,30 @@ function AttendanceStats({ records }) {
               </div>
             </div>
 
-            <div className="mt-4">
-              <p className="text-[13px] font-medium text-[var(--color-text-secondary)]">
+            <div className="sm:mt-4">
+              <p className="text-[11px] font-medium sm:text-[13px] text-[var(--color-text-secondary)]">
                 {stat.title}
               </p>
 
-              <div className="mt-1 flex items-end justify-between gap-2">
-                <h3 className="text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
+              <div className="mt-1 flex flex-wrap items-end justify-center gap-1 sm:justify-between">
+                <h3 className="text-sm font-semibold tracking-tight sm:text-2xl text-[var(--color-text-primary)]">
                   {stat.value}
                 </h3>
 
                 {stat.percentage !== null && (
-                  <span className="mb-1 text-xs font-bold text-[var(--color-text-muted)]">
+                  <span className="mb-1 hidden text-xs font-bold sm:inline text-[var(--color-text-muted)]">
                     {stat.percentage}%
                   </span>
                 )}
               </div>
 
-              <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
+              <p className="mt-1.5 hidden text-[11px] sm:block text-[var(--color-text-muted)]">
                 {stat.subtitle}
               </p>
             </div>
 
             {stat.percentage !== null && (
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
+              <div className="mt-1 h-1 sm:mt-3 sm:h-1.5 overflow-hidden rounded-full bg-[var(--color-surface-hover)]">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${style.bar}`}
                   style={{

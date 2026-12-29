@@ -51,14 +51,14 @@ function AttendanceChart() {
   const { user } = useWorkspace();
   const [week, setWeek] = useState("This Week");
   const monday = weekStart(officeDate(), week === "Last Week");
-  const { currentData: weeklyAttendance, isError } = useWeeklyAttendanceQuery(
-    { userId: user.id, monday }, { refetchOnMountOrArgChange: true },
+  const { currentData: weeklyAttendance, isError, refetch } = useWeeklyAttendanceQuery(
+    { userId: user.id, monday }, { refetchOnMountOrArgChange: true, pollingInterval: week === "This Week" ? 60000 : 0 },
   );
   return (
     <div className="h-full rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 transition-shadow duration-300 hover:shadow-lg hover:shadow-black/[0.03] sm:p-6">
 
       {/* Header */}
-      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+      <div className="mb-4 sm:mb-7 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
             <ChartNoAxesCombined size={21} />
@@ -102,16 +102,20 @@ function AttendanceChart() {
 
         <div className="ml-auto flex items-center gap-2 text-xs text-[var(--color-text-light)]">
           <Users size={14} />
-          {isError ? "Attendance unavailable" : weeklyAttendance ? "Weekly data" : "Loading..."}
+          {isError ? <button className="underline" onClick={refetch}>Attendance unavailable. Retry</button> : weeklyAttendance ? "Weekly data" : "Loading..."}
         </div>
       </div>
 
       {/* Chart */}
-      <div className="h-[280px] w-full">
+      <div className="h-52 w-full sm:h-[280px]">
+        {weeklyAttendance && !isError && !weeklyAttendance.some(day => day.present || day.absent) ?
+          <p className="grid h-full place-items-center text-center text-sm text-[var(--color-text-muted)]" role="status">
+            No present, half-day or absent records for this week.
+          </p> :
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={isError ? [] : weeklyAttendance ?? []}
-            barGap={9}
+            barGap="8%"
             margin={{
               top: 10,
               right: 5,
@@ -161,7 +165,7 @@ function AttendanceChart() {
               fill="var(--color-accent)"
               radius={[7, 7, 2, 2]}
               maxBarSize={32}
-              animationDuration={800}
+              isAnimationActive={false}
             />
 
             <Bar
@@ -170,14 +174,14 @@ function AttendanceChart() {
               fill="var(--color-danger)"
               radius={[7, 7, 2, 2]}
               maxBarSize={32}
-              animationDuration={800}
+              isAnimationActive={false}
             />
           </BarChart>
-        </ResponsiveContainer>
+        </ResponsiveContainer>}
       </div>
 
       {/* Footer */}
-      <div className="mt-4 flex items-center justify-between border-t border-[var(--color-border)] pt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-4">
         <p className="text-[11px] text-[var(--color-text-muted)]">
           Attendance distribution across the week
         </p>

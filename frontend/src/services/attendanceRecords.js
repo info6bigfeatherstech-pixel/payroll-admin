@@ -62,3 +62,62 @@ export function filterRecords(rows, query, filter, punches = false) {
     return matches && filter === (punches ? row.source : row.status);
   });
 }
+
+export function punchShift(row) {
+  const date = row.shiftDate || row.officeDate;
+  const shift = row.shift;
+  const to = shift?.crossesMidnight
+    ? new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10)
+    : date;
+  return {
+    date, to,
+    employeeId: row.employeeId ?? row.employee?.id,
+    shiftId: row.shiftId ?? shift?.id,
+    endsAt: shift?.endTime ? Date.parse(to + "T" + shift.endTime + "+05:30") : null,
+  };
+}
+
+export function matchesPunchShift(item, scope) {
+  return Boolean(scope.employeeId) && (item.employeeId ?? item.employee?.id) === scope.employeeId
+    && (item.shiftDate || item.officeDate) === scope.date
+    && (item.shiftId ?? item.shift?.id) === scope.shiftId;
+}
+
+// Readers provide timestamps only. Keep every scan visible, including repeats.
+export function punchHistory(entries, finalized = false, shift) {
+  const events = [...entries].sort((a, b) => Date.parse(a.punchedAt) - Date.parse(b.punchedAt))
+    .map(entry => ({ ...entry, title: label(entry.type || "PUNCH") }));
+  const scans = [];
+  for (const event of events) {
+    const previous = scans.at(-1);
+    if (previous && Date.parse(event.punchedAt) - Date.parse(previous.punchedAt) < 60000) {
+      event.title = "Repeat scan";
+    } else {
+      scans.push(event);
+    }
+  }
+  const first = scans.shift();
+  if (first) first.title = "Office check-in";
+
+  // Reserve the last scan before pairing breaks, even when a return is missing.
+  const closed = finalized || entries.some(entry => entry.type === "CHECK_OUT");
+  if (closed && scans.length) scans.pop().title = "Day End";
+
+  let breakMinutes = 0;
+  let completed = 0;
+  for (let i = 0; i < scans.length; i += 2) {
+    const start = scans[i];
+    const end = scans[i + 1];
+    const name = (!shift || shift.code === "GENERAL") && punchTime(start).startsWith("13:") ? "Lunch break" : "Break";
+    start.title = name + " start";
+    if (!end) {
+      start.title += closed ? " (break end missing)" : " (in progress)";
+      continue;
+    }
+    const minutes = Math.floor((Date.parse(end.punchedAt) - Date.parse(start.punchedAt)) / 60000);
+    end.title = name + " end (" + duration(minutes) + ")";
+    breakMinutes += minutes;
+    completed++;
+  }
+  return { events, breaks: Math.ceil(scans.length / 2), completed, breakMinutes };
+}

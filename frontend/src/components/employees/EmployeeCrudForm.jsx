@@ -2,7 +2,7 @@ import { UserRound, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { ROLES } from "../../auth/permissions";
+import { ROLES, canManageIdentity } from "../../auth/permissions";
 import { useDesignationOptionsQuery } from "../../services/directoryApi";
 import { useRecordQuery, useReportingManagersQuery, useActiveRolesQuery, saveRecord } from "../../services/workforce";
 import DirectoryDialog, { field, FormActions, PasswordFields } from "../DirectoryDialog";
@@ -22,13 +22,13 @@ function Lookup({ label, name, selected, options, optional, emptyLabel, loading,
 
 function LoginFields() {
   const { role } = useWorkspace();
-  const canChooseRole = role === ROLES.SUPER_ADMIN;
+  const canChooseRole = role === ROLES.SUPER_ADMIN || role === ROLES.HR;
   const { data = [], error, isLoading } = useActiveRolesQuery(undefined, { skip: !canChooseRole });
   return <>
     <div className="col-span-full border-t border-[var(--color-border)] pt-4">
       {canChooseRole ? (
         <Lookup label="Login role (optional)" name="roleId" optional emptyLabel="Employee (default)"
-          options={data.filter(item => item.code !== "EMPLOYEE")} loading={isLoading}
+          options={data.filter(item => item.code !== "EMPLOYEE" && (role !== ROLES.HR || item.code === "MANAGER"))} loading={isLoading}
           error={error && "Other roles could not be loaded. You can still use the default role."} />
       ) : (
         <label>Login role<input className={field} readOnly value="Employee (default)" /></label>
@@ -38,13 +38,13 @@ function LoginFields() {
   </>;
 }
 
-function EmployeeFields({ employee, departments, departmentsLoading, departmentsError }) {
+function EmployeeFields({ employee, locked, departments, departmentsLoading, departmentsError }) {
   const jobs = useDesignationOptionsQuery(undefined, { refetchOnMountOrArgChange: 300 });
   const managers = useReportingManagersQuery();
   return <>
     <label>Employee code<input className={field} name="employeeCode" defaultValue={employee?.employeeCode}
       pattern="[A-Za-z0-9][A-Za-z0-9_\x2D]{1,29}" title="Use 2–30 letters, numbers, underscores or hyphens. Start with a letter or number." required/></label>
-    <label>Email<input className={field} type="email" maxLength={160} name="email" required defaultValue={employee?.email}/></label>
+    <label>Email<input className={field} type="email" maxLength={160} name="email" disabled={locked} required defaultValue={employee?.email}/></label>
     <label>First name<input className={field} name="firstName" required minLength={2} maxLength={80} defaultValue={employee?.firstName}/></label>
     <label>Last name<input className={field} name="lastName" required minLength={2} maxLength={80} defaultValue={employee?.lastName}/></label>
     <label>Phone (optional)<input className={field} name="phone" type="tel" pattern="[+]?[0-9]{10,15}" title="10–15 digits, optionally starting with +" defaultValue={employee?.phone}/></label>
@@ -58,7 +58,8 @@ function EmployeeFields({ employee, departments, departmentsLoading, departments
       <option value="FULL_TIME">Full time</option><option value="PART_TIME">Part time</option>
       <option value="CONTRACT">Contract</option><option value="INTERN">Intern</option>
     </select></label>
-    {employee && !employee.isActive && <label className="col-span-full"><input type="checkbox" name="activate"/> Reactivate employee and linked login
+    {locked && <p className="col-span-full text-sm">Only an admin can change the email or active status for this login.</p>}
+    {employee && !locked && !employee.isActive && <label className="col-span-full"><input type="checkbox" name="activate"/> Reactivate employee and linked login
       <span className="mt-1 block text-xs text-[var(--color-text-secondary)]">The department, designation and any assigned shift must be active.</span>
     </label>}
   </>;
@@ -81,7 +82,9 @@ function Details({ employee }) {
 
 export default function EmployeeCrudForm({ mode, id, onClose, onSaved, ...options }) {
   const dispatch = useDispatch();
+  const { role } = useWorkspace();
   const { data: employee, error } = useRecordQuery({ type: "TeamEmployee", id }, { skip: !id });
+  const locked = !canManageIdentity(role, employee);
   const [login, setLogin] = useState(mode === "login");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -96,7 +99,7 @@ export default function EmployeeCrudForm({ mode, id, onClose, onSaved, ...option
       ...fields,
       phone: fields.phone.trim() || null,
       reportingManagerId: fields.reportingManagerId || null,
-      ...(activate && { isActive: true }),
+      ...(activate && !locked && { isActive: true }),
       ...(login && { login: credentials }),
     };
     if (mode === "edit") {
@@ -120,7 +123,7 @@ export default function EmployeeCrudForm({ mode, id, onClose, onSaved, ...option
       mode === "login" && (!employee.isActive || employee.user) ? <p className="dialog-content">Login creation is unavailable for this employee.</p> :
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-          {mode !== "login" && <EmployeeFields employee={employee} {...options}/>}
+          {mode !== "login" && <EmployeeFields locked={locked} employee={employee} {...options}/>}
           {mode === "add" && <label className="col-span-full"><input type="checkbox" checked={login} onChange={e => setLogin(e.target.checked)}/> Create login account</label>}
           {login && <LoginFields/>}
           {failure && <p className="col-span-full text-[var(--color-danger)]" role="alert">{failure}</p>}

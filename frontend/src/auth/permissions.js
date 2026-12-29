@@ -116,6 +116,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
   ]),
 
   [ROLES.MANAGER]: Object.freeze([
+    PERMISSIONS.EMPLOYEES_VIEW,
     PERMISSIONS.ATTENDANCE_VIEW,
     PERMISSIONS.SHIFTS_VIEW,
     PERMISSIONS.DASHBOARD_VIEW,
@@ -147,6 +148,11 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.EMPLOYEE_SELF_NOTIFICATIONS_VIEW,
   ]),
 });
+
+export function canManageIdentity(role, employee) {
+  return role === ROLES.SUPER_ADMIN || (role === ROLES.HR &&
+    (!employee?.user || ["EMPLOYEE", "MANAGER"].includes(employee.user.role?.code)));
+}
 
 export function hasPermission(role, permission) {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;

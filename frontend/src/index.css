@@ -207,4 +207,42 @@ a {
 
 .directory-dialog > div {
   scroll-padding-bottom: 5rem;
+  overscroll-behavior: contain;
+}
+
+.workspace :where(input, select, textarea, fieldset),
+.directory-dialog :where(input, select, textarea, fieldset) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace :where(h1, h2, h3, p, dd),
+.directory-dialog :where(h2, p, dd) {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .workspace .overflow-x-auto :is(th, td) {
+    padding: .75rem;
+  }
+
+  .workspace .overflow-x-auto {
+    overscroll-behavior-x: contain;
+  }
+
+  .directory-dialog form > fieldset,
+  .directory-dialog .dialog-content,
+  .directory-dialog > header,
+  .directory-dialog footer {
+    padding: .875rem;
+  }
+
+  .directory-dialog footer button {
+    flex: 1 1 auto;
+  }
+
+  .directory-dialog > header h2 {
+    font-size: 1rem;
+    line-height: 1.25rem;
+  }
 }

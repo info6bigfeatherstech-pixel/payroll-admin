@@ -21,9 +21,9 @@ const shifts = api.enhanceEndpoints({ addTagTypes: ["Shift"] }).injectEndpoints(
       keepUnusedDataFor: 0,
     }),
     currentShift: builder.query({
-      queryFn: employeeId => queryTeam(async () => {
+      queryFn: ({ employeeId, date }) => queryTeam(async () => {
         try {
-          return (await teamRequest("/shifts/assignments/current/" + employeeId)).data;
+          return (await teamRequest("/shifts/assignments/current/" + employeeId + (date ? "?date=" + date : ""))).data;
         } catch (error) {
           if (error.status === 404 && error.message.startsWith("No shift")) return null;
           throw error;

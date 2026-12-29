@@ -69,7 +69,7 @@ export default function Designations() {
       setBusy(false);
     }
   }
-  return <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 text-sm text-[var(--color-text-primary)]">
+  return <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm sm:p-6 text-[var(--color-text-primary)]">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-2xl font-semibold">Designations ({currentData?.meta.total ?? 0})</h1>
       {canWrite && <button className={action} onClick={() => setEditing({})}>Add designation</button>}
@@ -88,7 +88,7 @@ export default function Designations() {
       {canWrite && <button className={action} onClick={() => setEditing(row)}>Edit</button>}
       {canWrite && row.isActive && <button className="text-[var(--color-danger)]" onClick={() => { setFailure(""); setTarget(row); }}>Deactivate</button>}
     </div>)}
-    {(page > 1 || currentData?.meta.totalPages > 1) && <nav className="mt-4 flex items-center justify-between">
+    {(page > 1 || currentData?.meta.totalPages > 1) && <nav className="mt-4 flex flex-wrap items-center justify-between gap-2">
       <button disabled={page === 1 || isFetching} onClick={() => setPage(page - 1)}>Previous</button>
       Page {page}
       <button disabled={!currentData || page >= currentData.meta.totalPages || isFetching} onClick={() => setPage(page + 1)}>Next</button>

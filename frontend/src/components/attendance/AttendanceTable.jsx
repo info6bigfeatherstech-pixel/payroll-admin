@@ -22,9 +22,9 @@ export default function AttendanceTable({ records, punches, onView, query, setQu
     ["Check in", "Last punch", "Check out", "Worked", "Punches", "Status"]), "Details"];
   const options = punches ? ["TERMINAL", "MANUAL", "SIMULATOR"] : [...statuses, "LATE"];
   return <section className="overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
-    <div className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center">
+    <div className="flex flex-col justify-between gap-3 p-3 sm:p-5 xl:flex-row xl:items-center">
       <h2 className="text-lg font-bold">{punches ? "Punch Logs" : "Employee Attendance Records"}</h2>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
         <label className="relative">
           <Search size={16} className="absolute left-3 top-3.5 text-[var(--color-text-muted)]" />
           <input className={control + " w-full pl-9"} type="search" aria-label="Search records" placeholder="Search employee or shift" value={query}
@@ -73,7 +73,7 @@ export default function AttendanceTable({ records, punches, onView, query, setQu
       </table>
     </div>
     {!records.length && <p className="p-8 text-center text-sm text-[var(--color-text-muted)]">No matching records for this date.</p>}
-    <footer className="flex items-center justify-between border-t border-[var(--color-border)] px-5 py-3 text-xs">
+    <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] px-5 py-3 text-xs">
       <span>{records.length} records</span>
       <div className="flex items-center gap-3">
         <button className={icon} aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)}><ChevronLeft size={16} /></button>

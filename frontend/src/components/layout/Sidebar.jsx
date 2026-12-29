@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  X,
   BriefcaseBusiness,
   ListTodo,
   UserRound,
@@ -40,6 +41,7 @@ const menuItems = [
 
 const employeeMenuItems = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
+  ...menuItems.filter(item => item.permission === PERMISSIONS.EMPLOYEES_VIEW),
   { name: "My Tasks", path: "/employee/tasks", icon: ListTodo, permission: PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW },
   { name: "Team", path: "/employee/team", icon: UsersRound, permission: PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW },
   { name: "Leave Request", path: "/employee/leave-request", icon: CalendarDays, permission: PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW },
@@ -69,22 +71,22 @@ function Sidebar({
         />
       )}
 
-      <aside
+      <aside id="workspace-navigation"
         className={`
-          fixed left-0 top-0 z-50 flex h-screen flex-col
+          fixed left-0 top-0 z-50 flex h-dvh max-w-[88vw] flex-col
           overflow-hidden border-r border-[var(--color-border)]
           bg-[var(--color-sidebar)] text-[var(--color-text-primary)]
           shadow-xl shadow-black/5
           transition-all duration-300 ease-in-out
           ${collapsed ? "w-20" : "w-64"}
-          ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
+          ${mobileOpen ? "translate-x-0" : "invisible -translate-x-full lg:visible"}
           lg:translate-x-0
         `}
       >
         {/* Brand Section */}
         <div
           className={`flex h-[82px] shrink-0 items-center border-b border-[var(--color-border)]
-          ${collapsed ? "justify-center px-3" : "justify-between px-5"}`}
+          ${collapsed ? "justify-center px-1" : "justify-between px-3 lg:px-5"}`}
         >
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)] text-[var(--color-accent)]">
@@ -104,6 +106,10 @@ function Sidebar({
             )}
           </div>
 
+          <button type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)}
+            className="shrink-0 rounded-lg p-2 lg:hidden">
+            <X size={18} />
+          </button>
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="hidden rounded-lg p-1.5 text-[var(--color-text-muted)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-primary)] lg:block"
@@ -118,7 +124,7 @@ function Sidebar({
         </div>
 
         {/* Navigation */}
-        <div className="flex-1 overflow-y-auto px-3 py-7">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 lg:py-7">
           {!collapsed && (
             <div className="mb-4 px-3">
               <p className="text-[10px] font-bold uppercase tracking-[1.7px] text-[var(--color-text-light)]">
@@ -140,7 +146,7 @@ function Sidebar({
                   title={collapsed ? item.name : ""}
                   className={({ isActive }) => `
                     group flex items-center gap-3 rounded-xl
-                    px-3 py-3 transition-all duration-200
+                    px-3 py-1.5 transition-all duration-200 lg:py-3
                     ${collapsed ? "justify-center" : ""}
                     ${
                       isActive

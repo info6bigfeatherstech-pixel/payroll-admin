@@ -35,7 +35,7 @@ const Settings = () => {
     : visibleSettingsTabs[0]?.id || "departments";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       {/* Page Heading */}
       <div>
         <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Settings</h1>
@@ -45,10 +45,10 @@ const Settings = () => {
       </div>
 
       {/* Settings Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-4 xl:gap-6">
         {/* Sidebar Tabs */}
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm">
-          <div className="space-y-1">
+          <div className="flex flex-wrap gap-1 xl:flex-col">
             {visibleSettingsTabs.map((tab) => {
               const Icon = tab.icon;
 
@@ -56,7 +56,7 @@ const Settings = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-medium transition ${
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 xl:w-full xl:py-3 text-left text-sm font-medium transition ${
                     selectedTab === tab.id
                       ? "bg-[var(--color-primary)] text-[var(--color-accent)]"
                       : "text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"
@@ -71,7 +71,7 @@ const Settings = () => {
         </div>
 
         {/* Settings Content */}
-        <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm lg:col-span-3">
+        <div className="min-w-0 xl:col-span-3">
           {selectedTab === "departments" ? <Departments /> :
             <Unavailable title={settingsTabs.find(tab => tab.id === selectedTab).label} />}
         </div>

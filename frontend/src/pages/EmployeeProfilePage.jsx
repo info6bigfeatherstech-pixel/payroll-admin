@@ -12,7 +12,7 @@ export default function EmployeeProfilePage() {
   ];
   if (employee) details.push(["Employee ID", employee.employeeCode], ["Department", employee.department?.name || "Not assigned"]);
   return <div className="space-y-6">
-    <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-6 shadow-sm sm:p-8">
+    <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-center gap-5">
         <div className="grid h-16 w-16 place-items-center rounded-2xl bg-[var(--color-primary)] text-xl font-bold text-[var(--color-accent)]">
           {user.firstName?.[0]}{user.lastName?.[0]}
@@ -27,8 +27,8 @@ export default function EmployeeProfilePage() {
       <h2 className="mb-4 flex items-center gap-2 font-bold"><UserRound size={18} /> Employment details</h2>
       {employeeLoading && <p role="status">Loading employee details...</p>}
       {employeeError && <p role="alert">Employee details unavailable. <button className="underline" onClick={retryEmployee}>Retry</button></p>}
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{details.map(([name, value]) =>
-        <div className="rounded-xl bg-[var(--color-surface-secondary)] p-4" key={name}>
+      <dl className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">{details.map(([name, value]) =>
+        <div className="rounded-xl bg-[var(--color-surface-secondary)] p-2.5 sm:p-4" key={name}>
           <dt className="text-xs text-[var(--color-text-muted)]">{name}</dt>
           <dd className="mt-1 break-words text-sm font-semibold">{value}</dd>
         </div>)}</dl>

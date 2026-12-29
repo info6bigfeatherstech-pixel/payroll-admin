@@ -1,3 +1,4 @@
+import { matchesPunchShift } from "./attendanceRecords.js";
 import { api } from "./api.js";
 import { queryTeam } from "./directoryApi.js";
 import { listAll, teamRequest } from "./team.js";
@@ -20,8 +21,24 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay"] }).i
       }),
       keepUnusedDataFor: 0,
     }),
+    monthlySummary: builder.query({
+      queryFn: month => queryTeam(() => listAll("attendance/summary", (path, page) =>
+        teamRequest(`/${path}?month=${month}&pageSize=100&page=${page}`))),
+      providesTags: ["AttendanceDay"],
+    }),
     dailyRecords: builder.query({
       queryFn: ({ collection, date }) => queryTeam(() => dailyRows(collection, date)),
+      providesTags: ["AttendanceDay"],
+    }),
+    shiftPunches: builder.query({
+      queryFn: scope => queryTeam(async () => {
+        const { employeeId, date, to } = scope;
+        const params = new URLSearchParams({ employeeId, from: date, to, pageSize: 100 });
+        const rows = await listAll("punches", (path, page) =>
+          teamRequest("/" + path + "?" + params + "&page=" + page));
+        return rows.filter(item => matchesPunchShift(item, scope));
+      }),
+      keepUnusedDataFor: 0,
       providesTags: ["AttendanceDay"],
     }),
     attendanceDetail: builder.query({
@@ -71,5 +88,5 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay"] }).i
 
 export const {
   useLinkedEmployeeQuery, useWeeklyAttendanceQuery, useSelfHistoryQuery, useRecentAttendanceQuery,
-  useDailyRecordsQuery, useAttendanceDetailQuery, useManualPunchMutation, useCalculateAttendanceMutation,
+  useMonthlySummaryQuery, useDailyRecordsQuery, useShiftPunchesQuery, useAttendanceDetailQuery, useManualPunchMutation, useCalculateAttendanceMutation,
 } = attendanceApi;

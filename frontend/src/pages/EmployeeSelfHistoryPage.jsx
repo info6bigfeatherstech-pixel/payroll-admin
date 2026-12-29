@@ -66,7 +66,7 @@ export default function EmployeeSelfHistoryPage() {
 
   return <div className="space-y-7">
       {detailId && <RecordDetails collection="attendance/me" id={detailId} onClose={() => setDetailId(null)} />}
-    <section className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8"><div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" /><div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center"><div><div className="mb-3 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-dark)]" /><span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-accent-dark)]">{user.role.name} Workspace</span></div><h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">Self History</h1><p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">Browse your monthly attendance records.</p></div><div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] text-xs font-bold text-[var(--color-accent)]">{initials}</span><div><p className="text-xs font-bold text-[var(--color-text-primary)]">{employee.name}</p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{employee.employeeId} · {employee.department}</p></div></div></div></section>
+    <section className="relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:p-8"><div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" /><div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center"><div><div className="mb-3 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[var(--color-accent-dark)]" /><span className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-accent-dark)]">{user.role.name} Workspace</span></div><h1 className="text-2xl font-bold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">Self History</h1><p className="mt-2 max-w-xl text-sm leading-6 text-[var(--color-text-secondary)]">Browse your monthly attendance records.</p></div><div className="flex items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)] text-xs font-bold text-[var(--color-accent)]">{initials}</span><div><p className="text-xs font-bold text-[var(--color-text-primary)]">{employee.name}</p><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{employee.employeeId} · {employee.department}</p></div></div></div></section>
 
     <section className="flex flex-col gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex items-center gap-3">
@@ -101,7 +101,7 @@ export default function EmployeeSelfHistoryPage() {
       </div>
     </section>
 
-    <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-3">
+    <section className="grid grid-cols-3 gap-1.5 sm:gap-2">
       {[
         { label: "Attendance", value: summary.totalDays, tone: "text-[var(--color-text-primary)]" },
         { label: "Present", value: presentCount, tone: "text-[var(--color-success)]" },
@@ -113,12 +113,16 @@ export default function EmployeeSelfHistoryPage() {
         { label: "Worked (finalized)", value: duration(summary.workedMinutes), tone: "text-[var(--color-text-primary)]" },
         { label: "Late min (finalized)", value: summary.lateMinutes, tone: "text-[var(--color-warning)]" },
       ].map((item) => (
-        <article key={item.label} className="min-w-0 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 shadow-sm">
-          <p className="truncate text-[9px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">{item.label}</p>
-          <p className={`mt-1 text-lg font-bold ${item.tone}`}>{item.value}</p>
-          <p className="mt-0.5 truncate text-[9px] text-[var(--color-text-muted)]">{monthLabel}</p>
+        <article key={item.label} className="min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-1 py-1.5 text-center shadow-sm sm:rounded-2xl sm:px-3 sm:py-2.5 sm:text-left">
+          <p className="text-[11px] font-semibold text-[var(--color-text-muted)] sm:truncate sm:text-[9px] sm:font-bold sm:uppercase sm:tracking-wide">
+            {item.label.replace(" (finalized)", "")}
+            {item.label.endsWith(" (finalized)") && <span className="hidden sm:inline"> (finalized)</span>}
+          </p>
+          <p className={`text-sm font-bold sm:mt-1 sm:text-lg ${item.tone}`}>{item.value}</p>
+          <p className="mt-0.5 hidden truncate text-[9px] text-[var(--color-text-muted)] sm:block">{monthLabel}</p>
         </article>
       ))}
+      <p className="col-span-full text-center text-[10px] text-[var(--color-text-muted)] sm:hidden">Late days, late minutes and worked time include finalized days only.</p>
     </section>
 
     <div className="grid items-start gap-4 xl:grid-cols-10">
@@ -166,7 +170,7 @@ export default function EmployeeSelfHistoryPage() {
                   {day}
                 </span>
                 {record && (
-                  <span className={`pointer-events-none absolute ${tooltipVertical} ${tooltipHorizontal} z-30 hidden w-52 rounded-xl border p-3 text-left shadow-xl group-hover:block group-focus-visible:block ${statusSurfaces[record.status] || "bg-[var(--color-surface)] text-[var(--color-text-primary)]"}`}>
+                  <span className={`pointer-events-none absolute ${tooltipVertical} ${tooltipHorizontal} z-30 hidden w-52 rounded-xl border p-3 text-left shadow-xl sm:group-hover:block sm:group-focus-visible:block ${statusSurfaces[record.status] || "bg-[var(--color-surface)] text-[var(--color-text-primary)]"}`}>
                     <span className="flex items-center justify-between gap-2 border-b border-current/15 pb-2 text-xs font-bold">
                       <span>{dateLabel(`${selectedMonth}-${String(day).padStart(2, "0")}`, { day: "numeric", month: "short" })}</span>
                       <span>{record.status}</span>

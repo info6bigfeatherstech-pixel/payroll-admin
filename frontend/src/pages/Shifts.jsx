@@ -57,7 +57,8 @@ function ShiftList({ assignments, manage, open }) {
   const term = useSearch(search);
   const people = useReportingManagersQuery(undefined, { skip: !assignments });
   const shifts = useShiftOptionsQuery(undefined, { skip: !assignments });
-  const current = useCurrentShiftQuery(employeeId, { skip: !employeeId });
+  const [date, setDate] = useState(officeDate);
+  const current = useCurrentShiftQuery({ employeeId, date }, { skip: !employeeId || !date, refetchOnMountOrArgChange: true });
   const filter = assignments ? { ...(employeeId && { employeeId }), ...(shiftId && { shiftId }) } :
     { ...(term && { search: term }), ...(status && { isActive: status }) };
   const { currentData, error, isFetching, refetch } = useShiftPageQuery({ assignments, page, pageSize: 10, ...filter }, { refetchOnMountOrArgChange: true });
@@ -70,7 +71,7 @@ function ShiftList({ assignments, manage, open }) {
     <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
       <div><h2 className="text-lg font-bold">{assignments ? "Shift Assignments" : "All Shifts"}</h2>
         <p className={muted}>{assignments ? "View current, past and scheduled employee shifts." : "Select a shift name to view its details."}</p></div>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap">
         {assignments ? <>
           <select className={control + " sm:max-w-64"} aria-label="Filter by employee" value={employeeId} onChange={change(setEmployee)}>
             <option value="">All employees</option>
@@ -89,8 +90,11 @@ function ShiftList({ assignments, manage, open }) {
       </div>
     </div>
     {(people.error || shifts.error) && <p role="alert">Unable to load filters.</p>}
-    {employeeId && <p role="status" className="text-sm font-semibold">Current shift: {current.isFetching ? "Loading..." : current.error ? "Unavailable" :
-      selected ? selected.name + " (" + selected.startTime + " - " + selected.endTime + ")" : "Unassigned"}</p>}
+    {assignments && employeeId && <label className="flex items-center gap-3 text-sm">Check shift on
+      <input className={control} type="date" value={date} onChange={event => setDate(event.target.value)} />
+    </label>}
+    {assignments && employeeId && date && <p role="status" className="text-sm font-semibold">Shift on {date}: {current.isFetching ? "Loading..." : current.error ? "Unavailable" :
+      selected ? selected.name + " (" + selected.startTime + " - " + selected.endTime + ")" + (current.currentData.isWeeklyOff ? " - Weekly off" : " - Working day") : "Unassigned"}</p>}
     <section className="overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[800px] text-left text-sm">
@@ -104,7 +108,7 @@ function ShiftList({ assignments, manage, open }) {
       </div>
       {error ? <p className="p-6 text-center" role="alert">{error.message} <button className="underline" onClick={refetch}>Retry</button></p> :
         !currentData?.data.length && <p className="p-8 text-center text-sm text-[var(--color-text-muted)]">{isFetching ? "Loading..." : assignments ? "No assignments found." : "No shifts found."}</p>}
-      <footer className="flex items-center justify-between border-t border-[var(--color-border)] px-5 py-3 text-xs">
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] px-5 py-3 text-xs">
         <span>{meta ? meta.total + (assignments ? " assignments" : " shifts") : ""}</span>
         <div className="flex items-center gap-3">
           <button className={iconButton} aria-label="Previous page" disabled={page === 1 || isFetching} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button>
@@ -129,7 +133,7 @@ export default function Shifts() {
     setDialog(null);
   }
   return <div className="space-y-7 text-[var(--color-text-primary)]">
-    <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-6 shadow-sm sm:p-8">
+    <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 shadow-sm sm:p-8">
       <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" />
       <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
         <div>

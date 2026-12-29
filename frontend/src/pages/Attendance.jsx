@@ -5,6 +5,7 @@ import { PERMISSIONS, hasPermission } from "../auth/permissions";
 import { useDailyRecordsQuery } from "../services/attendanceApi";
 import { officeDate } from "../services/attendanceData";
 import { csvText, filterRecords } from "../services/attendanceRecords";
+import MonthlySummary from "../components/attendance/MonthlySummary";
 import AttendanceStats from "../components/attendance/AttendanceStats";
 import AttendanceTable from "../components/attendance/AttendanceTable";
 import { AttendanceForm, RecordDetails } from "../components/attendance/AttendanceDialogs";
@@ -18,6 +19,7 @@ export default function Attendance({ report = false }) {
   const canCreate = !report && hasPermission(role, PERMISSIONS.ATTENDANCE_CREATE);
   const canExport = hasPermission(role, report ? PERMISSIONS.REPORTS_EXPORT : PERMISSIONS.ATTENDANCE_EXPORT);
   const [selectedDate, setSelectedDate] = useState(officeDate);
+  const [monthly, setMonthly] = useState(false);
   const [punches, setPunches] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
@@ -25,12 +27,13 @@ export default function Attendance({ report = false }) {
   const [notice, setNotice] = useState(null);
   const collection = punches ? "punches" : "attendance";
   const valid = !!selectedDate && selectedDate <= officeDate();
-  const options = { skip: !valid, refetchOnMountOrArgChange: true, pollingInterval: selectedDate === officeDate() ? 60000 : 0 };
+  const options = { skip: monthly || !valid, refetchOnMountOrArgChange: true, pollingInterval: selectedDate === officeDate() ? 60000 : 0 };
   const records = useDailyRecordsQuery({ collection, date: selectedDate }, options);
-  const summary = useDailyRecordsQuery({ collection: "attendance/summary", date: selectedDate }, { ...options, skip: punches || !valid });
+  const summary = useDailyRecordsQuery({ collection: "attendance/summary", date: selectedDate }, { ...options, skip: monthly || punches || !valid });
   const rows = filterRecords(records.currentData || [], query, filter, punches);
 
   function changeView(logs, date) {
+    setMonthly(false);
     setPunches(logs);
     setSelectedDate(date);
     setQuery("");
@@ -56,7 +59,7 @@ export default function Attendance({ report = false }) {
   }
   return <div className="space-y-7 text-[var(--color-text-primary)]">
       {/* Page Header */}
-      <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-6 shadow-sm sm:p-8">
+      <section className="relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4 shadow-sm sm:p-8">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent-light)]/70 blur-3xl" />
         <div className="absolute -bottom-20 right-40 h-48 w-48 rounded-full bg-[var(--color-surface-hover)] blur-3xl" />
 
@@ -97,7 +100,7 @@ export default function Attendance({ report = false }) {
               Calculate Attendance
             </button>}
 
-            {canExport && <button
+            {canExport && !monthly && <button
               disabled={!rows.length || !!records.error} onClick={handleExport}
               className="flex items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 py-3 text-sm font-semibold text-[var(--color-accent)] shadow-sm transition hover:-translate-y-0.5 hover:bg-[var(--color-primary-hover)] hover:shadow-md disabled:opacity-50"
             >
@@ -108,11 +111,12 @@ export default function Attendance({ report = false }) {
         </div>
       </section>
 
-      <div className="inline-flex rounded-xl bg-[var(--color-surface-secondary)] p-1">
-        {["Attendance Records", "Punch Logs"].map((name, i) =>
-          <button key={name} aria-pressed={punches === !!i} onClick={() => changeView(!!i, selectedDate)}
-            className={"rounded-lg px-4 py-2.5 text-sm font-semibold " + (punches === !!i ? "bg-[var(--color-surface)] shadow-sm" : "text-[var(--color-text-muted)]")}>{name}</button>)}
+      <div className="grid grid-flow-col auto-cols-fr rounded-xl bg-[var(--color-surface-secondary)] p-1 sm:inline-flex sm:flex-wrap">
+        {(report ? ["Attendance Records", "Punch Logs"] : ["Attendance Records", "Punch Logs", "Monthly Summary"]).map((name, i) =>
+          <button key={name} aria-pressed={monthly ? i === 2 : i === Number(punches)} onClick={() => i === 2 ? setMonthly(true) : changeView(i === 1, selectedDate)}
+            className={"rounded-lg px-1 py-2.5 text-xs font-semibold sm:px-4 sm:text-sm " + ((monthly ? i === 2 : i === Number(punches)) ? "bg-[var(--color-surface)] shadow-sm" : "text-[var(--color-text-muted)]")}>{name}</button>)}
       </div>
+      {monthly ? <MonthlySummary /> : <>
       {notice && <p role="status" className={"break-words text-sm font-semibold " + (notice.failed ? "text-[var(--color-warning)]" : "text-[var(--color-success)]")}>{notice.text}</p>}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
@@ -156,6 +160,7 @@ export default function Attendance({ report = false }) {
           <AttendanceTable key={collection + selectedDate} records={rows} punches={punches} query={query} setQuery={setQuery}
             filter={filter} setFilter={setFilter} onView={id => setDialog({ mode: "view", id })} /> :
           <p role="status">Loading records...</p>}
+      </>}
       </>}
       {dialog?.mode === "view" && <RecordDetails collection={collection} id={dialog.id} onClose={() => setDialog(null)} />}
       {canCreate && dialog && dialog.mode !== "view" && <AttendanceForm manual={dialog.mode === "manual"}

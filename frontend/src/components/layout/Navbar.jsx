@@ -12,7 +12,7 @@ import {
 import { PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
-function Navbar({ setMobileOpen }) {
+function Navbar({ mobileOpen, setMobileOpen }) {
   const { role, user } = useWorkspace();
   const [profileOpen, setProfileOpen] = useState(false);
   const currentRoleLabel = user.role.name;
@@ -21,22 +21,23 @@ function Navbar({ setMobileOpen }) {
   const isEmployee = role === ROLES.EMPLOYEE || role === ROLES.MANAGER;
 
   return (
-    <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-navbar)]/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-2 sm:h-[76px] border-b border-[var(--color-border)] bg-[var(--color-navbar)]/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
 
       {/* Left Section */}
       <div className="flex min-w-0 items-center gap-3 sm:gap-4">
         <button
-          onClick={() => setMobileOpen(true)}
+          aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="workspace-navigation"
+          onClick={() => { setProfileOpen(false); setMobileOpen(true); }}
           className="rounded-xl border border-[var(--color-border)] p-2 text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] lg:hidden"
         >
           <Menu size={20} />
         </button>
 
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl">
+          <h1 className="truncate text-base font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl">
             {isEmployee ? currentRoleLabel + " Workspace" : role === ROLES.HR ? "HR Workspace" : "Admin Dashboard"}
           </h1>
-          <p className="mt-0.5 hidden text-xs font-medium text-[var(--color-text-muted)] sm:block">
+          <p className="mt-0.5 hidden truncate text-xs font-medium text-[var(--color-text-muted)] sm:block">
             {isEmployee ? "Your profile and attendance" : role === ROLES.HR ? "People operations workspace" : "Manage your workforce and attendance"}
           </p>
         </div>
@@ -73,8 +74,8 @@ function Navbar({ setMobileOpen }) {
               {employeeInitials}
             </div>
 
-            <div className="hidden text-left sm:block">
-              <p className="text-[13px] font-bold text-[var(--color-text-primary)]">
+            <div className="hidden max-w-36 truncate text-left sm:block">
+              <p className="truncate text-[13px] font-bold text-[var(--color-text-primary)]">
                 {currentUserLabel}
               </p>
               <p className="mt-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
@@ -92,7 +93,7 @@ function Navbar({ setMobileOpen }) {
 
           {/* Profile Dropdown */}
           {profileOpen && (
-            <div className="absolute right-0 top-14 z-50 w-56 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-xl shadow-black/10">
+            <div className="absolute right-0 top-14 z-50 max-h-[calc(100dvh-90px)] w-56 overflow-y-auto break-words rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-xl shadow-black/10">
               <div className="border-b border-[var(--color-border)] px-3 py-3">
                 <p className="text-sm font-bold text-[var(--color-text-primary)]">
                   {currentUserLabel}

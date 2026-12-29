@@ -29,7 +29,7 @@ export default function Account({ limited, passwordRequired }) {
   }
 
   return (
-    <section className="mx-auto my-8 max-w-lg overflow-hidden rounded-3xl border border-[var(--color-border)] shadow-lg">
+    <section className="mx-auto my-3 sm:my-8 max-w-lg overflow-hidden rounded-3xl border border-[var(--color-border)] shadow-lg">
       <header className="flex items-center gap-3 bg-[var(--color-primary)] px-5 py-4 text-white sm:px-6">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-accent)] text-[var(--color-primary)]"><KeyRound size={20}/></span>
         <div className="min-w-0">

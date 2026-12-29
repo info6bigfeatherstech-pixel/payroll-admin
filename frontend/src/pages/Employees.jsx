@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import ShiftDialog from "../components/ShiftDialog";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import { PERMISSIONS, ROLES, hasPermission, canManageIdentity } from "../auth/permissions";
 import LinkLoginDialog from "../components/employees/LinkLoginDialog";
 import { useDispatch } from "react-redux";
 import { saveRecord, useRecordsQuery, useSearch } from "../services/workforce";
@@ -148,7 +148,7 @@ function Employees() {
   };
 
   const handleDeleteEmployee = async () => {
-    if (!deleteEmployee || deactivating) return;
+    if (!deleteEmployee || !canManageIdentity(role, deleteEmployee) || deactivating) return;
     setDeleteError("");
     try {
       setDeactivating(true);
@@ -164,7 +164,7 @@ function Employees() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       {feedback && (
         <div
           role="status"
@@ -175,7 +175,7 @@ function Employees() {
         </div>
       )}
 
-      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-6 sm:p-8">
+      <section className="relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div>
@@ -215,24 +215,24 @@ function Employees() {
             Statistics reflect records returned by the employee and department APIs.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
           {stats.map((stat) => {
             const Icon = stat.icon;
             return (
               <div
                 key={stat.title}
-                className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-sm transition sm:p-4 hover:-translate-y-0.5 hover:shadow-md"
               >
                 <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}>
                   <Icon size={19} />
                 </span>
-                <p className="mt-4 text-[13px] font-medium text-[var(--color-text-secondary)]">
+                <p className="mt-2 text-xs sm:mt-4 sm:text-[13px] font-medium text-[var(--color-text-secondary)]">
                   {stat.title}
                 </p>
                 <h3 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--color-text-primary)]">
                   {stat.value}
                 </h3>
-                <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
+                <p className="mt-1.5 hidden text-[11px] sm:block text-[var(--color-text-muted)]">
                   {stat.description}
                 </p>
               </div>
@@ -262,7 +262,7 @@ function Employees() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-5 2xl:flex-row 2xl:items-center lg:p-6">
+        <div className="flex flex-col gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-3 sm:p-5 lg:p-6">
           <div className="flex flex-1 items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 focus-within:ring-2 focus-within:ring-[var(--color-accent-light)]">
             <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" />
             <input
@@ -290,8 +290,8 @@ function Employees() {
               </button>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-2 text-xs font-semibold text-[var(--color-text-secondary)]">
+          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3">
+            <span className="col-span-full flex items-center gap-2 text-xs font-semibold text-[var(--color-text-secondary)]">
               <Filter size={16} />
               Filters
             </span>
@@ -463,9 +463,9 @@ function Employees() {
                           setDeleteError("");
                           setDeleteEmployee(employee);
                         }}
-                        disabled={!canDelete || !employee.isActive || employee.user?.id === user.id || deactivating}
+                        disabled={!canDelete || !canManageIdentity(role, employee) || !employee.isActive || employee.user?.id === user.id || deactivating}
                         aria-label={`Deactivate ${employeeName(employee)}`}
-                        title={canDelete ? "Deactivate employee" : "You do not have permission to deactivate employees"}
+                        title={canDelete && canManageIdentity(role, employee) ? "Deactivate employee" : "You do not have permission to deactivate employees"}
                         className="rounded-lg p-2 text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 size={16} />
@@ -599,7 +599,7 @@ function Employees() {
                 {deleteError}
               </p>
             )}
-            <div className="mt-7 flex justify-end gap-3">
+            <div className="mt-7 flex flex-wrap justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setDeleteEmployee(null)}
