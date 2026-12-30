@@ -5,7 +5,8 @@ export async function queryTeam(load) {
   try {
     return { data: await load() };
   } catch (error) {
-    return { error: { status: error.status || "FETCH_ERROR", message: error.message } };
+    return { error: { status: error.status || "FETCH_ERROR", message: error.message,
+      ...(error.details && { details: error.details }) } };
   }
 }
 

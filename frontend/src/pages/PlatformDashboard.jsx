@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
-import { LayoutDashboard, Building2, CheckCircle2, CirclePause, LogOut, ShieldCheck, Users } from "lucide-react";
+import { Building2, CheckCircle2, CirclePause, ShieldCheck, Users } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import DirectoryDialog from "../components/DirectoryDialog";
+import CreateCompanyDialog from "../components/CreateCompanyDialog";
+import EditCompanyDialog from "../components/EditCompanyDialog";
+import CompanyStatusDialog from "../components/CompanyStatusDialog";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { hasPermission, PLATFORM_PERMISSIONS, ROLE_LABELS } from "../auth/permissions";
+import { hasPermission, PLATFORM_PERMISSIONS } from "../auth/permissions";
 import { companySortFields, usePlatformCompaniesQuery, usePlatformCompanyQuery, validCompanyId } from "../services/platformApi";
-import { logout } from "../services/team";
 
 const action = "inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-accent)] hover:bg-[var(--color-primary-hover)]";
 const secondary = "inline-flex items-center gap-2 rounded-xl border border-[var(--color-border)] px-3 py-2 text-sm font-semibold hover:bg-[var(--color-surface-secondary)] disabled:opacity-50";
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
-const navigationStyle = ({ isActive }) => isActive ? action : secondary;
 
 function Metric({ icon: Icon, label, query, tone }) {
   const total = query?.currentData?.total;
@@ -22,16 +22,21 @@ function Metric({ icon: Icon, label, query, tone }) {
     <dd className="mt-3 font-semibold tabular-nums">
       {!query ? <span className="text-sm">Unavailable</span> :
         query.isError ? <button className={secondary} onClick={query.refetch}>Retry count</button> :
-        total == null ? <span role="status">Loading…</span> :
+        query.isFetching || total == null ? <span role="status">Loading…</span> :
         <span className="text-3xl">{total.toLocaleString()}</span>}
     </dd>
   </div>;
 }
 
-function CompanyDetailsDialog({ id, onClose }) {
+function CompanyDetailsDialog({ id, onClose, onSaved }) {
   const valid = validCompanyId(id);
-  const { currentData: company, error, isFetching, refetch } = usePlatformCompanyQuery(id, { skip: !valid });
-  return <DirectoryDialog icon={Building2} section="Company management" title="Company details" onClose={onClose}>
+  const { currentData: company, error, isFetching, refetch } = usePlatformCompanyQuery(id, {
+    skip: !valid, refetchOnMountOrArgChange: Boolean(onSaved),
+  });
+  if (onSaved && company && !isFetching && !error) {
+    return <EditCompanyDialog company={company} onClose={onClose} onSaved={onSaved} />;
+  }
+  return <DirectoryDialog icon={Building2} section="Company management" title={onSaved ? "Edit Company" : "Company details"} onClose={onClose}>
     <div className="dialog-content p-5 sm:p-6">
       {!valid ? <p role="alert">Invalid or missing company ID.</p> :
         isFetching ? <p role="status">Loading company details…</p> :
@@ -59,7 +64,11 @@ function CompanyDetailsDialog({ id, onClose }) {
   </DirectoryDialog>;
 }
 
-function Companies({ directory }) {
+function Companies({ directory, canCreate, canEdit }) {
+  const [statusTarget, setStatusTarget] = useState(null);
+  const [editId, setEditId] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({ page: 1, pageSize: 20, sortBy: "createdAt", sortOrder: "desc" });
@@ -91,6 +100,10 @@ function Companies({ directory }) {
   const active = usePlatformCompaniesQuery({ pageSize: 1, isActive: true }, counts);
   const inactive = usePlatformCompaniesQuery({ pageSize: 1, isActive: false }, counts);
   const { companies, total, totalPages } = list.currentData ?? {};
+  // An edit can remove the last search match on this page. Use the refreshed server total.
+  if (directory && !waiting && !list.isFetching && !list.isError && page > Math.max(1, totalPages)) {
+    setPage(Math.max(1, totalPages));
+  }
   return <>
     {!directory && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Metric label="Registered companies" icon={Building2} query={list} tone="bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]" />
@@ -99,7 +112,17 @@ function Companies({ directory }) {
       <Metric label="Total users across companies" icon={Users} tone="bg-[var(--color-info-bg)] text-[var(--color-info)]" />
     </dl>}
     <section className="workspace-panel">
-      <h2 className="directory-title">{!directory ? "Recent company registrations" : draft ? "Search results" : "All companies"}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="directory-title">{!directory ? "Recent company registrations" : draft ? "Search results" : "All companies"}</h2>
+        {directory && canCreate && <button type="button" className={action}
+          onClick={() => { setNotice(""); setCreating(true); }}>Create Company</button>}
+      </div>
+      {notice && <p role="status" className="mt-3 break-words text-[var(--color-success)]">{notice}</p>}
+      {directory && canCreate && creating && <CreateCompanyDialog onClose={() => setCreating(false)}
+        onCreated={company => {
+          setCreating(false);
+          setNotice(`${company.name} and its initial Company Admin account were created successfully.`);
+        }} />}
       {directory && <div className="mt-4 grid gap-3 text-xs font-semibold text-[var(--color-text-secondary)] sm:grid-cols-2 xl:grid-cols-6">
         <label className="min-w-0 sm:col-span-2">Search companies
           <input type="search" className="form-control w-full" placeholder="Company name or code" maxLength={80}
@@ -138,7 +161,7 @@ function Companies({ directory }) {
       {waiting || (term && list.isFetching) ? <p className="mt-4" role="status">Searching companies…</p> :
         list.isError ? <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm">
         {list.error?.message || "Could not load companies."} <button className={secondary} onClick={list.refetch}>Retry</button>
-      </div> : !companies ? <p className="mt-4" role="status">Loading companies…</p> :
+      </div> : list.isFetching || !companies ? <p className="mt-4" role="status">Loading companies…</p> :
         !companies.length ? <p className="mt-4" role="status">{page > 1 ? "No companies on this page." :
           filtered ? "No companies match your search or status filter." : "No companies registered yet."}</p> :
         <ul className="mt-3 divide-y divide-[var(--color-border)]">
@@ -158,6 +181,14 @@ function Companies({ directory }) {
             </div>
             {directory && <button type="button" className={secondary} aria-label={`Details for ${company.name}`}
               onClick={() => setSelectedId(company.id ?? "")}>Details</button>}
+            {directory && canEdit && <button type="button" className={secondary} aria-label={`Edit ${company.name}`}
+              onClick={() => { setNotice(""); setEditId(company.id ?? ""); }}>Edit</button>}
+            {directory && canEdit && typeof company.isActive === "boolean" && <button type="button"
+              className={secondary + (company.isActive ? " text-[var(--color-danger)]" : " text-[var(--color-success)]")}
+              aria-label={`${company.isActive ? "Deactivate" : "Activate"} ${company.name}`}
+              onClick={() => { setNotice(""); setStatusTarget(company); }}>
+              {company.isActive ? "Deactivate" : "Activate"}
+            </button>}
           </li>)}
         </ul>}
       {directory && !waiting && !list.isFetching && !list.isError && companies && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -166,35 +197,32 @@ function Companies({ directory }) {
         <button className={secondary} disabled={!(page < totalPages)} onClick={() => setPage(page + 1)}>Next</button>
       </div>}
       {directory && selectedId !== null && <CompanyDetailsDialog id={selectedId} onClose={() => setSelectedId(null)} />}
+      {directory && canEdit && statusTarget && <CompanyStatusDialog company={statusTarget}
+        onClose={() => setStatusTarget(null)}
+        onUpdated={company => {
+          setStatusTarget(null);
+          setNotice(`${company.name} was ${company.isActive ? "activated" : "deactivated"} successfully.`);
+          if (filters.isActive === statusTarget.isActive && page > 1 && page === totalPages && companies?.length === 1) {
+            setPage(page - 1);
+          }
+        }} />}
+      {directory && canEdit && editId !== null && <CompanyDetailsDialog id={editId} onClose={() => setEditId(null)}
+        onSaved={company => {
+          setEditId(null);
+          setNotice(`${company.name} was updated successfully.`);
+        }} />}
     </section>
   </>;
 }
 
 export default function PlatformDashboard({ directory = false }) {
-  const { user, role } = useWorkspace();
+  const { role } = useWorkspace();
   const canView = hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_VIEW);
-  return <main className="workspace min-h-screen bg-[var(--color-workspace)] p-3 text-[var(--color-text-primary)] sm:p-6 lg:p-8">
-    <div className="mx-auto max-w-7xl space-y-5">
+  return <div className="space-y-5 text-[var(--color-text-primary)]">
       <PageHeader icon={ShieldCheck} section="PayFlow · Platform Admin" title={directory ? "Company directory" : "Platform Dashboard"}
-        description={directory ? "Registered companies, newest first." : "Platform overview"}>
-        <nav aria-label="Platform navigation" className="flex flex-wrap gap-2">
-          {hasPermission(role, PLATFORM_PERMISSIONS.PLATFORM_DASHBOARD_VIEW) &&
-            <NavLink end className={navigationStyle} to="/platform"><LayoutDashboard size={16} />Dashboard</NavLink>}
-          {canView && <NavLink className={navigationStyle} to="/platform/companies"><Building2 size={16} />Company management</NavLink>}
-        </nav>
-      </PageHeader>
-      {canView && <Companies key={String(directory)} directory={directory} />}
-      <section className="workspace-panel flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 break-words">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">Platform account</h2>
-          <p className="mt-2 font-semibold">{user.fullName} · {ROLE_LABELS[role]}</p>
-          <p className="text-sm text-[var(--color-text-secondary)]">{user.email}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link className={secondary} to="/account">Account settings</Link>
-          <button className={secondary} onClick={logout}><LogOut size={16} />Logout</button>
-        </div>
-      </section>
-    </div>
-  </main>;
+        description={directory ? "Search and manage registered companies." : "Platform overview"} />
+      {canView && <Companies key={String(directory)} directory={directory}
+        canEdit={hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_EDIT)}
+        canCreate={hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_CREATE)} />}
+  </div>;
 }

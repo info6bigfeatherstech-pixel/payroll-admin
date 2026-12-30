@@ -15,9 +15,8 @@ import { useWorkspace } from "../../context/WorkspaceContext";
 function Navbar({ mobileOpen, setMobileOpen }) {
   const { role, user, company, isPlatformAdmin } = useWorkspace();
   const [profileOpen, setProfileOpen] = useState(false);
-  if (isPlatformAdmin) return null;
   const currentRoleLabel = ROLE_LABELS[role] ?? user.role.name;
-  const currentUserLabel = user.fullName || user.email;
+  const currentUserLabel = user.fullName || user.email || currentRoleLabel;
   const employeeInitials = currentUserLabel.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const workspace = currentRoleLabel + " Workspace";
 
@@ -52,6 +51,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
       <div className="flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-5">
 
         {/* Search */}
+        {!isPlatformAdmin && (
         <div className="group hidden h-10 items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 transition-all duration-200 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface)] focus-within:border-[var(--color-accent-dark)] focus-within:bg-[var(--color-surface)] focus-within:ring-4 focus-within:ring-[var(--color-accent)]/10 md:flex">
           <Search
             size={17}
@@ -66,6 +66,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
             /
           </span>
         </div>
+        )}
 
         {/* Profile */}
         <div className="relative border-l border-[var(--color-border)] pl-3 sm:pl-5">

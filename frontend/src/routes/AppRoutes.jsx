@@ -64,13 +64,14 @@ function AppRoutes() {
   const home = defaultDashboard(role, user.company);
   if (!home) return <Account limited />;
   if (role === ROLES.PLATFORM_ADMIN) {
-    // Keep the company layout and its queries out of the platform route tree.
     return (
       <Routes>
-        <Route path={home} element={<PlatformDashboard />} />
-        {hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_VIEW) &&
-          <Route path="/platform/companies" element={<PlatformDashboard directory />} />}
-        <Route path="/account" element={<Account limited />} />
+        <Route element={<AdminLayout />}>
+          <Route path={home} element={<PlatformDashboard />} />
+          {hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_VIEW) &&
+            <Route path="/platform/companies" element={<PlatformDashboard directory />} />}
+          <Route path="/account" element={<Account />} />
+        </Route>
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>
     );

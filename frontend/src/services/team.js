@@ -46,6 +46,9 @@ async function request(path, method = "GET", body, token) {
     const error = new Error(message || "Request failed");
     error.status = response.status;
     error.code = result.code;
+    if ((path === "/companies" && method === "POST") || (path.startsWith("/companies/") && method === "PATCH")) {
+      error.details = result.details;
+    }
     throw error;
   }
   return result;

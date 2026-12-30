@@ -81,8 +81,8 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   }
   const { default: Navbar } = await server.ssrLoadModule("/src/components/layout/Navbar.jsx");
   const { default: Sidebar } = await server.ssrLoadModule("/src/components/layout/Sidebar.jsx");
-  const layout = (component, props = {}) => renderToStaticMarkup(
-    createElement(StaticRouter, { location: "/" }, createElement(component, props)));
+  const layout = (component, props = {}, location = "/") => renderToStaticMarkup(
+    createElement(StaticRouter, { location }, createElement(component, props)));
   const links = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   const company = { id: "company", name: "LongCompanyName".repeat(7), code: "WORKSPACE_01" };
   const staff = ["/", "/employees", "/departments", "/shifts", "/attendance", "/tasks", "/payroll",
@@ -117,8 +117,17 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   });
   await t.test("platform uses only platform navigation and account links", () => {
     setUser({ id: "p", role: { code: "PLATFORM_ADMIN" }, company: null });
-    assert.equal(layout(Navbar), "");
-    assert.equal(layout(Sidebar), "");
+    assert.match(layout(Navbar), /Platform Admin Workspace/);
+    assert.doesNotMatch(layout(Navbar), /Search anything/);
+    const paths = ["/platform", "/platform/companies", "/account"];
+    for (const path of paths) {
+      const sidebar = layout(Sidebar, { mobileOpen: true }, path);
+      assert.deepEqual(links(sidebar), paths);
+      assert.match(sidebar, /Dashboard.*Company Management.*Profile/s);
+      assert.doesNotMatch(sidebar, /Manage your workforce|Employees|Attendance/);
+      assert.equal(sidebar.match(/aria-current="page"/g)?.length, 1);
+      assert.deepEqual(links(layout(Sidebar, { collapsed: true }, path)), paths);
+    }
     for (const path of ["/platform", "/platform/companies"]) {
       const html = render(path);
       if (path === "/platform/companies") {
@@ -127,8 +136,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
           assert.ok(html.includes(text), text);
         }
       } else assert.doesNotMatch(html, /Search companies/);
-      assert.deepEqual(links(html), ["/platform", "/platform/companies", "/account"]);
-      assert.equal(html.match(/aria-current="page"/g)?.length, 1);
+      assert.deepEqual(links(html), []);
       assert.ok(!html.includes(company.name) && !html.includes(company.code));
     }
   });
@@ -144,8 +152,6 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
         assert.match(result, /Recent company registrations/);
         assert.match(result, /Total users across companies/);
         assert.match(result, /Unavailable/);
-        assert.match(result, /Platform account/);
-        assert.match(result, /href="\/platform\/companies"/);
         result = "PlatformDashboard";
       }
       if (result.includes("<h1>Company directory</h1>")) result = "CompanyDirectory";
@@ -184,6 +190,8 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
       await session.refreshSession();
       assert.deepEqual(session.getUser(), user);
       check(code, home, [screen], session.getUser());
+      check(code, "/platform/companies", platform ? ["CompanyDirectory"] : [home, screen], session.getUser());
+      check(code, "/platform/companies", ["password"], { mustChangePassword: true });
       check(code, platform ? "/employees" : "/platform", [home, screen]);
       for (const path of ["/login", "/", "/platform"]) check(code, path, ["password"], { mustChangePassword: true });
       await session.logout();
@@ -212,7 +220,8 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     "/shifts", "/attendance", "/tasks", "/payroll", "/reports", "/leaves", "/employee/profile"]) {
     check("PLATFORM_ADMIN", path, ["/platform", "PlatformDashboard"]);
   }
-  check("PLATFORM_ADMIN", "/account", ["limited"]);
+  check("PLATFORM_ADMIN", "/account", ["Account"]);
+  check("PLATFORM_ADMIN", "/account", ["password"], { mustChangePassword: true });
   check("PLATFORM_ADMIN", "/platform", ["password"], { mustChangePassword: true });
   check("ADMIN", "/access", ["Access"]);
   check("HR", "/settings", ["Settings"]);
@@ -245,7 +254,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     const load = args => store.dispatch(platformApi.endpoints.platformCompanies.initiate(args, { subscribe: false })).unwrap();
     await Promise.all([load({ page: 1, pageSize: 5 }), load({ pageSize: 1, isActive: true }), load({ pageSize: 1, isActive: false })]);
     const html = render("/platform");
-    for (const value of ["178", "131", "47", "Test registration", user.email]) assert.ok(html.includes(value));
+    for (const value of ["178", "131", "47", "Test registration"]) assert.ok(html.includes(value));
     assert.equal(fetch.mock.callCount(), 4);
     store.dispatch(platformApi.util.resetApiState());
     fetch.mock.mockImplementationOnce(async () => Response.json({

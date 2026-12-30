@@ -2,6 +2,7 @@ import { logout } from "../../services/team";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
+  Building2,
   Users,
   CalendarClock,
   CalendarCheck,
@@ -19,7 +20,7 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
+import { PERMISSIONS, PLATFORM_PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
 const shifts = { name: "Shifts", path: "/shifts", icon: CalendarClock, permission: PERMISSIONS.SHIFTS_VIEW };
@@ -52,6 +53,11 @@ const employeeMenuItems = [
 ];
 
 const workspaceMenus = {
+  [ROLES.PLATFORM_ADMIN]: [
+    { name: "Dashboard", path: "/platform", icon: LayoutDashboard, permission: PLATFORM_PERMISSIONS.PLATFORM_DASHBOARD_VIEW },
+    { name: "Company Management", path: "/platform/companies", icon: Building2, permission: PLATFORM_PERMISSIONS.COMPANIES_VIEW },
+    { name: "Profile", path: "/account", icon: UserRound, permission: PLATFORM_PERMISSIONS.PLATFORM_DASHBOARD_VIEW },
+  ],
   [ROLES.SUPER_ADMIN]: menuItems,
   [ROLES.HR]: menuItems,
   [ROLES.MANAGER]: employeeMenuItems,
@@ -64,7 +70,7 @@ function Sidebar({
   mobileOpen,
   setMobileOpen,
 }) {
-  const { role, company } = useWorkspace();
+  const { role, company, isPlatformAdmin } = useWorkspace();
   const roleMenuItems = workspaceMenus[role];
   if (!roleMenuItems) return null;
   const availableMenuItems = roleMenuItems.filter((item) => hasPermission(role, item.permission));
@@ -108,7 +114,7 @@ function Sidebar({
                 </h2>
 
                 <p className="mt-0.5 whitespace-nowrap text-[9px] font-semibold uppercase tracking-[1.6px] text-[var(--color-text-muted)]">
-                  Payroll Management
+                  {isPlatformAdmin ? "Platform Admin" : "Payroll Management"}
                 </p>
               </div>
             )}
@@ -149,7 +155,7 @@ function Sidebar({
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  end={item.path === "/"}
+                  end={item.path === "/" || item.path === "/platform"}
                   onClick={() => setMobileOpen(false)}
                   title={collapsed ? item.name : ""}
                   className={({ isActive }) => `
@@ -204,7 +210,7 @@ function Sidebar({
             })}
           </nav>
 
-          {!collapsed && (
+          {!collapsed && !isPlatformAdmin && (
             <div className="mt-8 border-t border-[var(--color-border)] px-3 pt-5">
               <p className="text-sm font-semibold [overflow-wrap:anywhere]">{company?.name || "Manage your workforce"}</p>
               {company?.code && <p className="mt-1 text-xs text-[var(--color-text-muted)] [overflow-wrap:anywhere]">{company.code}</p>}
