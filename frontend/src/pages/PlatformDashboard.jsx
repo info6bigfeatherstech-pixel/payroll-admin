@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { LayoutDashboard, Building2, CheckCircle2, CirclePause, LogOut, ShieldCheck, Users } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { hasPermission, PLATFORM_PERMISSIONS, ROLE_LABELS } from "../auth/permissions";
-import { usePlatformCompaniesQuery } from "../services/platformApi";
+import { companySortFields, usePlatformCompaniesQuery } from "../services/platformApi";
 import { logout } from "../services/team";
 
 const action = "inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-accent)] hover:bg-[var(--color-primary-hover)]";
@@ -28,13 +28,36 @@ function Metric({ icon: Icon, label, query, tone }) {
 }
 
 function Companies({ directory }) {
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState({ page: 1, pageSize: 20, sortBy: "createdAt", sortOrder: "desc" });
+  const { page, search: term } = filters;
+  const draft = search.trim();
+  const waiting = draft !== (term ?? "");
+  const filtered = Boolean(draft) || filters.isActive !== undefined;
+  // Retain the current subscription until the new term and page can be applied together.
+  useEffect(() => {
+    if (!draft || draft === term) return;
+    const timer = setTimeout(() => {
+      setFilters(previous => ({ ...previous, page: 1, search: draft }));
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [draft, term]);
+  function setPage(page) {
+    setFilters(previous => ({ ...previous, page }));
+  }
+  function changeFilters(changes) {
+    setFilters(previous => ({ ...previous, ...changes, page: 1 }));
+  }
+  function changeSearch(value) {
+    setSearch(value);
+    if (!value.trim()) changeFilters({ search: undefined });
+  }
   const options = { refetchOnMountOrArgChange: true };
-  const list = usePlatformCompaniesQuery({ page, pageSize: directory ? 20 : 5 }, options);
+  const list = usePlatformCompaniesQuery(directory ? filters : { page: 1, pageSize: 5 }, options);
   const counts = { ...options, skip: directory };
   const active = usePlatformCompaniesQuery({ pageSize: 1, isActive: true }, counts);
   const inactive = usePlatformCompaniesQuery({ pageSize: 1, isActive: false }, counts);
-  const { companies, totalPages } = list.currentData ?? {};
+  const { companies, total, totalPages } = list.currentData ?? {};
   return <>
     {!directory && <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Metric label="Registered companies" icon={Building2} query={list} tone="bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]" />
@@ -43,11 +66,48 @@ function Companies({ directory }) {
       <Metric label="Total users across companies" icon={Users} tone="bg-[var(--color-info-bg)] text-[var(--color-info)]" />
     </dl>}
     <section className="workspace-panel">
-      <h2 className="directory-title">{directory ? "All companies" : "Recent company registrations"}</h2>
-      {list.isError ? <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+      <h2 className="directory-title">{!directory ? "Recent company registrations" : draft ? "Search results" : "All companies"}</h2>
+      {directory && <div className="mt-4 grid gap-3 text-xs font-semibold text-[var(--color-text-secondary)] sm:grid-cols-2 xl:grid-cols-6">
+        <label className="min-w-0 sm:col-span-2">Search companies
+          <input type="search" className="form-control w-full" placeholder="Company name or code" maxLength={80}
+            value={search} onChange={event => changeSearch(event.target.value)} />
+        </label>
+        <label className="min-w-0">Status
+          <select className="form-control w-full" value={filters.isActive ?? ""}
+            onChange={({ target }) => changeFilters({ isActive: target.value === "" ? undefined : target.value === "true" })}>
+            <option value="">All Companies</option><option value="true">Active</option><option value="false">Inactive</option>
+          </select>
+        </label>
+        <label className="min-w-0">Sort by
+          <select className="form-control w-full" value={filters.sortBy} onChange={event => changeFilters({ sortBy: event.target.value })}>
+            {Object.entries(companySortFields).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0">Order
+          <select className="form-control w-full" value={filters.sortOrder} onChange={event => changeFilters({ sortOrder: event.target.value })}>
+            <option value="asc">Ascending</option><option value="desc">Descending</option>
+          </select>
+        </label>
+        <label className="min-w-0">Per page
+          <select className="form-control w-full" value={filters.pageSize} onChange={event => changeFilters({ pageSize: Number(event.target.value) })}>
+            {[10, 20, 50, 100].map(size => <option key={size}>{size}</option>)}
+          </select>
+        </label>
+        {filtered && <button className={secondary + " justify-self-start"} onClick={() => {
+          changeSearch("");
+          changeFilters({ isActive: undefined });
+        }}>Clear filters</button>}
+      </div>}
+      {directory && term && !waiting && !list.isError && companies && !list.isFetching &&
+        <p role="status" className="mt-4 break-words text-sm text-[var(--color-text-secondary)]">
+          <strong>{total} {total === 1 ? "match" : "matches"}</strong> for “{term}”
+        </p>}
+      {waiting || (term && list.isFetching) ? <p className="mt-4" role="status">Searching companies…</p> :
+        list.isError ? <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm">
         {list.error?.message || "Could not load companies."} <button className={secondary} onClick={list.refetch}>Retry</button>
       </div> : !companies ? <p className="mt-4" role="status">Loading companies…</p> :
-        !companies.length ? <p className="mt-4" role="status">{page === 1 ? "No companies registered yet." : "No companies on this page."}</p> :
+        !companies.length ? <p className="mt-4" role="status">{page > 1 ? "No companies on this page." :
+          filtered ? "No companies match your search or status filter." : "No companies registered yet."}</p> :
         <ul className="mt-3 divide-y divide-[var(--color-border)]">
           {companies.map(company => <li key={company.id} className="flex flex-wrap items-center gap-3 py-4 text-sm">
             <Building2 className="hidden text-[var(--color-text-secondary)] sm:block" size={20} aria-hidden="true" />
@@ -65,9 +125,9 @@ function Companies({ directory }) {
             </div>
           </li>)}
         </ul>}
-      {directory && (page > 1 || totalPages > 1) && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+      {directory && !waiting && !list.isFetching && !list.isError && companies && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
         <button className={secondary} disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-        Page {page}
+        <span role="status">{total} {total === 1 ? "company" : "companies"}{totalPages > 0 && ` · Page ${page} of ${totalPages}`}</span>
         <button className={secondary} disabled={!(page < totalPages)} onClick={() => setPage(page + 1)}>Next</button>
       </div>}
     </section>

@@ -28,6 +28,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
         if (id.endsWith("/services/team") || id.endsWith("/context/WorkspaceContext")) return "virtual:session";
         if (id.endsWith("/AdminLayout")) return "virtual:layout";
         if (id.endsWith("/Dashboard") || id.endsWith("/PlatformDashboard")) return;
+        if (importer.endsWith("/PlatformDashboard.jsx") && id.endsWith("/workforce")) return;
         if (id.includes("/components/dashboard/")) return "virtual:screen/" + id.split("/").at(-1);
         if (id.includes("/components/attendance/") || /\/(workforce|departmentApi|attendanceApi|leaveApi)$/.test(id)) return "virtual:queries";
         if (id.includes("/pages/") || id.endsWith("/Unavailable")) return "virtual:screen/" + id.split("/").at(-1);
@@ -120,6 +121,12 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     assert.equal(layout(Sidebar), "");
     for (const path of ["/platform", "/platform/companies"]) {
       const html = render(path);
+      if (path === "/platform/companies") {
+        for (const text of ["Company name or code", "All Companies", "Active", "Inactive", "Company Name",
+          "Company Code", "Registration Date", "Last Updated", "Ascending", "Descending", "Per page", "Loading companies"]) {
+          assert.ok(html.includes(text), text);
+        }
+      } else assert.doesNotMatch(html, /Search companies/);
       assert.deepEqual(links(html), ["/platform", "/platform/companies", "/account"]);
       assert.equal(html.match(/aria-current="page"/g)?.length, 1);
       assert.ok(!html.includes(company.name) && !html.includes(company.code));
