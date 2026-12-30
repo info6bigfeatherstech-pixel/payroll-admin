@@ -7,6 +7,7 @@ const statuses = [
   ["IN_PROGRESS", "In progress", "#438bcc"],
   ["ABSENT", "Absent", "var(--color-danger)"],
   ["LEAVE", "Leave", "#8b5cf6"],
+  ["SHORT_DAY", "Short day", "#0d9488"],
   ["HALF_DAY", "Half day", "var(--color-warning)"],
   ["MISSING_PUNCH", "Missing punch", "#b86197"],
   ["WEEKLY_OFF", "Weekly off", "var(--color-info)"],

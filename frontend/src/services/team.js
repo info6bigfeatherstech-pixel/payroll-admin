@@ -1,3 +1,5 @@
+import { closedMessage, monthConflict } from "./attendanceMonths.js";
+
 const base = (import.meta.env?.VITE_TEAM_API_BASE_URL || "http://localhost:4001/api/v1").replace(/\/+$/, "");
 
 // Only the server sets the HttpOnly refresh cookie. Never persist bearer credentials.
@@ -43,10 +45,17 @@ async function request(path, method = "GET", body, token) {
         .flat().filter(issue => typeof issue === "string" && issue.trim());
       if (issues.length) message = issues.join(" ");
     }
-    const error = new Error(message || "Request failed");
+    if ((path === "/leaves" || path.startsWith("/leaves/")) && response.status === 422 && result.details) {
+      const { formErrors, fieldErrors } = result.details;
+      const issues = [formErrors, ...Object.values(fieldErrors || {})].flat().filter(issue => typeof issue === "string" && issue.trim());
+      if (issues.length) message = issues.join(" ");
+    }
+    const closed = /^\/(attendance|punches|corrections|leaves)(\/|$)/.test(path) && monthConflict(response.status, result);
+    const error = new Error(closed ? closedMessage(closed) : message || "Request failed");
+    if (closed) error.details = { months: closed };
     error.status = response.status;
     error.code = result.code;
-    if ((path === "/companies" && method === "POST") || (path.startsWith("/companies/") && method === "PATCH")) {
+    if (path.startsWith("/months/") || (path === "/settings" && method === "PATCH") || (path === "/companies" && method === "POST") || (path.startsWith("/companies/") && method === "PATCH")) {
       error.details = result.details;
     }
     throw error;
@@ -183,6 +192,13 @@ export async function listAll(collection, loadPage = listPage) {
 }
 
 export async function readStatus(name) {
+  if (name === "months") {
+    const { data } = await teamRequest("/months/status", "GET");
+    if (data?.module !== name || typeof data.persistence !== "string" || !data.persistence.trim()) {
+      throw new Error("Invalid Month Closing status response.");
+    }
+    return "Persistence: " + data.persistence;
+  }
   const url = name === "health" || name === "ready"
     ? new URL("/" + name, new URL(base, window.location.origin))
     : base + "/" + name + "/status";

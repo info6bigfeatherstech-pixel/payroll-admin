@@ -1,3 +1,6 @@
+import { MonthNotice } from "../components/attendance/MonthGuard";
+import { useMonthGuard } from "../components/attendance/useMonthGuard";
+import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
 import WorkspacePicker from "../components/WorkspacePicker";
 import ReportPicker, { ReportMetrics } from "../components/reports/ReportPicker";
 import PageHeader from "../components/PageHeader";
@@ -27,13 +30,17 @@ function LoadError({ request }) {
   return <p role="alert" className="text-sm text-[var(--color-danger)]">{request.error.message} <button className="underline" onClick={request.refetch}>Retry</button></p>;
 }
 
-export default function Attendance({ report = false }) {
-  const { role } = useWorkspace();
+export default function Attendance(props) {
+  return <CompanyTimeBoundary><AttendanceContent {...props} /></CompanyTimeBoundary>;
+}
+
+function AttendanceContent({ report = false }) {
+  const { timezone, role } = useWorkspace();
   const canCorrect = !report && hasPermission(role, PERMISSIONS.ATTENDANCE_CORRECT);
   const [history, setHistory] = useState(null);
   const canCreate = !report && hasPermission(role, PERMISSIONS.ATTENDANCE_CREATE);
   const canExport = hasPermission(role, report ? PERMISSIONS.REPORTS_EXPORT : PERMISSIONS.ATTENDANCE_EXPORT);
-  const [selectedDate, setSelectedDate] = useState(officeDate);
+  const [selectedDate, setSelectedDate] = useState(() => officeDate(timezone));
   const [headerActions, setHeaderActions] = useState(null);
   const [monthly, setMonthly] = useState(false);
   const [punches, setPunches] = useState(false);
@@ -43,8 +50,10 @@ export default function Attendance({ report = false }) {
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
   const collection = punches ? "punches" : "attendance";
-  const valid = !!selectedDate && selectedDate <= officeDate();
-  const options = { skip: !!history || monthly || !valid, refetchOnMountOrArgChange: true, pollingInterval: selectedDate === officeDate() ? 60000 : 0 };
+  const valid = !!selectedDate && selectedDate <= officeDate(timezone);
+  const options = { skip: !!history || monthly || !valid, refetchOnMountOrArgChange: true, pollingInterval: selectedDate === officeDate(timezone) ? 60000 : 0 };
+  const actionDate = valid && !history && !monthly ? selectedDate : officeDate(timezone);
+  const guard = useMonthGuard(actionDate, actionDate, { enabled: canCreate || canCorrect });
   const records = useDailyRecordsQuery({ collection, date: selectedDate }, options);
   const summary = useDailyRecordsQuery({ collection: "attendance/summary", date: selectedDate }, { ...options, skip: !!history || monthly || punches || !valid });
   const rows = filterRecords(records.currentData || [], query, filter, punches, punchStatus);
@@ -65,6 +74,7 @@ export default function Attendance({ report = false }) {
     setNotice(null);
   }
   function open(mode) {
+    if (guard.blocked) return;
     setNotice(null);
     setDialog({ mode });
   }
@@ -74,7 +84,7 @@ export default function Attendance({ report = false }) {
     setDialog(null);
   }
   function handleExport() {
-    const blob = new Blob(["\uFEFF", csvText(rows, punches)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF", csvText(rows, punches, timezone)], { type: "text/csv;charset=utf-8" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = collection + "-" + selectedDate + ".csv";
@@ -87,25 +97,26 @@ export default function Attendance({ report = false }) {
         title={report ? "Attendance and Leave Reports" : "Attendance Management"}
         description={report ? "Filter attendance, punch logs or leave requests and export matching records." : "Monitor daily attendance, review shifts and track employee punches."}>
         <div ref={setHeaderActions} className="flex flex-wrap items-center gap-3">
-            {canCreate && <button
+            {canCreate && <button disabled={guard.blocked}
               onClick={() => open("manual")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
+              className="disabled:opacity-50 flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
             >
               <Plus size={16} />
               Add Manual Punch
             </button>}
-            {canCreate && <button
+            {canCreate && <button disabled={guard.blocked}
               onClick={() => open("calculate")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
+              className="disabled:opacity-50 flex items-center justify-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-sm font-semibold text-[var(--color-text-secondary)] transition hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)]"
             >
               <Calculator size={16} />
               Calculate Attendance
             </button>}
 
-            {canCorrect && <button className="rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-accent)]" onClick={() => open("add")}>Add Correction</button>}
+            {canCorrect && <button disabled={guard.blocked} className="disabled:opacity-50 rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-accent)]" onClick={() => open("add")}>Add Correction</button>}
             {canExport && !history && !monthly && <ExportButton disabled={!rows.length || !!records.error} onClick={handleExport} />}
           </div>
       </PageHeader>
+      {(canCreate || canCorrect) && <MonthNotice guard={guard} />}
 
       {report ? <ReportPicker active={monthly ? 2 : Number(punches)} onChange={index => {
         changeView(index === 1, selectedDate);
@@ -128,7 +139,7 @@ export default function Attendance({ report = false }) {
           </h2>
 
           <p className="mt-1 text-sm text-[var(--color-text-muted)]">
-            {punches ? "Punches recorded on the selected office date (IST)." : "Summary and employee records by shift date (IST)."}
+            {punches ? "Punches recorded on the selected office date (" + timezone + ")." : "Summary and employee records by shift date (" + timezone + ")."}
           </p>
         </div>
 
@@ -149,7 +160,7 @@ export default function Attendance({ report = false }) {
               id="attendance-date"
               type="date"
               value={selectedDate}
-              max={officeDate()} onChange={e => changeView(punches, e.target.value)}
+              max={officeDate(timezone)} onChange={e => changeView(punches, e.target.value)}
               className="mt-0.5 w-full border-none bg-transparent text-sm font-semibold text-[var(--color-text-secondary)] outline-none"
             />
           </div>
@@ -167,7 +178,7 @@ export default function Attendance({ report = false }) {
         ]} />}
         {records.error ? <LoadError request={records} /> : records.currentData ?
           <AttendanceTable key={collection + selectedDate} records={rows} punches={punches} query={query} setQuery={setQuery}
-            onCorrect={canCorrect ? (mode, row) => setDialog({ mode, row }) : null}
+            correctionDisabled={guard.blocked} onCorrect={canCorrect ? (mode, row) => setDialog({ mode, row }) : null}
             onHistory={report ? null : showHistory}
             punchStatus={punchStatus} setPunchStatus={setPunchStatus}
             filter={filter} setFilter={setFilter} onView={id => setDialog({ mode: "view", id })} /> :
@@ -176,13 +187,13 @@ export default function Attendance({ report = false }) {
       </>}
       {dialog?.mode === "view" && <RecordDetails onCorrect={canCorrect && punches ? (mode, row) => setDialog({ mode, row }) : null} collection={collection} id={dialog.id} onClose={() => setDialog(null)} />}
       {canCorrect && ["add", "ignore", "restore"].includes(dialog?.mode) &&
-        <CorrectionForm action={dialog.mode} row={dialog.row} date={valid ? selectedDate : officeDate()}
+        <CorrectionForm action={dialog.mode} row={dialog.row} date={actionDate}
           onClose={() => setDialog(null)} onSaved={item => {
             changeView(true, item.punch.officeDate);
             setDialog(null);
             setNotice({ text: "Correction saved. Attendance recalculated for shift " + item.shiftDate + "." });
           }} />}
       {canCreate && ["manual", "calculate"].includes(dialog?.mode) && <AttendanceForm manual={dialog.mode === "manual"}
-        date={valid ? selectedDate : officeDate()} onClose={() => setDialog(null)} onSaved={saved} />}
+        date={actionDate} onClose={() => setDialog(null)} onSaved={saved} />}
     </div>;
 }

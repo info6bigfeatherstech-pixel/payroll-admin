@@ -61,7 +61,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
           export const refreshSession = () => {};
           export const logout = () => {};
           export const WorkspaceProvider = ({ children }) => children;
-          export const useWorkspace = () => ({ user, ...workspaceIdentity(user), activeEmployeeId: "linked", employee: { fullName: "Linked User" } });
+          export const useWorkspace = () => ({ user, ...workspaceIdentity(user), timezone: "UTC", activeEmployeeId: "linked", employee: { fullName: "Linked User" } });
         `;
         if (id.startsWith("virtual:screen/")) return `
           export default props => props.passwordRequired ? "password" : props.limited ? "limited" : "${id.split("/").at(-1)}";
@@ -85,7 +85,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     createElement(StaticRouter, { location }, createElement(component, props)));
   const links = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   const company = { id: "company", name: "LongCompanyName".repeat(7), code: "WORKSPACE_01" };
-  const staff = ["/", "/employees", "/departments", "/shifts", "/attendance", "/tasks", "/payroll",
+  const staff = ["/", "/employees", "/departments", "/shifts", "/attendance", "/month-closing", "/tasks", "/payroll",
     "/leaves", "/reports", "/access", "/settings"];
   const menus = {
     ADMIN: staff,
@@ -217,12 +217,15 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     check(null, path, ["/login", "AuthPage"]);
   }
   for (const path of ["/", "/access", "/employees", "/departments", "/designations", "/settings",
-    "/shifts", "/attendance", "/tasks", "/payroll", "/reports", "/leaves", "/employee/profile"]) {
+    "/shifts", "/attendance", "/month-closing", "/tasks", "/payroll", "/reports", "/leaves", "/employee/profile"]) {
     check("PLATFORM_ADMIN", path, ["/platform", "PlatformDashboard"]);
   }
   check("PLATFORM_ADMIN", "/account", ["Account"]);
   check("PLATFORM_ADMIN", "/account", ["password"], { mustChangePassword: true });
   check("PLATFORM_ADMIN", "/platform", ["password"], { mustChangePassword: true });
+  for (const code of ["ADMIN", "HR"]) check(code, "/month-closing", ["MonthClosing"]);
+  for (const code of ["MANAGER", "EMPLOYEE"]) check(code, "/month-closing", ["/", "Dashboard"]);
+  check(null, "/month-closing", ["/login", "AuthPage"]);
   check("ADMIN", "/access", ["Access"]);
   check("HR", "/settings", ["Settings"]);
   check("HR", "/employees", ["Employees"]);

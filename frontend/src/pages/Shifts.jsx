@@ -1,3 +1,4 @@
+import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
 import WorkspacePicker from "../components/WorkspacePicker";
 import PageHeader from "../components/PageHeader";
 import { officeDate } from "../services/attendanceData";
@@ -40,7 +41,8 @@ function ShiftRow({ shift, manage, open }) {
 }
 
 function AssignmentRow({ item }) {
-  const today = officeDate();
+  const { timezone } = useWorkspace();
+  const today = officeDate(timezone);
   return <tr>
     <td className={cell}><strong>{item.employee.fullName}</strong><p className={muted}>{item.employee.employeeCode}</p></td>
     <td className={cell}>{item.shift.name}<p className={muted}>{item.shift.startTime} - {item.shift.endTime}</p></td>
@@ -51,6 +53,7 @@ function AssignmentRow({ item }) {
 }
 
 function ShiftList({ assignments, manage, open }) {
+  const { timezone } = useWorkspace();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -59,7 +62,7 @@ function ShiftList({ assignments, manage, open }) {
   const term = useSearch(search);
   const people = useReportingManagersQuery(undefined, { skip: !assignments });
   const shifts = useShiftOptionsQuery(undefined, { skip: !assignments });
-  const [date, setDate] = useState(officeDate);
+  const [date, setDate] = useState(() => officeDate(timezone));
   const current = useCurrentShiftQuery({ employeeId, date }, { skip: !employeeId || !date, refetchOnMountOrArgChange: true });
   const filter = assignments ? { ...(employeeId && { employeeId }), ...(shiftId && { shiftId }) } :
     { ...(term && { search: term }), ...(status && { isActive: status }) };
@@ -122,7 +125,11 @@ function ShiftList({ assignments, manage, open }) {
   </>;
 }
 
-export default function Shifts() {
+export default function Shifts(props) {
+  return <CompanyTimeBoundary><ShiftsContent {...props} /></CompanyTimeBoundary>;
+}
+
+function ShiftsContent() {
   const { role } = useWorkspace();
   const manage = hasPermission(role, PERMISSIONS.SHIFTS_MANAGE);
   const [dialog, setDialog] = useState(null);

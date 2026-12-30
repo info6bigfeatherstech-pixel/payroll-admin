@@ -1,3 +1,6 @@
+import { leavePartLabel } from "../../services/leaveDuration";
+import { calendarLabelDate, companyStamp } from "../../utils/companyTime";
+import { useWorkspace } from "../../context/WorkspaceContext";
 import { ArrowRight, Ban, CalendarDays, Check, History, CircleCheck, CircleX, Clock3, MessageSquareText, Send } from "lucide-react";
 
 const states = {
@@ -7,21 +10,21 @@ const states = {
   CANCELLED: ["Cancelled", Ban, "bg-slate-100 text-slate-700 ring-slate-200"],
 };
 
-const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
-const fullDate = value => date.format(new Date(value));
+const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const fullDate = value => date.format(calendarLabelDate(value));
 
-const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "Asia/Kolkata" });
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
 
 function LeaveDate({ value, label }) {
   return <div className="min-w-0">
     <p className="text-[11px] font-semibold uppercase tracking-wider text-[#77612c]">{label}</p>
     <time dateTime={value} className="mt-1 block text-base font-bold tracking-tight">{fullDate(value)}</time>
-    <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">{weekday.format(new Date(value))}</p>
+    <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">{weekday.format(calendarLabelDate(value))}</p>
   </div>;
 }
 
 function Activity({ icon: Icon, title, person, at, note, color }) {
+  const { timezone } = useWorkspace();
   return <li className="group relative flex items-start gap-3 pb-5 last:pb-0">
     <span aria-hidden="true" className="absolute inset-y-0 left-4 border-l border-[var(--color-border-hover)] group-last:hidden" />
     <span className={"relative grid size-8 shrink-0 place-items-center rounded-full ring-4 ring-white " + color}>
@@ -34,7 +37,7 @@ function Activity({ icon: Icon, title, person, at, note, color }) {
           {person && <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">{person.fullName}</p>}
         </div>
         <time className="text-xs tabular-nums text-[var(--color-text-secondary)] sm:text-right" dateTime={at}>
-          {fullDate(at)} <span className="mt-0.5 sm:block">{time.format(new Date(at))} IST</span>
+          {timezone ? companyStamp(at, timezone, { dateStyle: "medium" }) : "Timezone unavailable"} <span className="mt-0.5 sm:block">{timezone && companyStamp(at, timezone, { hour: "numeric", minute: "2-digit", hour12: true })} {timezone}</span>
         </time>
       </div>
       {note && <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[var(--color-surface-secondary)] p-3 text-sm">{note}</p>}
@@ -46,7 +49,7 @@ export default function RequestSummary({ row }) {
   const [status, StatusIcon, tone] = states[row.status] || [row.status, Clock3, "bg-stone-100"];
   const { employee, leaveType } = row;
   const initials = employee.fullName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
-  const part = { FIRST_HALF: "First half", SECOND_HALF: "Second half" }[row.dayPart];
+  const part = leavePartLabel(row);
   const range = row.from !== row.to;
   return <>
     <section className="overflow-hidden rounded-3xl border border-[var(--color-border)] bg-white shadow-sm [overflow-wrap:anywhere]">
@@ -75,9 +78,9 @@ export default function RequestSummary({ row }) {
             </>}
           </div>
           <div className="flex max-w-[8rem] flex-wrap items-baseline justify-center gap-x-1.5 rounded-2xl bg-[var(--color-primary)] px-4 py-3 text-center text-white shadow-sm sm:ml-4">
-            <span className="sr-only">Duration</span>
+            <span className="w-full text-xs text-stone-200">Leave charge</span>
             <strong className="text-2xl leading-tight text-[var(--color-accent)]">{row.days}</strong>
-            <span className="text-sm font-medium">{Number(row.days) === 1 || part ? "day" : "days"}</span>
+            <span className="text-sm font-medium">{Number(row.days) === 1 ? "day" : "days"}</span>
             {part && <span className="mt-1 w-full text-xs text-stone-200">{part}</span>}
           </div>
         </div>

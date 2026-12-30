@@ -9,12 +9,12 @@ test("weeks start Monday and cross calendar years", () => {
 });
 
 test("weekly totals use backend present-day equivalents and explicit absences", () => {
-  const date = "2026-12-28";
-  const records = ["PRESENT", "ABSENT", "HALF_DAY", "WEEKLY_OFF", "MISSING_PUNCH", "IN_PROGRESS"]
-    .map(status => ({ date, status }));
-  const result = weeklyCounts(weekDates(date), records);
-  assert.deepEqual(result[0], { day: "Mon", present: 1.5, absent: 1, leave: 0 });
-  assert.equal(result[1].absent, 0);
+  const result = weeklyCounts([[
+    { totalDays: 3, lateDays: 0, presentDays: 1.5, counts: { PRESENT: 1, HALF_DAY: 1, ABSENT: 1 } },
+    { totalDays: 1, lateDays: 1, presentDays: 0.6, counts: { SHORT_DAY: 1 } },
+  ], []]);
+  assert.deepEqual(result[0], { day: "Mon", present: 2.1, shortDay: 1, absent: 1, leave: 0 });
+  assert.deepEqual(result[1], { day: "Tue", present: 0, shortDay: 0, absent: 0, leave: 0 });
 });
 
 test("office times and late arrivals map to existing history fields", () => {
@@ -32,5 +32,11 @@ test("personal history shows approved leave separately from attendance status", 
   assert.equal(partial.status, "Half Day");
   assert.equal(partial.leave, "Second half leave");
   assert.equal(formatDay({ status: "HALF_DAY" }).leave, undefined);
-  assert.deepEqual(weeklyCounts([full.date], [full])[0], { day: "Mon", present: 0, absent: 0, leave: 1 });
+  assert.deepEqual(weeklyCounts([[{ totalDays: 1, lateDays: 0, counts: { LEAVE: 1 } }]])[0], { day: "Mon", present: 0, shortDay: 0, absent: 0, leave: 1 });
+});
+
+test("late short days retain the calculated status and worked time in employee history", () => {
+  const day = formatDay({ status: "SHORT_DAY", lateMinutes: 15, workedMinutes: 327 });
+  assert.equal(day.status, "Short Day");
+  assert.equal(day.workingHours, "5h 27m");
 });

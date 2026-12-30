@@ -71,8 +71,9 @@ export const leaveApi = api.enhanceEndpoints({ addTagTypes: [...typeTags, "Atten
         page("/leaves", { page: number, pageSize: 100, filters: { from, to } })), "LeaveRequest"),
       leaveRequests: read(args => page(root(args?.own), args), "LeaveRequest"),
       leaveRequest: read(args => data(requestPath(args)), "LeaveRequest"),
-      createLeaveRequest: write(({ own, employeeId, leaveTypeId, from, to, dayPart, reason }) => {
+      createLeaveRequest: write(({ own, employeeId, leaveTypeId, from, to, dayPart, hours, reason }) => {
         const body = { leaveTypeId, from, to, dayPart, reason: reason.trim() };
+        if (dayPart === "HOURLY") body.hours = Number(hours);
         if (!own) body.employeeId = employeeId;
         return data(root(own), "POST", body);
       }, requestTags),

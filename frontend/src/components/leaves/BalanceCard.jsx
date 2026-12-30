@@ -1,3 +1,4 @@
+import { balanceDays } from "../../services/leaveAllocation";
 import { CalendarPlus, PencilLine } from "lucide-react";
 import { action } from "../DirectoryDialog";
 
@@ -11,7 +12,7 @@ export default function BalanceCard({ type, balance, disabled, onEdit }) {
     </header>
     <div className="mt-auto pt-5">
       <p className="flex flex-wrap items-baseline gap-2 text-sm text-[var(--color-text-secondary)]">
-        <strong className={"text-3xl tabular-nums " + (available > 0 ? "text-emerald-700" : "text-[var(--color-text-primary)]")}>{available}</strong>
+        <strong className={"text-3xl tabular-nums " + (available > 0 ? "text-emerald-700" : "text-[var(--color-text-primary)]")}>{balanceDays(available)}</strong>
         {Number(available) === 1 ? "day available" : "days available"}
       </p>
       <div aria-hidden="true" className="mt-3 flex h-2 overflow-hidden rounded-full bg-stone-100">
@@ -25,10 +26,10 @@ export default function BalanceCard({ type, balance, disabled, onEdit }) {
         {[["Allocated", allocated], ["Used", used, "bg-stone-700"], ["Pending", pending, "bg-amber-400"]].map(([label, value, color]) =>
           <div key={label}>
             <dt>{color && <span className={"mr-1 inline-block size-2 rounded-full " + color} />}{label}</dt>
-            <dd className="mt-1 text-lg font-bold tabular-nums text-[var(--color-text-primary)]">{value}</dd>
+            <dd className="mt-1 text-lg font-bold tabular-nums text-[var(--color-text-primary)]">{balanceDays(value)}</dd>
           </div>)}
       </dl>
-      {onEdit && type.isActive && <button className={action + " flex min-h-11 w-full items-center justify-center gap-2"} disabled={disabled} onClick={onEdit}>
+      {onEdit && type.isActive && type.isPaid && <button className={action + " flex min-h-11 w-full items-center justify-center gap-2"} disabled={disabled} onClick={onEdit}>
         <EditIcon size={16} aria-hidden="true" />{balance ? "Update allocation" : "Allocate days"}<span className="sr-only"> for {type.name}</span>
       </button>}
       {type.isActive === false && <p className="min-h-11 text-sm text-stone-500">Inactive leave type</p>}

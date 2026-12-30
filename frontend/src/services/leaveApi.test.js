@@ -11,7 +11,13 @@ async function setup(t, respond) {
     assert.equal(options.headers.Authorization, "Bearer test");
     const path = url.split("/api/v1")[1];
     calls.push([options.method, path, options.body && JSON.parse(options.body)]);
-    if (respond) return Response.json(respond(new URL(path, "https://test.invalid")));
+    if (path === "/leaves/me" && options.body && JSON.parse(options.body).reason === "Shift conflict") {
+      return Response.json({ success: false, message: "Hourly leave exceeds shift" }, { status: 409 });
+    }
+    if (respond) {
+      const result = respond(new URL(path, "https://test.invalid"));
+      return result instanceof Response ? result : Response.json(result);
+    }
     if (path.endsWith("/bad/reject")) return Response.json({ success: false, message: "Note required" }, { status: 400 });
     return Response.json({ success: true, data: path.includes("page=") ? [] : { id: "x" }, meta: { total: 12, totalPages: 1 } });
   });
@@ -63,6 +69,25 @@ test("personal routes omit management fields and requests refresh balances", asy
     await run("cancelLeave", { own, id: "x" });
     assert.deepEqual(calls[0], ["POST", root + "/x/cancel", {}]);
   }
+});
+
+test("hourly and short requests use authenticated self and management payloads", async t => {
+  const { run, calls } = await setup(t);
+  const base = { leaveTypeId: "cl", from: "2026-12-28", to: "2026-12-28", reason: "Travel" };
+  for (const own of [true, false]) {
+    for (const dayPart of ["HOURLY", "SHORT"]) {
+      await run("createLeaveRequest", { ...base, employeeId: "e", own, dayPart, hours: "1.25" });
+      const expected = { ...base, dayPart };
+      if (!own) expected.employeeId = "e";
+      if (dayPart === "HOURLY") expected.hours = 1.25;
+      assert.deepEqual(calls.at(-1), ["POST", own ? "/leaves/me" : "/leaves", expected]);
+    }
+  }
+  await run("leaveRequests", { own: true });
+  calls.length = 0;
+  await assert.rejects(run("createLeaveRequest", { ...base, own: true, dayPart: "HOURLY", hours: 2, reason: "Shift conflict" }),
+    { status: 409, message: "Hourly leave exceeds shift" });
+  assert.equal(calls.length, 1);
 });
 
 test("decisions trim notes and failed mutations preserve cached requests", async t => {
@@ -156,4 +181,42 @@ test("leave report loads every page with the same date range", async t => {
   assert.deepEqual(rows, [{ id: "1" }, { id: "2" }]);
   assert.deepEqual(calls.map(([, path]) => path), [1, 2].map(n =>
     "/leaves?page=" + n + "&pageSize=100&from=2026-12-01&to=2026-12-31"));
+});
+
+test("quarter-step allocations send the annual total without computed balance fields", async t => {
+  const { run, calls } = await setup(t);
+  for (const allocated of [0.25, 0.5, 0.75]) {
+    const body = { employeeId: "e", leaveTypeId: "cl", year: 2026, allocated };
+    await run("setLeaveBalance", body);
+    assert.deepEqual(calls.at(-1), ["PUT", "/leaves/balances", body]);
+  }
+});
+
+test("application, approval and rejection refresh both subscribed balances", async t => {
+  const { run, calls } = await setup(t);
+  await run("leaveBalances", { own: true, userId: "u", year: 2026 });
+  await run("leaveBalances", { employeeId: "e", year: 2026 });
+  for (const mutation of ["createLeaveRequest", "approveLeave", "rejectLeave"]) {
+    calls.length = 0;
+    await run(mutation, mutation === "createLeaveRequest"
+      ? { own: true, leaveTypeId: "cl", dayPart: "SHORT", from: "2026-12-28", to: "2026-12-28", reason: "Travel" }
+      : { id: "l", note: "Reviewed" });
+    assert.deepEqual(calls.filter(([method]) => method === "GET").map(([, path]) => path).sort(),
+      ["/leaves/balances?employeeId=e&year=2026", "/leaves/me/balances?year=2026"]);
+  }
+});
+
+test("allocation validation, insufficient balance and overlap errors reach the form", async t => {
+  const messages = ["Not enough leave balance for 2026", "This leave overlaps another pending or approved request"];
+  const { run } = await setup(t, url => url.pathname.endsWith("/balances")
+    ? Response.json({ success: false, message: "Validation failed", details: {
+      fieldErrors: { allocated: ["Allocated days must be in 0.25-day steps"] },
+    } }, { status: 422 })
+    : Response.json({ success: false, message: messages.shift() }, { status: 409 }));
+  await assert.rejects(run("setLeaveBalance", { allocated: 0.1, year: 2026, employeeId: "e", leaveTypeId: "cl" }),
+    { status: 422, message: "Allocated days must be in 0.25-day steps" });
+  for (const message of [...messages]) {
+    await assert.rejects(run("createLeaveRequest", { own: true, leaveTypeId: "cl", dayPart: "FIRST_HALF",
+      from: "2026-12-28", to: "2026-12-28", reason: "Travel" }), { status: 409, message });
+  }
 });

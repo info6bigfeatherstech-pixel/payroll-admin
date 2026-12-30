@@ -13,6 +13,7 @@ import { officeDate } from "../services/attendanceData";
 import Unavailable from "../components/Unavailable";
 
 const attendanceStatusStyles = {
+  "Short Day": "bg-teal-50 text-teal-800",
   "In Progress": "bg-amber-50 text-amber-800",
   Leave: "bg-violet-100 text-violet-800",
   Present: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
@@ -80,9 +81,9 @@ function AttendanceEntry({ record, onView, today }) {
 }
 
 export default function EmployeeDashboard() {
-  const { role, user, employee, employeeLoading, retryEmployee } = useWorkspace();
+  const { timezone, role, user, employee, employeeLoading, retryEmployee } = useWorkspace();
   const [detailId, setDetailId] = useState(null);
-  const date = officeDate();
+  const date = officeDate(timezone);
   const today = formatDate(date, { day: "numeric", month: "long", year: "numeric" });
   const options = { skip: !employee, refetchOnMountOrArgChange: true, pollingInterval: 60000 };
   const recent = useRecentAttendanceQuery({ userId: user.id, today: date }, options);
@@ -97,7 +98,7 @@ export default function EmployeeDashboard() {
   const canViewLeave = hasPermission(role, PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW);
   const stats = [
     { label: "Hours worked", value: summary ? duration(summary.workedMinutes) : state, detail: "Finalized days this month", icon: Hourglass, tone: "bg-amber-100 text-amber-800" },
-    { label: "Present days", value: summary?.presentDays ?? state, detail: "This month, including half days", icon: CalendarCheck, tone: "bg-[var(--color-success-bg)] text-[var(--color-success)]" },
+    { label: "Present days", value: summary?.presentDays ?? state, detail: "This month, including half and short days", icon: CalendarCheck, tone: "bg-[var(--color-success-bg)] text-[var(--color-success)]" },
     { label: "Late arrivals", value: summary?.lateDays ?? state, detail: "Finalized days this month", icon: Clock3, tone: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]" },
     { label: "Leave days", value: summary ? leaveDays(summary) : state, detail: "Full days this month", icon: CalendarDays, tone: "bg-violet-100 text-violet-800" },
     { label: "Absent days", value: summary?.counts.ABSENT ?? state, detail: "This month", icon: Users, tone: "bg-[var(--color-info-bg)] text-[var(--color-info)]" },
@@ -140,7 +141,7 @@ export default function EmployeeDashboard() {
               View self history <ArrowUpRight size={15} />
             </Link>
           </header>
-          <p className="text-xs text-[var(--color-text-secondary)]">Times in IST. Select a day to view shift and punch details.</p>
+          <p className="text-xs text-[var(--color-text-secondary)]">Times in {timezone}. Select a day to view shift and punch details.</p>
           {employeeAttendance.length ? <div className="space-y-3">
             {employeeAttendance.slice(0, 5).map(record => <AttendanceEntry key={record.id} record={record} today={record.date === date} onView={setDetailId} />)}
           </div> : <p className="rounded-xl bg-[var(--color-surface-secondary)] px-3 py-4 text-sm">{attendanceMessage}</p>}

@@ -28,7 +28,7 @@ test("platform and company administrators have disjoint permission sets", () => 
   const platform = Object.values(PLATFORM_PERMISSIONS);
   assert.deepEqual(platform, ["platform.dashboard.view", "companies.view", "companies.create", "companies.edit"]);
   assert.deepEqual(getPermissionsForRole(ROLES.PLATFORM_ADMIN), platform);
-  assert.equal(Object.keys(PERMISSIONS).length, 53);
+  assert.equal(Object.keys(PERMISSIONS).length, 54);
   assert.deepEqual(getPermissionsForRole(ROLES.SUPER_ADMIN), Object.values(PERMISSIONS));
   for (const permission of Object.values(PERMISSIONS)) {
     assert.equal(hasPermission(ROLES.PLATFORM_ADMIN, permission), false);
@@ -45,7 +45,7 @@ test("HR, manager and employee retain their complete company permission lists", 
       "access.view", "dashboard.view", "employees.view",
       "employees.create", "employees.edit", "employees.delete",
       "employees.documents.manage", "shifts.view", "shifts.manage",
-      "attendance.view", "attendance.create", "attendance.correct",
+      "attendance.view", "months.manage", "attendance.create", "attendance.correct",
       "tasks.view", "tasks.create", "tasks.edit",
       "tasks.delete", "tasks.status.update", "leaves.view",
       "leaves.approve", "leaves.reject", "leaves.create",

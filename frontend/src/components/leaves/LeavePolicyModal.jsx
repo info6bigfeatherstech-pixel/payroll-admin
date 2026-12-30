@@ -29,6 +29,8 @@ export default function LeavePolicyModal({ type, toggle, onClose, onSaved }) {
         description: form.get("description").trim() || null,
         isPaid: form.has("isPaid"),
         allowHalfDay: form.has("allowHalfDay"),
+        allowShortLeave: form.has("allowShortLeave"),
+        allowHourlyLeave: form.has("allowHourlyLeave"),
       };
       if (body.name.length < 2) return setError("Enter a name of at least two characters.");
       if (type) await update({ id: type.id, ...body }).unwrap();
@@ -54,8 +56,10 @@ export default function LeavePolicyModal({ type, toggle, onClose, onSaved }) {
           <FormSection title="Leave rules" icon={SlidersHorizontal}>
             <label><input type="checkbox" name="isPaid" defaultChecked={type?.isPaid ?? true} /> Paid leave</label>
             <label><input type="checkbox" name="allowHalfDay" defaultChecked={type?.allowHalfDay ?? true} /> Allow half days</label>
+            <label><input type="checkbox" name="allowShortLeave" defaultChecked={type?.allowShortLeave} /> Allow short leave</label>
+            <label><input type="checkbox" name="allowHourlyLeave" defaultChecked={type?.allowHourlyLeave} /> Allow hourly leave</label>
           </FormSection>
-          <p className="form-hint">These two rules are locked once a request or balance exists for this type.</p>
+          <p className="form-hint">Company settings also apply. These rules are locked once a request or balance exists for this type.</p>
         </>}
         {error && <p role="alert" className="text-[var(--color-danger)]">{error}</p>}
       </div>

@@ -1,25 +1,38 @@
+import { MonthNotice } from "./MonthGuard";
+import { useMonthGuard } from "./useMonthGuard";
+import { useWorkspace } from "../../context/WorkspaceContext";
 import { CalendarDays, Clock3, Coffee, Fingerprint, LogIn, LogOut, RotateCcw, ScanLine, Timer } from "lucide-react";
 import DirectoryDialog from "../DirectoryDialog";
 import { useShiftPunchesQuery, useAttendanceDetailQuery } from "../../services/attendanceApi";
-import { officeDate } from "../../services/attendanceData";
+import { calendarLabelDate, calendarDate, officeDate } from "../../utils/companyTime";
 import { punchShift, punchHistory, checkout, phase, shiftEnd, label, leaveLabel, punchTime } from "../../services/attendanceRecords";
 import "./AttendanceDetails.css";
 
 function PunchDay({ row }) {
-  const scope = punchShift(row);
+  const { timezone } = useWorkspace();
+  let scope;
+  try {
+    scope = punchShift(row, timezone);
+  } catch (error) {
+    return <p role="alert">{error.message}</p>;
+  }
+  return <ShiftPunches scope={scope} row={row} timezone={timezone} />;
+}
+
+function ShiftPunches({ scope, row, timezone }) {
   const { currentData, error, refetch, fulfilledTimeStamp } = useShiftPunchesQuery(scope, {
     skip: !scope.employeeId, pollingInterval: 60000,
   });
   if (!scope.employeeId) return <p>Employee unavailable.</p>;
   if (error) return <p role="alert">Could not load punches. <button onClick={refetch} className="underline">Retry</button></p>;
   if (!currentData) return <p role="status">Loading history...</p>;
-  const finalized = scope.endsAt != null ? fulfilledTimeStamp >= scope.endsAt : scope.date < officeDate();
+  const finalized = scope.endsAt != null ? fulfilledTimeStamp >= scope.endsAt : scope.date < officeDate(timezone);
   return <PunchTimeline entries={currentData.filter(entry => !entry.isIgnored)} date={scope.date} shift={row.shift} finalized={finalized} selectedId={row.id} />;
 }
 
 const icons = { in: LogIn, out: LogOut, break: Coffee, return: RotateCcw, repeat: ScanLine };
-const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-const dateText = date => date ? dateFormat.format(new Date(date)) : "--";
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const dateText = date => date ? dateFormat.format(calendarLabelDate(date)) : "--";
 function minutes(value) {
   if (value == null) return "--";
   if (value < 60) return value + " min";
@@ -32,8 +45,8 @@ function Metrics({ items }) {
 }
 
 function PunchTimeline({ entries, date, shift, finalized, selectedId }) {
-  const { events, completed, breaks, breakMinutes } = punchHistory(entries || [], finalized, shift);
-  const nextDay = Date.parse(date + "T00:00:00+05:30") + 86400000;
+  const { timezone } = useWorkspace();
+  const { events, completed, breaks, breakMinutes } = punchHistory(entries || [], finalized, shift, timezone);
   return <section className="log-panel">
     <div className="log-heading">
       <h3><Fingerprint size={17} /> Punch timeline</h3>
@@ -49,8 +62,8 @@ function PunchTimeline({ entries, date, shift, finalized, selectedId }) {
           const title = entry.kind === "out" ? "Office check-out" : entry.kind === "return"
             ? entry.title.split(" (")[0] : entry.title;
           return <li key={id} data-kind={entry.kind} aria-current={selected || undefined}>
-            <time dateTime={entry.punchedAt}>{punchTime(entry)}
-              {Date.parse(entry.punchedAt) >= nextDay && <small>Next day</small>}
+            <time dateTime={entry.punchedAt}>{punchTime(entry, timezone)}
+              {calendarDate(entry.punchedAt, timezone) > date && <small>Next day</small>}
             </time>
             <span className="log-marker"><Icon size={15} aria-hidden="true" /></span>
             <div className="log-event-body">
@@ -76,6 +89,7 @@ function PunchTimeline({ entries, date, shift, finalized, selectedId }) {
 }
 
 function RecordInfo({ row, punch }) {
+  const { timezone } = useWorkspace();
   const name = row.employee?.fullName || "Employee";
   const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
   const shift = row.shift;
@@ -90,17 +104,19 @@ function RecordInfo({ row, punch }) {
     <div className="log-shift">
       <span><CalendarDays size={15} />{dateText(day)}</span>
       <span><Clock3 size={15} />{shift?.name || "Unassigned shift"}{shift?.startTime && " / " + shift.startTime + " - " + shift.endTime}{shift?.crossesMidnight && " (+1 day)"}</span>
-      <strong>IST</strong>
+      <strong>{timezone}</strong>
     </div>
-    <Metrics items={punch ? [["Punch time", punchTime(row)], ["Method", label(row.method)], ["Source", label(row.source)]]
+    <Metrics items={punch ? [["Punch time", punchTime(row, timezone)], ["Method", label(row.method)], ["Source", label(row.source)]]
       : [["Check-in", row.checkInTime], ["Last punch", row.lastPunchTime], ["Check-out", checkout(row)]]} />
     {!punch && leaveLabel(row) && <p className="form-hint mt-3">{leaveLabel(row)}{row.leaveRequestId && <small>Request ID / {row.leaveRequestId}</small>}</p>}
   </section>;
 }
 
 export default function RecordDetails({ collection, id, onClose, onCorrect }) {
+  const { timezone } = useWorkspace();
   const { currentData: row, error, refetch } = useAttendanceDetailQuery({ collection, id }, { pollingInterval: 60000 });
   const punch = collection === "punches";
+  const guard = useMonthGuard(punch && onCorrect ? row?.shiftDate : undefined);
   return <DirectoryDialog section="Attendance" title={punch ? "Punch Details" : "Attendance Details"} icon={punch ? Fingerprint : Clock3} onClose={onClose}>
     {error ? <p className="dialog-content" role="alert">{error.message} <button onClick={refetch} className="underline">Retry</button></p> :
       !row ? <p className="dialog-content" role="status">Loading details...</p> :
@@ -116,10 +132,11 @@ export default function RecordDetails({ collection, id, onClose, onCorrect }) {
           {punch ? <dl className="log-device">{Object.entries({ "Office date": dateText(row.officeDate), Device: row.deviceId, Site: row.siteId, Vendor: row.vendor }).map(([key, value]) =>
             <div key={key}><dt>{key}</dt><dd>{value ?? "--"}</dd></div>)}</dl> : <>
             <Metrics items={[["Scheduled", minutes(row.scheduledMinutes)], ["Worked", minutes(row.workedMinutes)], ["Late arrival", minutes(row.lateMinutes)], ["Early exit", minutes(row.earlyLeaveMinutes)]]} />
-            <p className="log-sub mt-3">Shift end / {shiftEnd(row)} IST</p>
+            <p className="log-sub mt-3">Shift end / {shiftEnd(row, timezone)} {timezone}</p>
           </>}
         </section>
-        {punch && onCorrect && <button className="primary-action rounded-xl bg-[var(--color-primary)] text-[var(--color-accent)]"
+        {punch && onCorrect && <MonthNotice guard={guard} />}
+        {punch && onCorrect && <button disabled={guard.blocked} className="disabled:opacity-50 primary-action rounded-xl bg-[var(--color-primary)] text-[var(--color-accent)]"
           onClick={() => onCorrect(row.isIgnored ? "restore" : "ignore", row)}>
           {row.isIgnored ? "Restore Punch" : "Ignore Punch"}
         </button>}

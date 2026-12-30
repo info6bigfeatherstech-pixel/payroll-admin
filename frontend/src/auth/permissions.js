@@ -31,6 +31,7 @@ export const PERMISSIONS = Object.freeze({
 
   SHIFTS_VIEW: "shifts.view",
   SHIFTS_MANAGE: "shifts.manage",
+  MONTHS_MANAGE: "months.manage",
   ATTENDANCE_VIEW: "attendance.view",
   ATTENDANCE_CREATE: "attendance.create",
   ATTENDANCE_CORRECT: "attendance.correct",
@@ -100,6 +101,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.SHIFTS_VIEW,
     PERMISSIONS.SHIFTS_MANAGE,
     PERMISSIONS.ATTENDANCE_VIEW,
+    PERMISSIONS.MONTHS_MANAGE,
     PERMISSIONS.ATTENDANCE_CREATE,
     PERMISSIONS.ATTENDANCE_CORRECT,
     PERMISSIONS.TASKS_VIEW,

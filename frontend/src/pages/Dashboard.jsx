@@ -1,3 +1,4 @@
+import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
 import { Activity, ArrowRight, CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import PendingLeaveApprovals from "../components/dashboard/PendingLeaveApprovals";
@@ -12,13 +13,17 @@ import AttendanceSummary from "../components/dashboard/AttendanceSummary";
 import AttendanceTable from "../components/dashboard/AttendanceTable";
 import EmployeeDashboard from "./EmployeeDashboard";
 
-export default function Dashboard() {
+export default function Dashboard(props) {
+  return <CompanyTimeBoundary><DashboardContent {...props} /></CompanyTimeBoundary>;
+}
+
+function DashboardContent() {
   const { role } = useWorkspace();
   return role === ROLES.EMPLOYEE || role === ROLES.MANAGER ? <EmployeeDashboard /> : <WorkforceDashboard />;
 }
 
 function WorkforceDashboard() {
-  const { role, user } = useWorkspace();
+  const { timezone, role, user } = useWorkspace();
   const isHr = role === ROLES.HR;
   const canViewReports = hasPermission(role, PERMISSIONS.REPORTS_VIEW);
   const options = { refetchOnMountOrArgChange: true };
@@ -35,7 +40,7 @@ function WorkforceDashboard() {
     { id: "departments", title: "Departments", value: departments.data?.meta?.total, change: "View", description: "Departments in your organization", color: "purple", href: "/departments" },
     { id: "inactive", title: "Inactive Employees", value: total - activeCount, change: "Open", description: "Inactive employee records", color: "red", href: "/employees" },
   ];
-  const date = officeDate();
+  const date = officeDate(timezone);
   const today = new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   return (

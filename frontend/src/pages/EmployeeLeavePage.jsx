@@ -1,3 +1,6 @@
+import { dayCharge, leavePartLabel } from "../services/leaveDuration";
+import { calendarLabelDate } from "../utils/companyTime";
+import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
 import PageHeader from "../components/PageHeader";
 import { useState } from "react";
 import { CalendarDays, ChevronRight, ClipboardList, Inbox, MessageSquareText, Plus } from "lucide-react";
@@ -18,13 +21,13 @@ const colors = {
 };
 
 const leaveDate = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
+  day: "numeric", month: "short", year: "numeric",
 });
 
 function HistoryEntry({ row, onOpen }) {
-  const { leaveType, from, to, days, dayPart, status, decisionNote } = row;
-  const dates = leaveDate.formatRange(new Date(from), new Date(to));
-  const half = { FIRST_HALF: "First half", SECOND_HALF: "Second half" }[dayPart];
+  const { leaveType, from, to, days, status, decisionNote } = row;
+  const dates = leaveDate.formatRange(calendarLabelDate(from), calendarLabelDate(to));
+  const part = leavePartLabel(row);
   return <article className="history-entry text-sm">
     <h3 className="flex items-center gap-3 font-semibold">
       <span aria-hidden="true" className="grid min-h-10 min-w-10 max-w-20 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] px-2 text-xs font-bold text-[#725914]">
@@ -36,8 +39,8 @@ function HistoryEntry({ row, onOpen }) {
       <CalendarDays size={16} className="shrink-0 text-[var(--color-accent-dark)]" />{dates}
     </p>
     <p className="font-semibold tabular-nums">
-      {half ? "Half day" : days + (Number(days) === 1 ? " day" : " days")}
-      {half && <span className="ml-2 text-xs font-normal text-[var(--color-text-secondary)]">{half}</span>}
+      {dayCharge(days)}
+      {part && <span className="ml-2 text-xs font-normal text-[var(--color-text-secondary)]">{part}</span>}
     </p>
     <span className={"inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold capitalize " + colors[status]}>
       <span className="size-1.5 rounded-full bg-current" />{status.toLowerCase()}
@@ -51,9 +54,13 @@ function HistoryEntry({ row, onOpen }) {
   </article>;
 }
 
-export default function EmployeeLeavePage() {
-  const { user, role, employeeInactive } = useWorkspace();
-  const [year, setYear] = useState(() => officeDate().slice(0, 4));
+export default function EmployeeLeavePage(props) {
+  return <CompanyTimeBoundary><EmployeeLeavePageContent {...props} /></CompanyTimeBoundary>;
+}
+
+function EmployeeLeavePageContent() {
+  const { timezone, user, role, employeeInactive } = useWorkspace();
+  const [year, setYear] = useState(() => officeDate(timezone).slice(0, 4));
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [dialog, setDialog] = useState(null);

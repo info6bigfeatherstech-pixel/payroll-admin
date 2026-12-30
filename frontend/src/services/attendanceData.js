@@ -1,7 +1,5 @@
-import { checkout, leaveLabel } from "./attendanceRecords.js";
-export function officeDate() {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
-}
+import { checkout, dailyTotals, leaveLabel } from "./attendanceRecords.js";
+export { officeDate } from "../utils/companyTime.js";
 
 function offsetDate(date, offset) {
   const day = new Date(date);
@@ -18,18 +16,18 @@ export function weekDates(monday) {
   return Array.from({ length: 7 }, (_, i) => offsetDate(monday, i));
 }
 
-export function weeklyCounts(dates, records) {
+export function weeklyCounts(summariesByDay) {
   const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const days = dates.map((date, i) => ({ day: labels[i], present: 0, absent: 0, leave: 0 }));
-  for (const record of records) {
-    const day = days[dates.indexOf(record.date)];
-    if (!day) continue;
-    if (record.status === "PRESENT") day.present++;
-    if (record.status === "HALF_DAY") day.present += 0.5;
-    if (record.status === "LEAVE") day.leave++;
-    if (record.status === "ABSENT") day.absent++;
-  }
-  return days;
+  return summariesByDay.map((rows, index) => {
+    const totals = dailyTotals(rows);
+    return {
+      day: labels[index],
+      present: totals.presentDays,
+      shortDay: totals.SHORT_DAY,
+      absent: totals.ABSENT,
+      leave: totals.LEAVE,
+    };
+  });
 }
 
 export function formatDay(record) {

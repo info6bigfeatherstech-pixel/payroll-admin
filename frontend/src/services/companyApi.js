@@ -3,7 +3,7 @@ import { queryTeam } from "./directoryApi.js";
 import { getUser, teamRequest } from "./team.js";
 import { companyQueryId } from "../context/workspaceIdentity.js";
 
-export const companyApi = api.injectEndpoints({
+export const companyApi = api.enhanceEndpoints({ addTagTypes: ["CurrentCompany"] }).injectEndpoints({
   endpoints: builder => ({
     currentCompany: builder.query({
       queryFn: companyId => queryTeam(async () => {
@@ -17,6 +17,7 @@ export const companyApi = api.injectEndpoints({
         }
         return data;
       }),
+      providesTags: (_data, _error, id) => [{ type: "CurrentCompany", id }],
       keepUnusedDataFor: 0,
     }),
   }),

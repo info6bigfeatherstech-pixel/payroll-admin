@@ -31,6 +31,7 @@ const menuItems = [
   { name: "Organization", path: "/departments", icon: UsersRound, permission: PERMISSIONS.EMPLOYEES_VIEW },
   shifts,
   { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },
+  { name: "Month Closing", path: "/month-closing", icon: CalendarDays, permission: PERMISSIONS.MONTHS_MANAGE },
   { name: "Task Assignment", path: "/tasks", icon: ListTodo, permission: PERMISSIONS.TASKS_VIEW },
   { name: "Payroll", path: "/payroll", icon: Wallet, permission: PERMISSIONS.PAYROLL_VIEW },
   { name: "Leaves", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },

@@ -1,3 +1,5 @@
+import { dayCharge, leavePartLabel } from "../../services/leaveDuration";
+import { calendarLabelDate } from "../../utils/companyTime";
 import { CalendarDays, ChevronRight, Inbox } from "lucide-react";
 
 const badges = {
@@ -8,13 +10,13 @@ const badges = {
 };
 
 const date = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
+  day: "numeric", month: "short", year: "numeric",
 });
 
 function RequestRow({ row, onOpen }) {
   const { employee, from, to, days, status } = row;
   const initials = employee.fullName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
-  const part = { FIRST_HALF: "First half", SECOND_HALF: "Second half" }[row.dayPart];
+  const part = leavePartLabel(row);
   const pending = status === "PENDING";
   return <tr className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-white p-4">
     <td className="col-span-2">
@@ -30,12 +32,12 @@ function RequestRow({ row, onOpen }) {
     <td className="col-span-2 row-start-3 text-[var(--color-text-secondary)]">
       <div className="flex items-center gap-2">
         <CalendarDays size={15} className="shrink-0 text-[var(--color-accent-dark)]" />
-        {date.formatRange(new Date(from), new Date(to))}
+        {date.formatRange(calendarLabelDate(from), calendarLabelDate(to))}
       </div>
       {part && <p className="ml-6 mt-1 text-xs font-medium">{part}</p>}
     </td>
     <td className="col-start-2 row-start-2 text-right font-semibold tabular-nums">
-      {days} {Number(days) === 1 ? "day" : "days"}
+      {dayCharge(days)}
     </td>
     <td>
       <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize " + badges[status]}>

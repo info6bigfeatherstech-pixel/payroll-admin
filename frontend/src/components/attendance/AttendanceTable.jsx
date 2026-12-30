@@ -1,3 +1,4 @@
+import { useWorkspace } from "../../context/WorkspaceContext";
 import { PhaseBadge } from "./AttendanceState";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Eye, Search } from "lucide-react";
@@ -8,18 +9,20 @@ const colors = {
   ABSENT: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
   MISSING_PUNCH: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
   LEAVE: "bg-violet-100 text-violet-800",
+  SHORT_DAY: "bg-teal-50 text-teal-800",
   HALF_DAY: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
 };
 const control = "min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--color-accent-dark)]";
 const cell = "whitespace-nowrap px-5 py-4";
 const icon = "rounded-lg p-2 hover:bg-[var(--color-surface-hover)] disabled:opacity-40";
 
-export default function AttendanceTable({ records, punches, onCorrect, onHistory, onView, query, setQuery, filter, setFilter, punchStatus, setPunchStatus }) {
+export default function AttendanceTable({ records, punches, correctionDisabled, onCorrect, onHistory, onView, query, setQuery, filter, setFilter, punchStatus, setPunchStatus }) {
+  const { timezone } = useWorkspace();
   const [page, setPage] = useState(1);
   const pages = Math.max(1, Math.ceil(records.length / 10));
   const current = Math.min(page, pages);
   const headers = ["Employee", "Shift", ...(punches ?
-    ["Office date", "Time (IST)", "Method", "Source"] :
+    ["Office date", "Time (" + timezone + ")", "Method", "Source"] :
     ["Check in", "Last punch", "Check out", "Worked", "Punches", "Status"]), "Details"];
   const options = punches ? ["TERMINAL", "MANUAL", "SIMULATOR"] : [...statuses, "WITH_LEAVE", "LATE"];
   return <section className="overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
@@ -63,10 +66,10 @@ export default function AttendanceTable({ records, punches, onCorrect, onHistory
               </td>
               <td className={cell}>{row.shift?.name || "--"}
                 {punches && <p className="text-xs text-[var(--color-text-muted)]">Shift date: {row.shiftDate}</p>}
-                {!punches && <p className="text-xs text-[var(--color-text-muted)]">Ends {shiftEnd(row)} IST</p>}
+                {!punches && <p className="text-xs text-[var(--color-text-muted)]">Ends {shiftEnd(row, timezone)} {timezone}</p>}
               </td>
               {punches ? <>
-                <td className={cell}>{row.officeDate}</td><td className={cell}>{punchTime(row)}</td>
+                <td className={cell}>{row.officeDate}</td><td className={cell}>{punchTime(row, timezone)}</td>
                 <td className={cell}>{label(row.method)}</td><td className={cell}>{label(row.source)}<p className="text-xs font-semibold">{row.isIgnored ? "Ignored" : "Active"}</p></td>
               </> : <>
                 <td className={cell}>{row.checkInTime || "--"}{row.lateMinutes > 0 && <p className="text-xs text-[var(--color-warning)]">{row.lateMinutes} min late</p>}</td>
@@ -78,7 +81,7 @@ export default function AttendanceTable({ records, punches, onCorrect, onHistory
                   <div className="mt-1"><PhaseBadge row={row} /></div></td>
               </>}
               <td className={cell}><button className={icon} aria-label={"View details for " + row.employee?.fullName} title="View details"><Eye size={17} /></button>
-                {!punches && onCorrect && <button className="ml-2 text-xs font-semibold underline" onClick={event => {
+                {!punches && onCorrect && <button disabled={correctionDisabled} className="disabled:opacity-50 ml-2 text-xs font-semibold underline" onClick={event => {
                   event.stopPropagation();
                   onCorrect("add", row);
                 }}>Add Correction</button>}

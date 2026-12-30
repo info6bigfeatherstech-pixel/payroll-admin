@@ -5,11 +5,11 @@ import { manualBody } from "./attendanceRecords.js";
 
 const path = own => own ? "/corrections/me" : "/corrections";
 
-export function correctionBody(action, { employeeId, date, time, punchId, reason }) {
+export function correctionBody(action, { employeeId, date, time, punchId, reason, timezone }) {
   reason = reason.trim();
   if (reason.length < 5 || reason.length > 500) throw new Error("Enter a reason between 5 and 500 characters.");
   if (action === "add") {
-    const { punchedAt } = manualBody(employeeId, date, time);
+    const { punchedAt } = manualBody(employeeId, date, time, timezone);
     return { employeeId, punchedAt, reason };
   }
   if (!["ignore", "restore"].includes(action) || !punchId) throw new Error("Select a valid punch.");

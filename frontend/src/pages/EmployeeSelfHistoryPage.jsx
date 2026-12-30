@@ -1,3 +1,4 @@
+import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
 import PageHeader from "../components/PageHeader";
 import { CorrectionHistory } from "../components/attendance/Corrections";
 import { PersonalDay } from "../components/attendance/AttendanceState";
@@ -13,11 +14,15 @@ const months = ["January", "February", "March", "April", "May", "June", "July", 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dateLabel = (value, options = { day: "numeric", month: "short", year: "numeric" }) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", options) : "Not recorded";
 const shiftMonth = (value, offset) => { const [year, month] = value.split("-").map(Number); const date = new Date(year, month - 1 + offset, 1); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`; };
-const statusSurfaces = { Leave: "bg-violet-50 text-violet-800", "Half Day": "bg-sky-50 text-sky-800", Present: "bg-[var(--color-success-bg)] text-[var(--color-success)]", Late: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]", Absent: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]" };
-const statusCellStyles = { Leave: "border-violet-200 bg-violet-100 text-violet-800", "Half Day": "border-sky-200 bg-sky-100 text-sky-800", Present: "border-emerald-200 bg-emerald-100 text-emerald-800", Late: "border-amber-200 bg-amber-100 text-amber-800", Absent: "border-rose-200 bg-rose-100 text-rose-800" };
-const statusDotStyles = { Leave: "bg-violet-500", "Half Day": "bg-sky-500", Present: "bg-emerald-500", Late: "bg-amber-500", Absent: "bg-rose-500" };
+const statusSurfaces = { Leave: "bg-violet-50 text-violet-800", "Short Day": "bg-teal-50 text-teal-800", "Half Day": "bg-sky-50 text-sky-800", Present: "bg-[var(--color-success-bg)] text-[var(--color-success)]", Late: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]", Absent: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]" };
+const statusCellStyles = { Leave: "border-violet-200 bg-violet-100 text-violet-800", "Short Day": "border-teal-200 bg-teal-100 text-teal-800", "Half Day": "border-sky-200 bg-sky-100 text-sky-800", Present: "border-emerald-200 bg-emerald-100 text-emerald-800", Late: "border-amber-200 bg-amber-100 text-amber-800", Absent: "border-rose-200 bg-rose-100 text-rose-800" };
+const statusDotStyles = { Leave: "bg-violet-500", "Short Day": "bg-teal-500", "Half Day": "bg-sky-500", Present: "bg-emerald-500", Late: "bg-amber-500", Absent: "bg-rose-500" };
 
-export default function EmployeeSelfHistoryPage() {
+export default function EmployeeSelfHistoryPage(props) {
+  return <CompanyTimeBoundary><EmployeeSelfHistoryPageContent {...props} /></CompanyTimeBoundary>;
+}
+
+function EmployeeSelfHistoryPageContent() {
   return <div className="space-y-4">
     <MonthlyHistory />
     <CorrectionHistory own />
@@ -25,8 +30,8 @@ export default function EmployeeSelfHistoryPage() {
 }
 
 function MonthlyHistory() {
-  const { user } = useWorkspace();
-  const currentDate = new Date(officeDate() + "T00:00:00");
+  const { timezone, user } = useWorkspace();
+  const currentDate = new Date(officeDate(timezone) + "T00:00:00");
   const currentMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}`;
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [detailId, setDetailId] = useState(null);
@@ -119,6 +124,7 @@ function MonthlyHistory() {
         { label: "Late (finalized)", value: lateCount, tone: "text-[var(--color-warning)]" },
         { label: "Absent", value: absentCount, tone: "text-[var(--color-danger)]" },
         { label: "Leave days", value: leaveDays(summary), tone: "text-[var(--color-info)]" },
+        { label: "Short days", value: summary.counts.SHORT_DAY ?? 0, tone: "text-teal-700" },
         { label: "Half days", value: summary.counts.HALF_DAY, tone: "text-[var(--color-info)]" },
         { label: "Finalized", value: summary.finalizedDays, tone: "text-[var(--color-success)]" },
         { label: "Pending", value: summary.pendingDays, tone: "text-[var(--color-warning)]" },
@@ -148,7 +154,7 @@ function MonthlyHistory() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold text-[var(--color-text-secondary)]">
-            {["Present", "Late", "Absent", "Leave", "Half Day"].map((status) => (
+            {["Present", "Late", "Absent", "Leave", "Half Day", "Short Day"].map((status) => (
               <span key={status} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 ${statusSurfaces[status]}`}>
                 <span className={`h-2 w-2 rounded-full ${statusDotStyles[status]}`} />
                 {status}

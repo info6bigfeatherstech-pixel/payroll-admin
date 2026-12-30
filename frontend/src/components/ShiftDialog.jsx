@@ -1,3 +1,5 @@
+import CompanyTimeBoundary from "./CompanyTimeBoundary";
+import { useWorkspace } from "../context/WorkspaceContext";
 import { useState } from "react";
 import { CalendarClock, Clock3, UserRound } from "lucide-react";
 import DirectoryDialog, { FormSection, field, FormActions } from "./DirectoryDialog";
@@ -35,6 +37,7 @@ function ShiftFields({ shift = {}, readOnly, locked }) {
 }
 
 function AssignmentFields({ employee, shift }) {
+  const { timezone } = useWorkspace();
   const [employeeId, setEmployeeId] = useState(employee?.id || "");
   const people = useReportingManagersQuery(undefined, { skip: !!employee });
   const shifts = useShiftOptionsQuery();
@@ -58,7 +61,7 @@ function AssignmentFields({ employee, shift }) {
         {active?.map(item => <option key={item.id} value={item.id}>{item.name} ({item.startTime} - {item.endTime})</option>)}
       </select>
     </label>
-    <label>Effective from<input className={field} type="date" name="effectiveFrom" required defaultValue={officeDate()} /></label>
+    <label>Effective from<input className={field} type="date" name="effectiveFrom" required defaultValue={officeDate(timezone)} /></label>
     </FormSection>
     {active?.length === 0 && <p role="alert">Create or activate a shift first.</p>}
     {(people.error || shifts.error) && <p role="alert">{people.error?.message || shifts.error.message}</p>}
@@ -66,7 +69,11 @@ function AssignmentFields({ employee, shift }) {
   </>;
 }
 
-export default function ShiftDialog({ mode, shift, employee, onClose, onSaved }) {
+export default function ShiftDialog(props) {
+  return <CompanyTimeBoundary><ShiftDialogContent {...props} /></CompanyTimeBoundary>;
+}
+
+function ShiftDialogContent({ mode, shift, employee, onClose, onSaved }) {
   const [save, { isLoading: busy }] = useSaveShiftMutation();
   const [error, setError] = useState("");
   const readOnly = mode === "view";

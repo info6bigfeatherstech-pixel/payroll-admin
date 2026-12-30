@@ -16,6 +16,7 @@ function AttendanceStats({ records }) {
     ["Present", "PRESENT", UserCheck, "green", "Full days present"],
     ["Absent", "ABSENT", UserX, "red", "Recorded absences"],
     ["Late Arrivals", "late", Clock, "orange", "Finalized days only"],
+    ["Short Day", "SHORT_DAY", Clock, "blue", "Days marked as short"],
     ["Half Day", "HALF_DAY", Clock, "purple", "Includes half-day leave"],
     ["Leave", "LEAVE", CalendarOff, "purple", "Full days on leave"],
     ["Weekly Off", "WEEKLY_OFF", CalendarOff, "blue", "Scheduled days off"],

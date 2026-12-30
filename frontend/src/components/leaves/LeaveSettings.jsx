@@ -1,3 +1,5 @@
+import CompanyTimeBoundary from "../CompanyTimeBoundary";
+import { useWorkspace } from "../../context/WorkspaceContext";
 import BalanceCard from "./BalanceCard";
 import { useState } from "react";
 import { CalendarDays, CalendarPlus, Clock3, Layers, PencilLine, Power, UserRound, WalletCards } from "lucide-react";
@@ -28,7 +30,7 @@ export function LeaveTypes() {
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-primary)] text-[var(--color-accent)]"><Layers size={22} /></span>
         <div>
           <h2 className="text-xl font-bold">Leave types</h2>
-          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Manage paid and unpaid leave, half-day rules and availability.</p>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Manage paid and unpaid leave, duration rules and availability.</p>
         </div>
       </div>
       <button className={action + " inline-flex min-h-11 items-center justify-center gap-2 max-sm:w-full"} onClick={() => setDialog({})}>
@@ -55,10 +57,11 @@ export function LeaveTypes() {
               <dt className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]"><WalletCards size={15} />Pay status</dt>
               <dd className="font-semibold">{type.isPaid ? "Paid" : "Unpaid"}</dd>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <dt className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]"><Clock3 size={15} />Half days</dt>
-              <dd className="font-semibold">{type.allowHalfDay ? "Allowed" : "Full days only"}</dd>
-            </div>
+            {[["Half days", type.allowHalfDay], ["Short leave", type.allowShortLeave], ["Hourly leave", type.allowHourlyLeave]]
+              .map(([label, allowed]) => <div key={label} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <dt className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]"><Clock3 size={15} />{label}</dt>
+                <dd className="font-semibold">{allowed ? "Allowed" : "Disabled"}</dd>
+              </div>)}
           </dl>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className={action + " inline-flex min-h-11 flex-1 items-center justify-center gap-2"} onClick={() => setDialog({ type })}>
@@ -77,11 +80,16 @@ export function LeaveTypes() {
   </section>;
 }
 
-export function LeaveBalances() {
+export function LeaveBalances(props) {
+  return <CompanyTimeBoundary><LeaveBalancesContent {...props} /></CompanyTimeBoundary>;
+}
+
+function LeaveBalancesContent() {
+  const { timezone } = useWorkspace();
   const employees = useReportingManagersQuery();
   const types = useLeaveTypeOptionsQuery();
   const [employeeId, setEmployee] = useState("");
-  const [period, setPeriod] = useState(() => officeDate().slice(0, 4));
+  const [period, setPeriod] = useState(() => officeDate(timezone).slice(0, 4));
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState("");
   const year = Number(period);

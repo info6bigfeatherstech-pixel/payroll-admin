@@ -9,8 +9,48 @@ function dailyRows(collection, date) {
     teamRequest(`/${path}?from=${date}&to=${date}&pageSize=100&page=${page}`));
 }
 
-const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay"] }).injectEndpoints({
+function monthRequest(month, operation, body) {
+  return queryTeam(async () => {
+    const { data } = await teamRequest("/months/" + month + (operation ? "/" + operation : ""), operation ? "POST" : "GET", body);
+    if (data?.month !== month || !["OPEN", "READY", "CLOSED"].includes(data.status) ||
+        (operation === "close" && data.status !== "CLOSED") ||
+        (operation === "reopen" && data.status === "CLOSED")) {
+      throw new Error("Unexpected month response. Refresh to verify the status.");
+    }
+    return data;
+  });
+}
+
+function monthTags(result, error, { month }) {
+  // Closing may recalculate attendance even when the final blocker check fails.
+  if (!result && error?.status >= 400 && error.status < 500 && error.status !== 409) return [];
+  return [{ type: "AttendanceMonth", id: month.slice(0, 4) }, { type: "AttendanceMonth", id: month }, "AttendanceDay"];
+}
+
+const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay", "AttendanceMonth"] }).injectEndpoints({
   endpoints: builder => ({
+    attendanceMonths: builder.query({
+      queryFn: year => queryTeam(async () => {
+        const { data } = await teamRequest("/months?year=" + year);
+        if (!Array.isArray(data)) throw new Error("Attendance month status unavailable.");
+        return data;
+      }),
+      providesTags: (_, __, year) => [{ type: "AttendanceMonth", id: String(year) }],
+      keepUnusedDataFor: 0,
+    }),
+    attendanceMonthDetail: builder.query({
+      queryFn: month => monthRequest(month),
+      providesTags: (_, __, month) => [{ type: "AttendanceMonth", id: month }],
+      keepUnusedDataFor: 0,
+    }),
+    closeMonth: builder.mutation({
+      queryFn: ({ month, note }) => monthRequest(month, "close", note?.trim() ? { note: note.trim() } : {}),
+      invalidatesTags: monthTags,
+    }),
+    reopenMonth: builder.mutation({
+      queryFn: ({ month, reason }) => monthRequest(month, "reopen", { reason: reason.trim() }),
+      invalidatesTags: monthTags,
+    }),
     linkedEmployee: builder.query({
       // The self-summary includes the authenticated employee even on days without punches.
       queryFn: () => queryTeam(async () => {
@@ -59,9 +99,9 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay"] }).i
       providesTags: ["AttendanceDay"],
       queryFn: ({ monday }) => queryTeam(async () => {
         const dates = weekDates(monday);
-        const records = await listAll("attendance", (path, page) =>
-          teamRequest(`/${path}?from=${monday}&to=${dates[6]}&pageSize=100&page=${page}`));
-        return weeklyCounts(dates, records);
+        // Only summaries include the company's configured short-day credit.
+        const summaries = await Promise.all(dates.map(date => dailyRows("attendance/summary", date)));
+        return weeklyCounts(summaries);
       }),
     }),
     selfHistory: builder.query({
@@ -87,6 +127,7 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay"] }).i
 });
 
 export const {
-  useLinkedEmployeeQuery, useWeeklyAttendanceQuery, useSelfHistoryQuery, useRecentAttendanceQuery,
+  useAttendanceMonthDetailQuery, useCloseMonthMutation, useReopenMonthMutation,
+  useAttendanceMonthsQuery, useLinkedEmployeeQuery, useWeeklyAttendanceQuery, useSelfHistoryQuery, useRecentAttendanceQuery,
   useMonthlySummaryQuery, useDailyRecordsQuery, useShiftPunchesQuery, useAttendanceDetailQuery, useManualPunchMutation, useCalculateAttendanceMutation,
 } = attendanceApi;

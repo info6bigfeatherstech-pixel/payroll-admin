@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { useLinkedEmployeeQuery } from "../services/attendanceApi";
+import { useCompanySettingsQuery } from "../services/settingsApi";
 import { useCurrentCompanyQuery } from "../services/companyApi";
 import { companyContext, companyQueryId, workspaceIdentity } from "./workspaceIdentity";
 
@@ -24,14 +25,19 @@ export function WorkspaceProvider({ children, user }) {
     skip: !loadLinkedEmployee,
     refetchOnMountOrArgChange: true,
   });
+  const policy = useCompanySettingsQuery(user);
+  const settings = companyId && !policy.error ? policy.currentData ?? null : null;
   const employee = linked?.isActive ? linked : null;
   const value = {
     ...identity, ...companyContext(companyId, identity.company, companyQuery), user, employee,
+    settings, timezone: settings?.timezone ?? null,
+    settingsLoading: Boolean(companyId && !settings && !policy.error),
+    settingsError: policy.error, retrySettings: companyId ? policy.refetch : undefined,
     activeEmployeeId: employee?.employeeCode,
     employeeError, retryEmployee, employeeLoading: isLoading,
     employeeInactive: linked?.isActive === false,
   };
-  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+  return <WorkspaceContext.Provider key={JSON.stringify([user.id, companyId])} value={value}>{children}</WorkspaceContext.Provider>;
 }
 
 // This module explicitly reloads on HMR to preserve the shared context above.

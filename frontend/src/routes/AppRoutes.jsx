@@ -1,3 +1,4 @@
+import MonthClosing from "../pages/MonthClosing";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AdminLayout from "../components/layout/AdminLayout";
@@ -133,6 +134,14 @@ function AppRoutes() {
           element={
             <PermissionRoute permission={PERMISSIONS.ATTENDANCE_VIEW}>
               <Attendance />
+            </PermissionRoute>
+          }
+        />
+        <Route
+          path="/month-closing"
+          element={
+            <PermissionRoute permission={PERMISSIONS.MONTHS_MANAGE}>
+              <MonthClosing />
             </PermissionRoute>
           }
         />

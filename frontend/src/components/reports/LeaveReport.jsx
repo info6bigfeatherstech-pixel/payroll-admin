@@ -1,3 +1,4 @@
+import { useWorkspace } from "../../context/WorkspaceContext";
 import { useState } from "react";
 import { Ban, CircleCheck, CircleX, ClipboardList, Clock3, RotateCcw } from "lucide-react";
 import { ReportMetrics } from "./ReportPicker";
@@ -16,8 +17,8 @@ const statusStyles = {
 };
 const button = "rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-40";
 
-function initialFilters() {
-  const today = officeDate();
+function initialFilters(timezone) {
+  const today = officeDate(timezone);
   const month = today.slice(0, 7);
   const [year, number] = month.split("-").map(Number);
   const last = new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10);
@@ -31,7 +32,8 @@ function options(records) {
 }
 
 export default function LeaveReport({ renderExport }) {
-  const [filters, setFilters] = useState(initialFilters);
+  const { timezone } = useWorkspace();
+  const [filters, setFilters] = useState(() => initialFilters(timezone));
   const [page, setPage] = useState(1);
   const { from, to } = filters;
   const valid = !!from && !!to && from <= to;
@@ -70,7 +72,7 @@ export default function LeaveReport({ renderExport }) {
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Includes requests that overlap this period. Days reflect the full request.</p>
         </div>
       </div>
-      <button className={button + " inline-flex min-h-11 items-center gap-2 hover:bg-[var(--color-surface-secondary)]"} onClick={() => { setFilters(initialFilters()); setPage(1); }}><RotateCcw size={15} />Reset filters</button>
+      <button className={button + " inline-flex min-h-11 items-center gap-2 hover:bg-[var(--color-surface-secondary)]"} onClick={() => { setFilters(initialFilters(timezone)); setPage(1); }}><RotateCcw size={15} />Reset filters</button>
       {renderExport({ disabled: !ready || isFetching || !rows.length, onClick: download })}
     </header>
     <div className="grid grid-cols-1 gap-3 rounded-2xl bg-[var(--color-surface-secondary)] p-4 text-xs font-semibold sm:grid-cols-2 lg:grid-cols-3 min-[1600px]:grid-cols-6 [&>label]:min-w-0 [&_.form-control]:bg-white">
