@@ -22,11 +22,21 @@ test("directory debounces search, resets paging, clears filters and retries erro
       },
       resolveId(id) {
         if (id === "virtual:controls") return id;
+        if (id.endsWith("/DirectoryDialog")) return "virtual:dialog";
       },
       load(id) {
+        if (id === "virtual:dialog") return `
+          import { hooks } from "virtual:controls";
+          export default function Dialog({ children, onClose }) {
+            hooks.close = onClose;
+            hooks.visit(children);
+            return children;
+          }
+        `;
         if (id === "virtual:controls") return `
-          export { companySortFields } from "/src/services/platformApi.js";
+          export { companySortFields, validCompanyId } from "/src/services/platformApi.js";
           export const hooks = {};
+          export const usePlatformCompanyQuery = (id, options) => hooks.details(id, options);
           export const useState = value => hooks.state(value);
           export const useEffect = (effect, deps) => hooks.effect(effect, deps);
           export const usePlatformCompaniesQuery = (args, options) => hooks.query(args, options);
@@ -57,10 +67,10 @@ test("directory debounces search, resets paging, clears filters and retries erro
     args = params;
     return response;
   };
-  function render() {
+  function render(directory = true) {
     index = 0;
     args = undefined;
-    const tree = Companies({ directory: true });
+    const tree = Companies({ directory });
     const controls = {};
     function visit(node) {
       if (Array.isArray(node)) return node.forEach(visit);
@@ -70,6 +80,7 @@ test("directory debounces search, resets paging, clears filters and retries erro
       if (node.type === "button") controls[children] = node.props;
       visit(children);
     }
+    hooks.visit = visit;
     visit(tree);
     return { controls, html: renderToStaticMarkup(tree) };
   }
@@ -92,6 +103,34 @@ test("directory debounces search, resets paging, clears filters and retries erro
     createdAt: "2026-01-15", timezone: "UTC", isActive: true }], total: 1, totalPages: 1 } };
   response = single;
   assert.match(render().html, /1 match<\/strong> for “Test Co”/);
+  assert.equal(render(false).controls.Details, undefined);
+  assert.equal(render().controls.Details["aria-label"], "Details for Test Co");
+  hooks.details = (_, { skip }) => { assert.equal(skip, true); return {}; };
+  render().controls.Details.onClick();
+  assert.match(render().html, /Invalid or missing company ID/);
+  hooks.close();
+  const record = single.currentData.companies[0];
+  record.id = "11111111-1111-4111-8111-111111111111";
+  let detail = { isFetching: true };
+  hooks.details = (id, { skip }) => {
+    assert.equal(id, record.id);
+    assert.equal(skip, false);
+    return detail;
+  };
+  render().controls.Details.onClick();
+  assert.match(render().html, /Loading company details/);
+  detail = { error: { status: 404 }, refetch: t.mock.fn() };
+  const failed = render();
+  assert.match(failed.html, /Company not found.*Retry/);
+  failed.controls.Retry.onClick();
+  assert.equal(detail.refetch.mock.callCount(), 1);
+  detail = { currentData: { ...record, name: "Verified name", updatedAt: "2026-02-20" } };
+  const details = render().html;
+  for (const value of ["Verified name", "CO_01", "UTC", "Active", "2026-01-15", "2026-02-20"]) {
+    assert.ok(details.includes(value));
+  }
+  hooks.close();
+  assert.doesNotMatch(render().html, /Verified name/);
   assert.equal(args.search, "Test Co");
   assert.equal(args.page, 1);
   change("Search companies", "CO_01");

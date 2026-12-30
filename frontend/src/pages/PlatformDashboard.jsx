@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { LayoutDashboard, Building2, CheckCircle2, CirclePause, LogOut, ShieldCheck, Users } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import DirectoryDialog from "../components/DirectoryDialog";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { hasPermission, PLATFORM_PERMISSIONS, ROLE_LABELS } from "../auth/permissions";
-import { companySortFields, usePlatformCompaniesQuery } from "../services/platformApi";
+import { companySortFields, usePlatformCompaniesQuery, usePlatformCompanyQuery, validCompanyId } from "../services/platformApi";
 import { logout } from "../services/team";
 
 const action = "inline-flex items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-[var(--color-accent)] hover:bg-[var(--color-primary-hover)]";
@@ -27,7 +28,39 @@ function Metric({ icon: Icon, label, query, tone }) {
   </div>;
 }
 
+function CompanyDetailsDialog({ id, onClose }) {
+  const valid = validCompanyId(id);
+  const { currentData: company, error, isFetching, refetch } = usePlatformCompanyQuery(id, { skip: !valid });
+  return <DirectoryDialog icon={Building2} section="Company management" title="Company details" onClose={onClose}>
+    <div className="dialog-content p-5 sm:p-6">
+      {!valid ? <p role="alert">Invalid or missing company ID.</p> :
+        isFetching ? <p role="status">Loading company details…</p> :
+        error ? <div className="space-y-3">
+          <p role="alert">{error.status === 404 ? "Company not found." : error.message || "Could not load company details."}</p>
+          <button type="button" className={secondary} onClick={refetch}>Retry</button>
+        </div> : company && <>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="min-w-0 text-xl font-semibold [overflow-wrap:anywhere]">{company.name}</h3>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${company.isActive
+              ? "bg-[var(--color-success-bg)] text-[var(--color-success)]"
+              : "bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]"}`}>
+              {company.isActive ? "Active" : "Inactive"}
+            </span>
+          </div>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div><dt>Company code</dt><dd className="font-semibold [overflow-wrap:anywhere]">{company.code}</dd></div>
+            <div><dt>Timezone</dt><dd className="[overflow-wrap:anywhere]">{company.timezone}</dd></div>
+            {[["Created", company.createdAt], ["Last updated", company.updatedAt]].map(([label, value]) =>
+              <div key={label}><dt>{label}</dt><dd>{Number.isFinite(Date.parse(value))
+                ? <time dateTime={value}>{date.format(new Date(value))}</time> : "Unavailable"}</dd></div>)}
+          </dl>
+        </>}
+    </div>
+  </DirectoryDialog>;
+}
+
 function Companies({ directory }) {
+  const [selectedId, setSelectedId] = useState(null);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({ page: 1, pageSize: 20, sortBy: "createdAt", sortOrder: "desc" });
   const { page, search: term } = filters;
@@ -109,9 +142,9 @@ function Companies({ directory }) {
         !companies.length ? <p className="mt-4" role="status">{page > 1 ? "No companies on this page." :
           filtered ? "No companies match your search or status filter." : "No companies registered yet."}</p> :
         <ul className="mt-3 divide-y divide-[var(--color-border)]">
-          {companies.map(company => <li key={company.id} className="flex flex-wrap items-center gap-3 py-4 text-sm">
+          {companies.map(company => <li key={company.id || company.code} className="flex flex-wrap items-center gap-3 py-4 text-sm">
             <Building2 className="hidden text-[var(--color-text-secondary)] sm:block" size={20} aria-hidden="true" />
-            <div className="min-w-0 flex-1 break-words">
+            <div className="min-w-0 flex-1 basis-36 break-words">
               <p className="font-semibold">{company.name}</p>
               <p className="text-xs text-[var(--color-text-secondary)]">{company.code} · {company.timezone}</p>
             </div>
@@ -123,6 +156,8 @@ function Companies({ directory }) {
                 {company.isActive ? "Active" : "Inactive"}
               </span>
             </div>
+            {directory && <button type="button" className={secondary} aria-label={`Details for ${company.name}`}
+              onClick={() => setSelectedId(company.id ?? "")}>Details</button>}
           </li>)}
         </ul>}
       {directory && !waiting && !list.isFetching && !list.isError && companies && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -130,6 +165,7 @@ function Companies({ directory }) {
         <span role="status">{total} {total === 1 ? "company" : "companies"}{totalPages > 0 && ` · Page ${page} of ${totalPages}`}</span>
         <button className={secondary} disabled={!(page < totalPages)} onClick={() => setPage(page + 1)}>Next</button>
       </div>}
+      {directory && selectedId !== null && <CompanyDetailsDialog id={selectedId} onClose={() => setSelectedId(null)} />}
     </section>
   </>;
 }

@@ -1,8 +1,53 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { store } from "../app/store.js";
-import { login, logout } from "./team.js";
+import { getUser, login, logout } from "./team.js";
 import { platformApi } from "./platformApi.js";
+
+test("company details enforce permissions, validate IDs and cache each selection separately", async t => {
+  const a = "11111111-1111-4111-8111-111111111111";
+  const b = "22222222-2222-4222-8222-222222222222";
+  const requests = [];
+  let user;
+  const ok = data => Response.json({ success: true, data });
+  const fetch = t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.endsWith("/login")) return ok({ user, accessToken: "test" });
+    if (url.endsWith("/logout")) return ok(null);
+    assert.equal(options.method, "GET");
+    assert.equal(options.headers.Authorization, "Bearer test");
+    assert.equal(options.body, undefined);
+    const { pathname, search } = new URL(url);
+    assert.equal(search, "");
+    requests.push(pathname);
+    const id = pathname.split("/").at(-1);
+    return ok({ id, name: "Test", code: "TEST", timezone: "UTC", isActive: id === a,
+      createdAt: "2026-01-10", updatedAt: "2026-02-10" });
+  });
+  t.after(async () => { if (getUser()) await logout(); });
+  const load = id => store.dispatch(platformApi.endpoints.platformCompany.initiate(id));
+  for (const code of ["ADMIN", "HR", "MANAGER", "EMPLOYEE"]) {
+    user = { id: code, company: { id: a }, role: { code } };
+    await login({});
+    await assert.rejects(load(a).unwrap(), { message: /access denied/ });
+    await logout();
+  }
+  user = { id: "p", company: null, role: { code: "PLATFORM_ADMIN" } };
+  await login({});
+  for (const id of [undefined, null, "", "me", "../users"]) {
+    await assert.rejects(load(id).unwrap(), { message: /Invalid company ID/ });
+  }
+  assert.deepEqual(requests, []);
+  fetch.mock.mockImplementationOnce(async () => Response.json({ success: false, message: "Unavailable" }, { status: 503 }));
+  const first = load(a);
+  await assert.rejects(first.unwrap(), { status: 503 });
+  assert.equal((await first.refetch().unwrap()).id, a);
+  fetch.mock.mockImplementationOnce(async () => ok({ id: a, isActive: true }));
+  await assert.rejects(load(b).unwrap(), { message: /verify company/ });
+  assert.equal((await load(b).unwrap()).isActive, false);
+  assert.equal((await load(a).unwrap()).id, a);
+  assert.deepEqual(requests, [a, b].map(id => "/api/v1/companies/" + id));
+  assert.deepEqual(getUser(), user);
+});
 
 test("a reloaded directory sends search and isolates late results from the unfiltered list", async t => {
   // Simulate a development tab that registered the pre-search query before a hot update.
