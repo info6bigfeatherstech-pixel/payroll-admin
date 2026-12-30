@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import { useLinkedEmployeeQuery } from "../services/attendanceApi";
-import { ROLES } from "../auth/permissions";
+import { useCurrentCompanyQuery } from "../services/companyApi";
+import { companyContext, companyQueryId, workspaceIdentity } from "./workspaceIdentity";
 
 // Keep one context object during Vite hot reloads. Recreating the context while
 // provider and consumer modules refresh separately can make consumers appear
@@ -12,23 +13,20 @@ if (import.meta.hot) {
   import.meta.hot.accept(() => window.location.reload());
 }
 
-const roleCodes = {
-  ADMIN: ROLES.SUPER_ADMIN,
-  HR: ROLES.HR,
-  MANAGER: ROLES.MANAGER,
-  EMPLOYEE: ROLES.EMPLOYEE,
-};
-
 export function WorkspaceProvider({ children, user }) {
-  const role = roleCodes[user.role?.code];
-  const personal = role === ROLES.EMPLOYEE || role === ROLES.MANAGER;
+  const { loadLinkedEmployee, ...identity } = workspaceIdentity(user);
+  const companyId = companyQueryId(user, identity);
+  const companyQuery = useCurrentCompanyQuery(companyId, {
+    skip: !companyId,
+    refetchOnMountOrArgChange: true,
+  });
   const { currentData: linked, error: employeeError, refetch: retryEmployee, isLoading } = useLinkedEmployeeQuery(user.id, {
-    skip: !personal || user.mustChangePassword === true,
+    skip: !loadLinkedEmployee,
     refetchOnMountOrArgChange: true,
   });
   const employee = linked?.isActive ? linked : null;
   const value = {
-    role, user, employee,
+    ...identity, ...companyContext(companyId, identity.company, companyQuery), user, employee,
     activeEmployeeId: employee?.employeeCode,
     employeeError, retryEmployee, employeeLoading: isLoading,
     employeeInactive: linked?.isActive === false,

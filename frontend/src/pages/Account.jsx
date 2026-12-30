@@ -6,7 +6,7 @@ import { changePassword, logout } from "../services/team";
 import { useAccountDetailsQuery } from "../services/directoryApi";
 
 export default function Account({ limited, passwordRequired }) {
-  const { user, role } = useWorkspace();
+  const { user, role, isPlatformAdmin } = useWorkspace();
   const { currentData, isError } = useAccountDetailsQuery(user.id, { refetchOnMountOrArgChange: 60 });
   const account = currentData ?? user;
   const [error, setError] = useState("");
@@ -43,7 +43,7 @@ export default function Account({ limited, passwordRequired }) {
       <form onSubmit={submit}>
         <div className="space-y-4 p-5 text-sm sm:p-6">
         {(passwordRequired || account.mustChangePassword) && <p role="status" className="rounded-xl bg-[var(--color-accent-light)] p-3 text-[var(--color-accent-dark)]">Change your temporary password to access your workspace. Then sign in again with your new password.</p>}
-        {limited && <p>{role ? "No employee record matches your work email." : "Workspace access is not configured for your role."}</p>}
+        {limited && <p>{role && !isPlatformAdmin ? "No employee record matches your work email." : "Workspace access is not configured for your role."}</p>}
         <FormSection title="Change password" icon={KeyRound}>
         {[["currentPassword", "Current password"], ["newPassword", "New password"], ["confirm", "Confirm new password"]].map(([name, label]) => (
           <label key={name} className={((standalone || name === "currentPassword") ? "col-span-full " : "") + "block text-xs font-semibold text-[var(--color-text-secondary)]"}>{label}

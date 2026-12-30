@@ -44,7 +44,7 @@ test("CSV flattens employee details and escapes formulas and quotes", () => {
 
 test("only admin and HR can write, managers can view, employees use self history", () => {
   for (const role of Object.values(ROLES)) {
-    assert.equal(hasPermission(role, PERMISSIONS.ATTENDANCE_VIEW), role !== ROLES.EMPLOYEE);
+    assert.equal(hasPermission(role, PERMISSIONS.ATTENDANCE_VIEW), [ROLES.SUPER_ADMIN, ROLES.HR, ROLES.MANAGER].includes(role));
     assert.equal(hasPermission(role, PERMISSIONS.ATTENDANCE_CREATE), [ROLES.SUPER_ADMIN, ROLES.HR].includes(role));
   }
 });

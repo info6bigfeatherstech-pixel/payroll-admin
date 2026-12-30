@@ -1,7 +1,8 @@
-﻿import { useState } from "react";
+﻿import { useRef, useState } from "react";
 import { login as signIn } from "../services/team";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, Eye, EyeOff, LockKeyhole, Mail, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Building2, Eye, EyeOff, LockKeyhole, Mail, X } from "lucide-react";
+import { loginCredentials } from "./loginCredentials";
 
 const pages = {
   login: ["Welcome back", "Log in to your PayFlow workspace.", "Log in"],
@@ -35,18 +36,26 @@ function Field({ label, icon: Icon, type = "text", ...props }) {
 export default function AuthPage({ mode }) {
   const [title, subtitle, action] = pages[mode];
   const login = mode === "login";
+  const [companyLogin, setCompanyLogin] = useState(true);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
 
   async function submit(event) {
     event.preventDefault();
-    if (!login || busy) return;
+    if (!login || submitting.current) return;
     const fields = event.currentTarget.elements;
-    setBusy(true);
     try {
-      await signIn({ email: fields.email.value.trim(), password: fields.password.value });
+      const credentials = loginCredentials(fields, companyLogin);
+      submitting.current = true;
+      setNotice("");
+      setBusy(true);
+      await signIn(credentials);
     } catch (error) {
-      setNotice(error.message);
+      submitting.current = false;
+      setNotice(error instanceof TypeError || error instanceof SyntaxError
+        ? "The login service is unavailable. Please try again."
+        : error.message);
       setBusy(false);
     }
   }
@@ -70,13 +79,40 @@ export default function AuthPage({ mode }) {
         </header>
         <form onSubmit={submit} onInput={() => setNotice("")}>
           <div className="space-y-5 px-6 py-6 sm:px-8">
-            <Field disabled={!login || busy} label="Work Email" name="email" type="email" icon={Mail} placeholder="you@company.com" autoComplete="email" />
             {login && (
-              <Field label="Password" name="password" type="password" icon={LockKeyhole} placeholder="Enter password"
+              <div role="group" aria-label="Login type" className="grid grid-cols-2 gap-1 rounded-xl bg-[var(--color-surface-secondary)] p-1">
+                {[true, false].map(company => {
+                  const label = company ? "Company Login" : "Platform Admin Login";
+                  const selected = companyLogin === company;
+                  return (
+                    <button key={label} type="button" disabled={busy} aria-pressed={selected}
+                      onClick={() => {
+                        setCompanyLogin(company);
+                        setNotice("");
+                      }}
+                      className={`rounded-lg px-2 py-2.5 text-xs font-semibold transition sm:text-sm ${selected
+                        ? "bg-[var(--color-primary)] text-[var(--color-accent)]"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"}`}>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {login && companyLogin && (
+              <Field disabled={busy} label="Company Code" name="companyCode" icon={Building2}
+                placeholder="Enter company code" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                onBlur={event => {
+                  event.currentTarget.value = event.currentTarget.value.trim().toUpperCase();
+                }} />
+            )}
+            <Field disabled={!login || busy} label={login ? "Email Address" : "Work Email"} name="email" type="email" icon={Mail} placeholder="you@company.com" autoComplete="email" />
+            {login && (
+              <Field disabled={busy} label="Password" name="password" type="password" icon={LockKeyhole} placeholder="Enter password"
                 autoComplete="current-password" maxLength={72} />
             )}
             {login && <div className="text-right text-xs"><Link className={linkStyle} to="/forgot-password">Forgot password?</Link></div>}
-            {notice && <p role="status" className="rounded-xl bg-[var(--color-accent-light)] p-3">{notice}</p>}
+            {notice && <p role="alert" className="rounded-xl bg-[var(--color-accent-light)] p-3">{notice}</p>}
             {!login && <p>Reset emails are currently unavailable.</p>}
           </div>
           <footer className="flex flex-col-reverse gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-6 py-4 sm:flex-row sm:justify-end sm:px-8">

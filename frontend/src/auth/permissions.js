@@ -1,12 +1,14 @@
 export const ROLES = Object.freeze({
   SUPER_ADMIN: "super_admin",
+  PLATFORM_ADMIN: "platform_admin",
   HR: "hr",
   MANAGER: "manager",
   EMPLOYEE: "employee",
 });
 
 export const ROLE_LABELS = Object.freeze({
-  [ROLES.SUPER_ADMIN]: "Super Admin",
+  [ROLES.SUPER_ADMIN]: "Company Admin",
+  [ROLES.PLATFORM_ADMIN]: "Platform Admin",
   [ROLES.HR]: "HR",
   [ROLES.MANAGER]: "Manager",
   [ROLES.EMPLOYEE]: "Employee",
@@ -75,10 +77,16 @@ export const PERMISSIONS = Object.freeze({
   SETTINGS_OPERATIONAL_MANAGE: "settings.operational.manage",
 });
 
-const allPermissions = Object.values(PERMISSIONS);
+export const PLATFORM_PERMISSIONS = Object.freeze({
+  PLATFORM_DASHBOARD_VIEW: "platform.dashboard.view",
+  COMPANIES_VIEW: "companies.view",
+  COMPANIES_CREATE: "companies.create",
+  COMPANIES_EDIT: "companies.edit",
+});
 
 export const ROLE_PERMISSIONS = Object.freeze({
-  [ROLES.SUPER_ADMIN]: Object.freeze(allPermissions),
+  [ROLES.SUPER_ADMIN]: Object.freeze(Object.values(PERMISSIONS)),
+  [ROLES.PLATFORM_ADMIN]: Object.freeze(Object.values(PLATFORM_PERMISSIONS)),
 
   // HR manages people operations and payroll processing.
   [ROLES.HR]: Object.freeze([

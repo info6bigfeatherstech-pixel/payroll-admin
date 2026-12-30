@@ -31,7 +31,7 @@ test("rejects equal times, breaks covering the entire shift and no working days"
 
 test("shift access matches the backend roles", () => {
   for (const role of Object.values(ROLES)) {
-    assert.equal(hasPermission(role, PERMISSIONS.SHIFTS_VIEW), role !== ROLES.EMPLOYEE);
+    assert.equal(hasPermission(role, PERMISSIONS.SHIFTS_VIEW), [ROLES.SUPER_ADMIN, ROLES.HR, ROLES.MANAGER].includes(role));
     assert.equal(hasPermission(role, PERMISSIONS.SHIFTS_MANAGE), [ROLES.SUPER_ADMIN, ROLES.HR].includes(role));
   }
 });

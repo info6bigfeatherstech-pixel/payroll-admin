@@ -4,6 +4,7 @@ import AdminLayout from "../components/layout/AdminLayout";
 
 import Unavailable from "../components/Unavailable";
 import Dashboard from "../pages/Dashboard";
+import PlatformDashboard from "../pages/PlatformDashboard";
 import Account from "../pages/Account";
 import Access from "../pages/Access";
 import Employees from "../pages/Employees";
@@ -17,13 +18,32 @@ import Settings from "../pages/Settings";
 import EmployeeProfilePage from "../pages/EmployeeProfilePage";
 import EmployeeTeamPage from "../pages/EmployeeTeamPage";
 import EmployeeSelfHistoryPage from "../pages/EmployeeSelfHistoryPage";
-import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import { PERMISSIONS, PLATFORM_PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
 import { useWorkspace } from "../context/WorkspaceContext";
+import { logout } from "../services/team";
+
+// The company roles share one URL. Dashboard selects the view from the authenticated role.
+function defaultDashboard(role, company) {
+  switch (role) {
+    case ROLES.PLATFORM_ADMIN:
+      return company === null && hasPermission(role, PLATFORM_PERMISSIONS.PLATFORM_DASHBOARD_VIEW)
+        ? "/platform" : null;
+    case ROLES.SUPER_ADMIN:
+    case ROLES.HR:
+    case ROLES.MANAGER:
+    case ROLES.EMPLOYEE:
+      return company?.id && hasPermission(role, PERMISSIONS.DASHBOARD_VIEW) ? "/" : null;
+    default:
+      return null;
+  }
+}
 
 function PermissionRoute({ permission, children }) {
   const { role, user, activeEmployeeId, employeeError, employeeInactive, retryEmployee } = useWorkspace();
-  if (!hasPermission(role, permission)) return <Navigate to="/" replace />;
-  if (user.mustChangePassword) return <Account passwordRequired />;
+  if (!hasPermission(role, permission)) {
+    const home = defaultDashboard(role, user.company);
+    return home ? <Navigate to={home} replace /> : <Account limited />;
+  }
   const managerLeave = role === ROLES.MANAGER && [PERMISSIONS.LEAVES_VIEW, PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW].includes(permission);
   if ((role !== ROLES.EMPLOYEE && !managerLeave) || activeEmployeeId) return children;
   if (employeeError?.status === 403 && /temporary password/i.test(employeeError.message)) {
@@ -39,13 +59,36 @@ function PermissionRoute({ permission, children }) {
 }
 
 function AppRoutes() {
-  const { role } = useWorkspace();
-  if (!role) {
-    return <Account limited />;
+  const { role, user, companyError, companyLoading, retryCompany } = useWorkspace();
+  if (user.mustChangePassword) return <Account passwordRequired />;
+  const home = defaultDashboard(role, user.company);
+  if (!home) return <Account limited />;
+  if (role === ROLES.PLATFORM_ADMIN) {
+    // Keep the company layout and its queries out of the platform route tree.
+    return (
+      <Routes>
+        <Route path={home} element={<PlatformDashboard />} />
+        {hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_VIEW) &&
+          <Route path="/platform/companies" element={<PlatformDashboard directory />} />}
+        <Route path="/account" element={<Account limited />} />
+        <Route path="*" element={<Navigate to={home} replace />} />
+      </Routes>
+    );
+  }
+  if (companyError) {
+    const message = companyError.status === 403 ? "Company access denied." :
+      companyError.status === 404 ? "Your company is unavailable." : "Could not verify your company.";
+    return <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--color-workspace)] p-8 text-sm">
+      <p role="alert">{message}</p>
+      <button type="button" className="primary-action" disabled={companyLoading} onClick={retryCompany}>
+        {companyLoading ? "Retrying…" : "Retry"}
+      </button>
+      <button type="button" className="font-semibold" onClick={logout}>Logout</button>
+    </main>;
   }
   return (
     <Routes>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to={home} replace />} />
       <Route element={<AdminLayout />}>
         <Route path="/account" element={<Account />} />
         <Route path="/access" element={
@@ -54,7 +97,7 @@ function AppRoutes() {
           </PermissionRoute>
         } />
         <Route
-          path="/"
+          path={home}
           element={
             <PermissionRoute permission={PERMISSIONS.DASHBOARD_VIEW}>
               <Dashboard />

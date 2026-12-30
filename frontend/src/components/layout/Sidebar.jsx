@@ -51,14 +51,22 @@ const employeeMenuItems = [
   { name: "Profile", path: "/employee/profile", icon: UserRound, permission: PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW },
 ];
 
+const workspaceMenus = {
+  [ROLES.SUPER_ADMIN]: menuItems,
+  [ROLES.HR]: menuItems,
+  [ROLES.MANAGER]: employeeMenuItems,
+  [ROLES.EMPLOYEE]: employeeMenuItems,
+};
+
 function Sidebar({
   collapsed,
   setCollapsed,
   mobileOpen,
   setMobileOpen,
 }) {
-  const { role } = useWorkspace();
-  const roleMenuItems = [ROLES.EMPLOYEE, ROLES.MANAGER].includes(role) ? employeeMenuItems : menuItems;
+  const { role, company } = useWorkspace();
+  const roleMenuItems = workspaceMenus[role];
+  if (!roleMenuItems) return null;
   const availableMenuItems = roleMenuItems.filter((item) => hasPermission(role, item.permission));
 
   return (
@@ -198,9 +206,8 @@ function Sidebar({
 
           {!collapsed && (
             <div className="mt-8 border-t border-[var(--color-border)] px-3 pt-5">
-              <p className="text-[10px] font-semibold uppercase tracking-[1.4px] text-[var(--color-text-light)]">
-                Manage your workforce
-              </p>
+              <p className="text-sm font-semibold [overflow-wrap:anywhere]">{company?.name || "Manage your workforce"}</p>
+              {company?.code && <p className="mt-1 text-xs text-[var(--color-text-muted)] [overflow-wrap:anywhere]">{company.code}</p>}
             </div>
           )}
         </div>

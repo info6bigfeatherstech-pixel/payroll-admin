@@ -4,6 +4,7 @@ const base = (import.meta.env?.VITE_TEAM_API_BASE_URL || "http://localhost:4001/
 let accessToken;
 let currentUser;
 let refreshing;
+let loggingOut;
 let generation = 0;
 const listeners = new Set();
 
@@ -20,6 +21,7 @@ function publish(user) {
 
 function clearSession() {
   generation++;
+  refreshing = undefined;
   accessToken = undefined;
   publish(null);
 }
@@ -34,8 +36,16 @@ async function request(path, method = "GET", body, token) {
   });
   const result = await response.json();
   if (!response.ok || !result.success) {
-    const error = new Error(result.message || "Request failed");
+    let message = result.message;
+    if (path === "/auth/login" && response.status === 422 && result.details) {
+      const { formErrors, fieldErrors } = result.details;
+      const issues = [formErrors, fieldErrors?.companyCode, fieldErrors?.email, fieldErrors?.password]
+        .flat().filter(issue => typeof issue === "string" && issue.trim());
+      if (issues.length) message = issues.join(" ");
+    }
+    const error = new Error(message || "Request failed");
     error.status = response.status;
+    error.code = result.code;
     throw error;
   }
   return result;
@@ -48,30 +58,47 @@ function withCookieLock(work) {
     : work();
 }
 
-async function establish(path, body) {
-  const version = generation;
+function sameAccount(user) {
+  return currentUser?.id === user?.id && currentUser?.company?.id === user?.company?.id;
+}
+
+async function establish(path, body, version = generation) {
+  if (version !== generation) throw new Error("Session ended.");
   try {
     const { data } = await request(path, "POST", body);
-    if (!data.user?.id || !data.accessToken) throw new Error("Invalid session response.");
+    if (!data?.user?.id || !data.accessToken) throw new Error("Invalid session response.");
     if (version !== generation) throw new Error("Session ended.");
-    if (currentUser && currentUser.id !== data.user.id) {
+    if (currentUser && !sameAccount(data.user)) {
       throw new Error("Account changed. Sign in again.");
     }
     accessToken = data.accessToken;
     publish(data.user);
   } catch (error) {
-    if (generation === version) clearSession();
+    const transient = error instanceof TypeError || error instanceof SyntaxError ||
+      error.status >= 500 || error.status === 429 || error.code === "REFRESH_TOKEN_ROTATED";
+    if (generation === version && (path !== "/auth/refresh" || !transient)) clearSession();
     throw error;
   }
 }
 
-export function login(credentials) {
+export async function login(credentials) {
+  if (loggingOut) await loggingOut;
   return withCookieLock(() => establish("/auth/login", credentials));
 }
 
 export function refreshSession() {
-  refreshing ??= withCookieLock(() => establish("/auth/refresh"))
-    .finally(() => { refreshing = undefined; });
+  if (loggingOut) return Promise.reject(new Error("Session ended."));
+  const version = generation;
+  refreshing ??= withCookieLock(async () => {
+    try {
+      await establish("/auth/refresh", undefined, version);
+    } catch (error) {
+      if (error.code !== "REFRESH_TOKEN_ROTATED") throw error;
+      await establish("/auth/refresh", undefined, version);
+    }
+  }).finally(() => {
+    if (version === generation) refreshing = undefined;
+  });
   return refreshing;
 }
 
@@ -79,29 +106,51 @@ export async function teamRequest(path, method, body) {
   const version = generation;
   const token = accessToken;
   if (!token) throw new Error("Please sign in.");
-  try {
-    return await request(path, method, body, token);
-  } catch (error) {
-    if (error.status !== 401 || version !== generation ||
-        (path === "/auth/change-password" && error.message === "Current password is incorrect")) throw error;
-    if (token === accessToken) await refreshSession();
-    if (version !== generation) throw error;
-    return request(path, method, body, accessToken);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const result = await request(path, method, body, accessToken);
+      if (version !== generation) throw new Error("Session ended.");
+      if (path === "/auth/me") {
+        if (!sameAccount(result.data)) {
+          clearSession();
+          throw new Error("Account changed. Sign in again.");
+        }
+        updateCurrentUser(result.data);
+      }
+      return result;
+    } catch (error) {
+      if (version !== generation) throw error;
+      if (error.status === 403 && error.code === "PASSWORD_CHANGE_REQUIRED" && !currentUser.mustChangePassword) {
+        publish({ ...currentUser, mustChangePassword: true });
+      }
+      if (error.status !== 401 ||
+          (path === "/auth/change-password" && error.message === "Current password is incorrect")) throw error;
+      if (attempt > 0) {
+        clearSession();
+        throw error;
+      }
+      if (token === accessToken) await refreshSession();
+      if (version !== generation) throw error;
+    }
   }
 }
 
 export function updateCurrentUser(user) {
-  if (currentUser?.id === user.id) publish(user);
+  if (!currentUser || !sameAccount(user)) return;
+  // A late profile response must not undo a password challenge.
+  if (!currentUser.mustChangePassword || user.mustChangePassword) publish(user);
 }
 
-export async function logout() {
-  try {
-    await withCookieLock(() => request("/auth/logout", "POST"));
-  } catch {
-    window.alert("Server logout failed. The session may resume on reload. Please retry logout when connected.");
-  } finally {
-    clearSession();
-  }
+export function logout() {
+  if (loggingOut) return loggingOut;
+  const token = accessToken;
+  loggingOut = withCookieLock(() => request("/auth/logout", "POST", undefined, token))
+    .catch(() => {
+      window.alert("Server logout failed. The session may resume on reload. Please retry logout when connected.");
+    })
+    .finally(() => { loggingOut = undefined; });
+  clearSession();
+  return loggingOut;
 }
 
 export function resetUserPassword(id, temporaryPassword) {

@@ -9,22 +9,23 @@ import {
   Settings,
   LogOut,
 } from "lucide-react";
-import { PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
+import { PERMISSIONS, ROLE_LABELS, hasPermission } from "../../auth/permissions";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
 function Navbar({ mobileOpen, setMobileOpen }) {
-  const { role, user } = useWorkspace();
+  const { role, user, company, isPlatformAdmin } = useWorkspace();
   const [profileOpen, setProfileOpen] = useState(false);
-  const currentRoleLabel = user.role.name;
+  if (isPlatformAdmin) return null;
+  const currentRoleLabel = ROLE_LABELS[role] ?? user.role.name;
   const currentUserLabel = user.fullName || user.email;
   const employeeInitials = currentUserLabel.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-  const isEmployee = role === ROLES.EMPLOYEE || role === ROLES.MANAGER;
+  const workspace = currentRoleLabel + " Workspace";
 
   return (
     <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-2 sm:h-[76px] border-b border-[var(--color-border)] bg-[var(--color-navbar)]/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
 
       {/* Left Section */}
-      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
         <button
           aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="workspace-navigation"
           onClick={() => { setProfileOpen(false); setMobileOpen(true); }}
@@ -34,17 +35,21 @@ function Navbar({ mobileOpen, setMobileOpen }) {
         </button>
 
         <div className="min-w-0">
-          <h1 className="truncate text-base font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl">
-            {isEmployee ? currentRoleLabel + " Workspace" : role === ROLES.HR ? "HR Workspace" : "Admin Dashboard"}
+          <h1 title={company?.name} className="truncate text-base font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl">
+            {company?.name || workspace}
           </h1>
-          <p className="mt-0.5 hidden truncate text-xs font-medium text-[var(--color-text-muted)] sm:block">
-            {isEmployee ? "Your profile and attendance" : role === ROLES.HR ? "People operations workspace" : "Manage your workforce and attendance"}
-          </p>
+          {(company?.name || company?.code) && (
+            <p className="mt-0.5 truncate text-xs font-medium text-[var(--color-text-muted)]" title={company.code}>
+              {company.code && <span className="font-semibold">{company.code}</span>}
+              {company.code && company.name && " · "}
+              {company.name && workspace}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Right Section */}
-      <div className="flex items-center gap-2 sm:gap-3 lg:gap-5">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3 lg:gap-5">
 
         {/* Search */}
         <div className="group hidden h-10 items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 transition-all duration-200 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface)] focus-within:border-[var(--color-accent-dark)] focus-within:bg-[var(--color-surface)] focus-within:ring-4 focus-within:ring-[var(--color-accent)]/10 md:flex">
