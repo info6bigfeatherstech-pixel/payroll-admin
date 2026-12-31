@@ -48,7 +48,7 @@ test("only admin and HR can write, managers can view, employees use self history
   for (const role of Object.values(ROLES)) {
     assert.equal(hasPermission(role, PERMISSIONS.ATTENDANCE_VIEW), [ROLES.SUPER_ADMIN, ROLES.HR, ROLES.MANAGER].includes(role));
     assert.equal(hasPermission(role, PERMISSIONS.ATTENDANCE_EXPORT), role === ROLES.SUPER_ADMIN);
-    assert.equal(hasPermission(role, PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW), [ROLES.SUPER_ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE].includes(role));
+    assert.equal(hasPermission(role, PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW), [ROLES.SUPER_ADMIN, ROLES.MANAGER, ROLES.TEAM_LEAD, ROLES.EMPLOYEE].includes(role));
     assert.equal(hasPermission(role, PERMISSIONS.ATTENDANCE_CREATE), [ROLES.SUPER_ADMIN, ROLES.HR].includes(role));
   }
 });

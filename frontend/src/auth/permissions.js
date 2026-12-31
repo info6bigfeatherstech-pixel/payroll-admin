@@ -3,6 +3,7 @@ export const ROLES = Object.freeze({
   PLATFORM_ADMIN: "platform_admin",
   HR: "hr",
   MANAGER: "manager",
+  TEAM_LEAD: "team_lead",
   EMPLOYEE: "employee",
 });
 
@@ -11,6 +12,7 @@ export const ROLE_LABELS = Object.freeze({
   [ROLES.PLATFORM_ADMIN]: "Platform Admin",
   [ROLES.HR]: "HR",
   [ROLES.MANAGER]: "Manager",
+  [ROLES.TEAM_LEAD]: "Team Lead",
   [ROLES.EMPLOYEE]: "Employee",
 });
 
@@ -39,6 +41,8 @@ export const PERMISSIONS = Object.freeze({
   EMPLOYEE_SELF_ATTENDANCE_VIEW: "employee.self.attendance.view",
   EMPLOYEE_SELF_ATTENDANCE_CORRECTION_REQUEST: "employee.self.attendance.correction.request",
 
+  PROJECTS_VIEW: "projects.view",
+  PROJECTS_MANAGE: "projects.manage",
   TASKS_VIEW: "tasks.view",
   TASKS_CREATE: "tasks.create",
   TASKS_EDIT: "tasks.edit",
@@ -93,6 +97,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
   [ROLES.HR]: Object.freeze([
     PERMISSIONS.ACCESS_VIEW,
     PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.PROJECTS_VIEW,
+    PERMISSIONS.PROJECTS_MANAGE,
     PERMISSIONS.EMPLOYEES_VIEW,
     PERMISSIONS.EMPLOYEES_CREATE,
     PERMISSIONS.EMPLOYEES_EDIT,
@@ -137,6 +143,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.ATTENDANCE_VIEW,
     PERMISSIONS.SHIFTS_VIEW,
     PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.PROJECTS_VIEW,
+    PERMISSIONS.PROJECTS_MANAGE,
     PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW,
     PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW,
     PERMISSIONS.EMPLOYEE_SELF_TASKS_STATUS_UPDATE,
@@ -146,8 +154,18 @@ export const ROLE_PERMISSIONS = Object.freeze({
   ]),
 
   // Employee permissions are scoped to the signed-in employee's own record.
+  [ROLES.TEAM_LEAD]: Object.freeze([
+    PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.PROJECTS_VIEW,
+    PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW,
+    PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW,
+    PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW,
+    PERMISSIONS.EMPLOYEE_SELF_LEAVES_CREATE,
+    PERMISSIONS.EMPLOYEE_SELF_LEAVES_CANCEL,
+  ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     PERMISSIONS.DASHBOARD_VIEW,
+    PERMISSIONS.PROJECTS_VIEW,
     PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW,
     PERMISSIONS.EMPLOYEE_SELF_PROFILE_EDIT,
     PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW,
@@ -165,9 +183,14 @@ export const ROLE_PERMISSIONS = Object.freeze({
   ]),
 });
 
+export function canAssignLoginRole(role, code) {
+  return Boolean(code) && code !== "PLATFORM_ADMIN" && (role === ROLES.SUPER_ADMIN ||
+    (role === ROLES.HR && ["EMPLOYEE", "TEAM_LEAD", "MANAGER"].includes(code)));
+}
+
 export function canManageIdentity(role, employee) {
   return role === ROLES.SUPER_ADMIN || (role === ROLES.HR &&
-    (!employee?.user || ["EMPLOYEE", "MANAGER"].includes(employee.user.role?.code)));
+    (!employee?.user || canAssignLoginRole(role, employee.user.role?.code)));
 }
 
 export function hasPermission(role, permission) {

@@ -2,6 +2,7 @@ import { sections } from "../../routes/platformSections";
 import { logout } from "../../services/team";
 import { NavLink } from "react-router-dom";
 import {
+  FolderKanban,
   LayoutDashboard,
   Users,
   CalendarClock,
@@ -32,6 +33,7 @@ const menuItems = [
   shifts,
   { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },
   { name: "Month Closing", path: "/month-closing", icon: CalendarDays, permission: PERMISSIONS.MONTHS_MANAGE },
+  { name: "Projects", path: "/projects", icon: FolderKanban, permission: PERMISSIONS.PROJECTS_VIEW },
   { name: "Task Assignment", path: "/tasks", icon: ListTodo, permission: PERMISSIONS.TASKS_VIEW },
   { name: "Payroll", path: "/payroll", icon: Wallet, permission: PERMISSIONS.PAYROLL_VIEW },
   { name: "Leaves", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },
@@ -43,6 +45,7 @@ const menuItems = [
 const employeeMenuItems = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
   ...menuItems.filter(item => item.permission === PERMISSIONS.EMPLOYEES_VIEW),
+  { name: "Projects", path: "/projects", icon: FolderKanban, permission: PERMISSIONS.PROJECTS_VIEW },
   { name: "My Tasks", path: "/employee/tasks", icon: ListTodo, permission: PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW },
   { name: "Team", path: "/employee/team", icon: UsersRound, permission: PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW },
   { name: "Team Leave", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },
@@ -61,6 +64,7 @@ const workspaceMenus = {
   [ROLES.SUPER_ADMIN]: menuItems,
   [ROLES.HR]: menuItems,
   [ROLES.MANAGER]: employeeMenuItems,
+  [ROLES.TEAM_LEAD]: employeeMenuItems,
   [ROLES.EMPLOYEE]: employeeMenuItems,
 };
 
@@ -81,7 +85,7 @@ function Sidebar({
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-[var(--color-overlay)] backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-[rgba(9,30,66,0.55)] backdrop-blur-sm lg:hidden"
         />
       )}
 
@@ -99,11 +103,11 @@ function Sidebar({
       >
         {/* Brand Section */}
         <div
-          className={`flex h-[82px] shrink-0 items-center border-b border-[var(--color-border)]
+          className={`flex h-14 shrink-0 items-center border-b border-[var(--color-border)]
           ${collapsed ? "justify-center px-1" : "justify-between px-3 lg:px-5"}`}
         >
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)] text-[var(--color-accent)]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--color-primary)] text-[var(--color-accent)]">
               <BriefcaseBusiness size={21} strokeWidth={2} />
             </div>
 
@@ -138,7 +142,7 @@ function Sidebar({
         </div>
 
         {/* Navigation */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 lg:py-7">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 lg:py-4">
           {!collapsed && (
             <div className="mb-4 px-3">
               <p className="text-[10px] font-bold uppercase tracking-[1.7px] text-[var(--color-text-light)]">
@@ -147,7 +151,7 @@ function Sidebar({
             </div>
           )}
 
-          <nav className="space-y-1.5">
+          <nav className="space-y-0.5">
             {availableMenuItems.map((item) => {
               const Icon = item.icon;
 
@@ -159,12 +163,12 @@ function Sidebar({
                   onClick={() => setMobileOpen(false)}
                   title={collapsed ? item.name : ""}
                   className={({ isActive }) => `
-                    group flex items-center gap-3 rounded-xl
-                    px-3 py-1.5 transition-all duration-200 lg:py-3
+                    group flex items-center gap-2 rounded
+                    px-2 py-1 transition-colors
                     ${collapsed ? "justify-center" : ""}
                     ${
                       isActive
-                        ? "bg-[var(--color-primary)] text-white shadow-md shadow-black/10"
+                        ? "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)] shadow-[inset_3px_0_0_var(--color-primary)]"
                         : "text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
                     }
                   `}
@@ -177,7 +181,7 @@ function Sidebar({
                           transition-colors
                           ${
                             isActive
-                              ? "bg-white/10 text-[var(--color-accent)]"
+                              ? "text-[var(--color-accent-dark)]"
                               : "text-[var(--color-text-light)] group-hover:text-[var(--color-primary)]"
                           }
                         `}
@@ -192,16 +196,12 @@ function Sidebar({
                         <span
                           className={`${isPlatformAdmin ? "text-xs" : "whitespace-nowrap text-[13px]"} ${
                             isActive
-                              ? "font-semibold text-white"
+                              ? "font-semibold"
                               : "font-medium"
                           }`}
                         >
                           {item.name}
                         </span>
-                      )}
-
-                      {!collapsed && isActive && (
-                        <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
                       )}
                     </>
                   )}
@@ -224,7 +224,7 @@ function Sidebar({
             onClick={logout}
             title={collapsed ? "Logout" : ""}
             className={`
-              group flex w-full items-center gap-3 rounded-xl px-3 py-3
+              group flex w-full items-center gap-2 rounded-md px-2 py-1
               text-[var(--color-text-muted)] transition-all duration-200
               hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)]
               ${collapsed ? "justify-center" : ""}

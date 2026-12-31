@@ -136,8 +136,8 @@ function AdminLayout() {
       >
         <Navbar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
-        <main className="workspace min-h-[calc(100dvh-60px)] p-3 sm:min-h-[calc(100dvh-76px)] sm:p-4 xl:p-7">
-          <div className="min-h-[calc(100vh-110px)] rounded-[24px] bg-[var(--color-surface)] sm:rounded-[30px] sm:p-4 sm:shadow-sm xl:p-8">
+        <main className="workspace min-h-[calc(100dvh-56px)] p-4 sm:px-6 sm:py-5 xl:px-8">
+          <div className="min-w-0">
             <div ref={pageMotionRef} className="min-h-[calc(100vh-158px)]">
               <Outlet />
             </div>

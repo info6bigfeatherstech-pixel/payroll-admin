@@ -25,7 +25,7 @@ export function useMonthGuard(from, to = from, { enabled = true, leave = false }
   };
   const rejected = denied?.scope === months.join() ? denied.months : denied?.months.filter(month => months.includes(month));
   // Employee and manager leave operations are checked by the mutation itself.
-  const serverOnly = leave && (role === ROLES.EMPLOYEE || role === ROLES.MANAGER);
+  const serverOnly = leave && ([ROLES.EMPLOYEE, ROLES.TEAM_LEAD, ROLES.MANAGER].includes(role));
   let state = serverOnly ? { serverOnly: true } : monthAccess(months, queries);
   if (rejected?.length) state = { blocked: true, message: closedMessage(rejected) };
   if (from && to && !months.length) state = { blocked: true, message: "Choose a valid range of up to 31 days." };

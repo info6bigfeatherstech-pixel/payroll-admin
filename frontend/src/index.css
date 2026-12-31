@@ -14,62 +14,62 @@
   text-rendering: optimizeLegibility;
 
   /* Main surfaces */
-  --color-workspace: #fbfaf5;
-  --color-workspace-rgb: 251 250 245;
-  --color-surface: #fbfaf5;
-  --color-surface-rgb: 251 250 245;
-  --color-surface-secondary: #f5f3eb;
-  --color-surface-secondary-rgb: 245 243 235;
-  --color-surface-hover: #eeece3;
+  --color-workspace: #ffffff;
+  --color-workspace-rgb: 255 255 255;
+  --color-surface: #ffffff;
+  --color-surface-rgb: 255 255 255;
+  --color-surface-secondary: #f7f8f9;
+  --color-surface-secondary-rgb: 247 248 249;
+  --color-surface-hover: #f1f2f4;
 
   /* Primary */
-  --color-primary: #292929;
-  --color-primary-rgb: 41 41 41;
-  --color-primary-hover: #414039;
+  --color-primary: #0c66e4;
+  --color-primary-rgb: 12 102 228;
+  --color-primary-hover: #0055cc;
 
   /* Accent */
-  --color-accent: #d6bd58;
-  --color-accent-rgb: 214 189 88;
-  --color-accent-light: #f0ead7;
-  --color-accent-soft: #eee8d5;
-  --color-accent-dark: #8c793b;
-  --color-accent-dark-rgb: 140 121 59;
+  --color-accent: #cce0ff;
+  --color-accent-rgb: 204 224 255;
+  --color-accent-light: #e9f2ff;
+  --color-accent-soft: #deebff;
+  --color-accent-dark: #0055cc;
+  --color-accent-dark-rgb: 0 85 204;
 
   /* Text */
-  --color-text-primary: #292929;
-  --color-text-secondary: #625e53;
-  --color-text-muted: #918c80;
-  --color-text-light: #a49e8d;
+  --color-text-primary: #172b4d;
+  --color-text-secondary: #44546f;
+  --color-text-muted: #596780;
+  --color-text-light: #626f86;
 
   /* Borders */
-  --color-border: #e9e4d8;
-  --color-border-rgb: 233 228 216;
-  --color-border-hover: #cfc7b3;
+  --color-border: #dcdfe4;
+  --color-border-rgb: 220 223 228;
+  --color-border-hover: #8590a2;
 
   /* Status */
-  --color-success: #829477;
-  --color-success-rgb: 130 148 119;
-  --color-success-bg: #edf1e9;
+  --color-success: #216e4e;
+  --color-success-rgb: 33 110 78;
+  --color-success-bg: #dcfff1;
 
-  --color-warning: #c49a52;
-  --color-warning-bg: #f6f0e3;
+  --color-warning: #974f0c;
+  --color-warning-bg: #fff7d6;
 
-  --color-danger: #c87968;
-  --color-danger-rgb: 200 121 104;
-  --color-danger-bg: #fbefeb;
+  --color-danger: #ae2e24;
+  --color-danger-rgb: 174 46 36;
+  --color-danger-bg: #ffeceb;
 
-  --color-info: #8c879c;
-  --color-info-rgb: 140 135 156;
-  --color-info-bg: #f0eef4;
+  --color-info: #0055cc;
+  --color-info-rgb: 0 85 204;
+  --color-info-bg: #e9f2ff;
 
   /* Shared controls and card surfaces */
-  --color-field: #f5f3eb;
-  --color-card: #fbfaf5;
+  --color-field: #f7f8f9;
+  --color-card: #ffffff;
 
   /* Layout */
-  --color-sidebar: #fbfaf5;
-  --color-navbar: #fbfaf5;
-  --color-overlay: rgba(36, 35, 31, 0.55);
+  --color-sidebar: #ffffff;
+  --color-navbar: #ffffff;
+  --color-overlay: rgb(0 0 0 / 16%);
 
   /* Default theme */
   color: var(--color-text-primary);
@@ -152,9 +152,11 @@ a {
   padding: 0;
 }
 
-.directory-dialog::backdrop {
+.directory-dialog::backdrop,
+.pf dialog::backdrop {
   background: var(--color-overlay);
-  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .directory-dialog form > fieldset,

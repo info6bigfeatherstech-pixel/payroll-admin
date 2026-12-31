@@ -143,7 +143,7 @@ test("closed months disable attendance writes while records and history remain r
     const guard = useMonthGuard(date, date, { leave: true });
     return guard.serverOnly && !guard.blocked ? "Server check" : "Blocked";
   }
-  for (const role of [ROLES.MANAGER, ROLES.EMPLOYEE]) {
+  for (const role of [ROLES.MANAGER, ROLES.TEAM_LEAD, ROLES.EMPLOYEE]) {
     state.role = role;
     assert.equal(render(LeaveGuard), "Server check");
     assert.match(render(ReviewLeave, { personal: true, id: "l" }), /data-action="Cancel leave" aria-pressed/);

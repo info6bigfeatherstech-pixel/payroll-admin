@@ -114,6 +114,7 @@ test("list filters, states, blockers and role-specific confirmations", async t =
     assert.match(screen(), /Forbidden/);
     state.list = { currentData: [{ month: "2026-12", status: "OPEN" }] };
     assert.match(screen(), /No matching months/);
+    assert.match(screen(), /Show all months/);
     state.list.currentData.push({ month, status: "READY" });
     state.detail = {};
     assert.match(screen(), /Loading month details/);
@@ -121,6 +122,9 @@ test("list filters, states, blockers and role-specific confirmations", async t =
     assert.match(screen(), /Detail failed/);
     state.detail = { currentData: { month, status: "READY", blockers } };
     assert.match(screen(), /November 2026.*Missing punches.*Showing 1 of 25.*Sample Person/s);
+    assert.match(screen(), /aria-pressed="false">All months<span[^>]*>2<\/span>/);
+    assert.match(screen(), /aria-pressed="true">Ready<span[^>]*>1<\/span>/);
+    assert.match(screen(), /aria-expanded="true"/);
     assert.doesNotMatch(screen(), /December 2026/);
   }
 });

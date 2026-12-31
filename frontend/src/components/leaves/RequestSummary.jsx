@@ -17,7 +17,7 @@ const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
 
 function LeaveDate({ value, label }) {
   return <div className="min-w-0">
-    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#77612c]">{label}</p>
+    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-accent-dark)]">{label}</p>
     <time dateTime={value} className="mt-1 block text-base font-bold tracking-tight">{fullDate(value)}</time>
     <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">{weekday.format(calendarLabelDate(value))}</p>
   </div>;
@@ -46,7 +46,7 @@ function Activity({ icon: Icon, title, person, at, note, color }) {
 }
 
 export default function RequestSummary({ row }) {
-  const [status, StatusIcon, tone] = states[row.status] || [row.status, Clock3, "bg-stone-100"];
+  const [status, StatusIcon, tone] = states[row.status] || [row.status, Clock3, "bg-slate-100"];
   const { employee, leaveType } = row;
   const initials = employee.fullName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
   const part = leavePartLabel(row);
@@ -63,30 +63,30 @@ export default function RequestSummary({ row }) {
           <StatusIcon size={14} aria-hidden="true" />{status}
         </span>
       </header>
-      <div className="bg-gradient-to-br from-[#fffcf3] via-[#f8f4e8] to-[#efe6c9] p-4 sm:p-5">
+      <div className="bg-[var(--color-accent-light)] p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <CalendarDays size={19} className="text-[#806422]" />
+          <CalendarDays size={19} className="text-[var(--color-accent-dark)]" />
           <h4 className="text-lg font-bold tracking-tight">{leaveType.name}</h4>
-          {typeof leaveType.isPaid === "boolean" && <span className="rounded-full border border-[#e4d9b9] bg-white/80 px-2.5 py-1 text-xs font-semibold text-[#705b23]">{leaveType.isPaid ? "Paid" : "Unpaid"}</span>}
+          {typeof leaveType.isPaid === "boolean" && <span className="rounded-full border border-[var(--color-accent)] bg-white/80 px-2.5 py-1 text-xs font-semibold text-[var(--color-accent-dark)]">{leaveType.isPaid ? "Paid" : "Unpaid"}</span>}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <div className="flex min-w-0 flex-1 items-center justify-between gap-2" style={{ flexBasis: range ? "15rem" : "7rem" }}>
             <LeaveDate value={row.from} label={range ? "From" : "Leave date"} />
             {range && <>
-              <ArrowRight className="shrink-0 text-[#91783a]" size={17} aria-hidden="true" />
+              <ArrowRight className="shrink-0 text-[var(--color-accent-dark)]" size={17} aria-hidden="true" />
               <LeaveDate value={row.to} label="To" />
             </>}
           </div>
           <div className="flex max-w-[8rem] flex-wrap items-baseline justify-center gap-x-1.5 rounded-2xl bg-[var(--color-primary)] px-4 py-3 text-center text-white shadow-sm sm:ml-4">
-            <span className="w-full text-xs text-stone-200">Leave charge</span>
+            <span className="w-full text-xs text-slate-200">Leave charge</span>
             <strong className="text-2xl leading-tight text-[var(--color-accent)]">{row.days}</strong>
             <span className="text-sm font-medium">{Number(row.days) === 1 ? "day" : "days"}</span>
-            {part && <span className="mt-1 w-full text-xs text-stone-200">{part}</span>}
+            {part && <span className="mt-1 w-full text-xs text-slate-200">{part}</span>}
           </div>
         </div>
       </div>
       <div className="flex items-start gap-3 p-4 sm:px-5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--color-surface-secondary)] text-[#806422]"><MessageSquareText size={17} /></span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--color-surface-secondary)] text-[var(--color-accent-dark)]"><MessageSquareText size={17} /></span>
         <div>
           <h4 className="text-xs font-semibold text-[var(--color-text-secondary)]">Reason for leave</h4>
           <p className="mt-1 whitespace-pre-wrap text-sm font-medium leading-5">{row.reason}</p>
@@ -95,14 +95,14 @@ export default function RequestSummary({ row }) {
     </section>
     <section className="rounded-3xl border border-[var(--color-border)] bg-white p-4 shadow-sm [overflow-wrap:anywhere] sm:px-5">
       <h3 className="mb-4 flex items-center gap-2 border-b border-[var(--color-border)] pb-3 text-sm font-bold">
-        <History size={17} className="text-[#806422]" />Request history
+        <History size={17} className="text-[var(--color-accent-dark)]" />Request history
       </h3>
       <ol>
         <Activity icon={Send} color="bg-amber-100 text-amber-900" title="Submitted" person={row.createdBy} at={row.createdAt} />
         {row.decidedAt && <Activity icon={row.status === "REJECTED" ? CircleX : Check}
           color={row.status === "REJECTED" ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}
           title={row.status === "REJECTED" ? "Rejected" : "Approved"} person={row.decidedBy} at={row.decidedAt} note={row.decisionNote} />}
-        {row.cancelledAt && <Activity icon={Ban} color="bg-stone-200 text-stone-700" title="Cancelled" person={row.cancelledBy} at={row.cancelledAt} />}
+        {row.cancelledAt && <Activity icon={Ban} color="bg-slate-200 text-slate-700" title="Cancelled" person={row.cancelledBy} at={row.cancelledAt} />}
       </ol>
     </section>
   </>;

@@ -5,7 +5,7 @@ import { CalendarDays, UserRound, KeyRound, BriefcaseBusiness } from "lucide-rea
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { ROLES, PERMISSIONS, hasPermission, canManageIdentity } from "../../auth/permissions";
+import { ROLES, PERMISSIONS, hasPermission, canAssignLoginRole, canManageIdentity } from "../../auth/permissions";
 import { useDesignationOptionsQuery } from "../../services/directoryApi";
 import { useRecordQuery, useReportingManagersQuery, useActiveRolesQuery, saveRecord } from "../../services/workforce";
 import DirectoryDialog, { FormSection, field, FormActions, PasswordFields } from "../DirectoryDialog";
@@ -32,7 +32,7 @@ function LoginFields() {
     <div className="col-span-full">
       {canChooseRole ? (
         <Lookup label="Login role (optional)" name="roleId" optional emptyLabel="Employee (default)"
-          options={data.filter(item => item.code !== "EMPLOYEE" && (role !== ROLES.HR || item.code === "MANAGER"))} loading={isLoading}
+          options={data.filter(item => item.code !== "EMPLOYEE" && canAssignLoginRole(role, item.code))} loading={isLoading}
           error={error && "Other roles could not be loaded. You can still use the default role."} />
       ) : (
         <label>Login role<input className={field} readOnly value="Employee (default)" /></label>

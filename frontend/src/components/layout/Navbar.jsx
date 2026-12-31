@@ -22,20 +22,20 @@ function Navbar({ mobileOpen, setMobileOpen }) {
   const workspace = currentRoleLabel + " Workspace";
 
   return (
-    <header className="sticky top-0 z-30 flex h-[60px] items-center justify-between gap-2 sm:h-[76px] border-b border-[var(--color-border)] bg-[var(--color-navbar)]/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-navbar)]/95 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
 
       {/* Left Section */}
       <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
         <button
           aria-label="Open navigation" aria-expanded={mobileOpen} aria-controls="workspace-navigation"
           onClick={() => { setProfileOpen(false); setMobileOpen(true); }}
-          className="rounded-xl border border-[var(--color-border)] p-2 text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] lg:hidden"
+          className="rounded border border-[var(--color-border)] p-2 text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)] lg:hidden"
         >
           <Menu size={20} />
         </button>
 
         <div className="min-w-0">
-          <h1 title={company?.name} className="truncate text-base font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl">
+          <h1 title={company?.name} className="truncate text-base font-bold tracking-tight text-[var(--color-text-primary)] sm:text-base">
             {company?.name || workspace}
           </h1>
           {(company?.name || company?.code) && (
@@ -53,7 +53,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
 
         {/* Search */}
         {!isPlatformAdmin && (
-        <div className="group hidden h-10 items-center gap-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 transition-all duration-200 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface)] focus-within:border-[var(--color-accent-dark)] focus-within:bg-[var(--color-surface)] focus-within:ring-4 focus-within:ring-[var(--color-accent)]/10 md:flex">
+        <div className="group hidden h-9 items-center gap-2.5 rounded border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3 transition-all duration-200 hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface)] focus-within:border-[var(--color-accent-dark)] focus-within:bg-[var(--color-surface)] focus-within:ring-4 focus-within:ring-[var(--color-accent)]/10 md:flex">
           <Search
             size={17}
             className="text-[var(--color-text-muted)] transition group-focus-within:text-[var(--color-text-primary)]"
@@ -61,7 +61,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
           <input
             type="text"
             placeholder="Search anything..."
-            className="w-32 bg-transparent text-[13px] font-medium text-[var(--color-text-primary)] outline-none placeholder:font-normal placeholder:text-[var(--color-text-light)] lg:w-44"
+            className="w-32 bg-transparent text-[13px] font-medium text-[var(--color-text-primary)] outline-none placeholder:font-normal placeholder:text-[var(--color-text-light)] lg:w-[28vw] xl:w-[32vw]"
           />
           <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-light)]">
             /
@@ -76,9 +76,9 @@ function Navbar({ mobileOpen, setMobileOpen }) {
             onClick={() => {
               setProfileOpen(!profileOpen);
             }}
-            className="flex items-center gap-2.5 rounded-xl py-1.5 transition hover:bg-[var(--color-surface-hover)] sm:px-2"
+            className="flex items-center gap-2.5 rounded py-1.5 transition hover:bg-[var(--color-surface-hover)] sm:px-2"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-primary)] text-xs font-bold text-[var(--color-accent)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-primary)] text-xs font-bold text-[var(--color-accent)]">
               {employeeInitials}
             </div>
 
@@ -101,7 +101,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
 
           {/* Profile Dropdown */}
           {profileOpen && (
-            <div className="absolute right-0 top-14 z-50 max-h-[calc(100dvh-90px)] w-56 overflow-y-auto break-words rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-xl shadow-black/10">
+            <div className="absolute right-0 top-12 z-50 max-h-[calc(100dvh-90px)] w-56 overflow-y-auto break-words rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-xl shadow-black/10">
               <div className="border-b border-[var(--color-border)] px-3 py-3">
                 <p className="text-sm font-bold text-[var(--color-text-primary)]">
                   {currentUserLabel}
@@ -114,7 +114,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
               <div className="space-y-1 pt-2">
                 <Link to="/account"
                   onClick={() => setProfileOpen(false)}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                  className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
                 >
                   <UserRound size={17} />
                   My Profile
@@ -124,7 +124,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
                   <Link
                     to="/settings"
                     onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
+                    className="flex items-center gap-3 rounded px-3 py-2.5 text-sm text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]"
                   >
                     <Settings size={17} />
                     Settings
@@ -133,7 +133,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
 
                 <button
                   onClick={logout}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]"
+                  className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm text-[var(--color-danger)] transition hover:bg-[var(--color-danger-bg)]"
                 >
                   <LogOut size={17} />
                   Logout

@@ -13,8 +13,8 @@ test("weekly totals use backend present-day equivalents and explicit absences", 
     { totalDays: 3, lateDays: 0, presentDays: 1.5, counts: { PRESENT: 1, HALF_DAY: 1, ABSENT: 1 } },
     { totalDays: 1, lateDays: 1, presentDays: 0.6, counts: { SHORT_DAY: 1 } },
   ], []]);
-  assert.deepEqual(result[0], { day: "Mon", present: 2.1, shortDay: 1, absent: 1, leave: 0 });
-  assert.deepEqual(result[1], { day: "Tue", present: 0, shortDay: 0, absent: 0, leave: 0 });
+  assert.deepEqual(result[0], { day: "Mon", present: 2.1, shortDay: 1, absent: 1, leave: 0, inProgress: 0, missingPunch: 0, weeklyOff: 0 });
+  assert.deepEqual(result[1], { day: "Tue", present: 0, shortDay: 0, absent: 0, leave: 0, inProgress: 0, missingPunch: 0, weeklyOff: 0 });
 });
 
 test("office times and late arrivals map to existing history fields", () => {
@@ -32,11 +32,22 @@ test("personal history shows approved leave separately from attendance status", 
   assert.equal(partial.status, "Half Day");
   assert.equal(partial.leave, "Second half leave");
   assert.equal(formatDay({ status: "HALF_DAY" }).leave, undefined);
-  assert.deepEqual(weeklyCounts([[{ totalDays: 1, lateDays: 0, counts: { LEAVE: 1 } }]])[0], { day: "Mon", present: 0, shortDay: 0, absent: 0, leave: 1 });
+  assert.deepEqual(weeklyCounts([[{ totalDays: 1, lateDays: 0, counts: { LEAVE: 1 } }]])[0], { day: "Mon", present: 0, shortDay: 0, absent: 0, leave: 1, inProgress: 0, missingPunch: 0, weeklyOff: 0 });
 });
 
 test("late short days retain the calculated status and worked time in employee history", () => {
   const day = formatDay({ status: "SHORT_DAY", lateMinutes: 15, workedMinutes: 327 });
   assert.equal(day.status, "Short Day");
   assert.equal(day.workingHours, "5h 27m");
+});
+
+test("weekly chart includes shifts without credited days", () => {
+  const [day] = weeklyCounts([[{
+    totalDays: 6, lateDays: 0, presentDays: 0,
+    counts: { IN_PROGRESS: 3, MISSING_PUNCH: 2, WEEKLY_OFF: 1 },
+  }]]);
+  assert.deepEqual(day, {
+    day: "Mon", present: 0, shortDay: 0, absent: 0, leave: 0,
+    inProgress: 3, missingPunch: 2, weeklyOff: 1,
+  });
 });

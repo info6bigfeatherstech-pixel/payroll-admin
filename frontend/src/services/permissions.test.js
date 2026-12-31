@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canManageIdentity, getPermissionsForRole, hasPermission, PERMISSIONS, PLATFORM_PERMISSIONS, ROLE_LABELS, ROLES } from "../auth/permissions.js";
+import { canAssignLoginRole, canManageIdentity, getPermissionsForRole, hasPermission, PERMISSIONS, PLATFORM_PERMISSIONS, ROLE_LABELS, ROLES } from "../auth/permissions.js";
 import { workspaceIdentity } from "../context/workspaceIdentity.js";
 import { shiftBody } from "./shiftBody.js";
 
@@ -11,24 +11,36 @@ test("backend role codes determine workspace identity and linked employee eligib
   assert.equal(ROLE_LABELS[ROLES.PLATFORM_ADMIN], "Platform Admin");
   for (const [code, role] of Object.entries({
     PLATFORM_ADMIN: ROLES.PLATFORM_ADMIN, ADMIN: ROLES.SUPER_ADMIN,
-    HR: ROLES.HR, MANAGER: ROLES.MANAGER, EMPLOYEE: ROLES.EMPLOYEE,
+    HR: ROLES.HR, MANAGER: ROLES.MANAGER, TEAM_LEAD: ROLES.TEAM_LEAD, EMPLOYEE: ROLES.EMPLOYEE,
   })) {
     const platform = code === "PLATFORM_ADMIN";
     const user = { role: { code }, company: platform ? null : company };
     assert.deepEqual(workspaceIdentity(user), {
       role, isPlatformAdmin: platform, isCompanyAdmin: code === "ADMIN",
-      company: user.company, loadLinkedEmployee: ["MANAGER", "EMPLOYEE"].includes(code),
+      company: user.company, loadLinkedEmployee: ["MANAGER", "TEAM_LEAD", "EMPLOYEE"].includes(code),
     });
     assert.equal(workspaceIdentity({ ...user, mustChangePassword: true }).loadLinkedEmployee, false);
   }
   assert.equal(workspaceIdentity({ role: { code: "SUPER_ADMIN" } }).role, undefined);
 });
 
+test("Team Lead has only personal access and can be assigned by Admin and HR", () => {
+  assert.equal(ROLE_LABELS[ROLES.TEAM_LEAD], "Team Lead");
+  assert.deepEqual(getPermissionsForRole("team_lead"), [
+    "dashboard.view", "projects.view", "employee.self.profile.view", "employee.self.attendance.view",
+    "employee.self.leaves.view", "employee.self.leaves.create", "employee.self.leaves.cancel",
+  ]);
+  for (const role of Object.values(ROLES)) {
+    assert.equal(canAssignLoginRole(role, "TEAM_LEAD"), [ROLES.SUPER_ADMIN, ROLES.HR].includes(role));
+    assert.equal(canAssignLoginRole(role, "PLATFORM_ADMIN"), false);
+  }
+});
+
 test("platform and company administrators have disjoint permission sets", () => {
   const platform = Object.values(PLATFORM_PERMISSIONS);
   assert.deepEqual(platform, ["platform.dashboard.view", "companies.view", "companies.create", "companies.edit"]);
   assert.deepEqual(getPermissionsForRole(ROLES.PLATFORM_ADMIN), platform);
-  assert.equal(Object.keys(PERMISSIONS).length, 54);
+  assert.equal(Object.keys(PERMISSIONS).length, 56);
   assert.deepEqual(getPermissionsForRole(ROLES.SUPER_ADMIN), Object.values(PERMISSIONS));
   for (const permission of Object.values(PERMISSIONS)) {
     assert.equal(hasPermission(ROLES.PLATFORM_ADMIN, permission), false);
@@ -42,7 +54,7 @@ test("platform and company administrators have disjoint permission sets", () => 
 test("HR, manager and employee retain their complete company permission lists", () => {
   const expected = {
     hr: [
-      "access.view", "dashboard.view", "employees.view",
+      "access.view", "dashboard.view", "projects.view", "projects.manage", "employees.view",
       "employees.create", "employees.edit", "employees.delete",
       "employees.documents.manage", "shifts.view", "shifts.manage",
       "attendance.view", "months.manage", "attendance.create", "attendance.correct",
@@ -58,12 +70,12 @@ test("HR, manager and employee retain their complete company permission lists", 
       "leaves.view", "leaves.approve", "leaves.reject",
       "employee.self.leaves.view", "employee.self.leaves.create", "employee.self.leaves.cancel",
       "employees.view", "attendance.view", "shifts.view",
-      "dashboard.view", "employee.self.team.view", "employee.self.tasks.view",
+      "dashboard.view", "projects.view", "projects.manage", "employee.self.team.view", "employee.self.tasks.view",
       "employee.self.tasks.status.update", "employee.self.tasks.comment", "employee.self.profile.view",
       "employee.self.attendance.view",
     ],
     employee: [
-      "dashboard.view", "employee.self.profile.view", "employee.self.profile.edit",
+      "dashboard.view", "projects.view", "employee.self.profile.view", "employee.self.profile.edit",
       "employee.self.attendance.view", "employee.self.attendance.correction.request", "employee.self.tasks.view",
       "employee.self.tasks.status.update", "employee.self.tasks.comment", "employee.self.leaves.view",
       "employee.self.leaves.create", "employee.self.leaves.cancel", "employee.self.payslips.view",
@@ -88,11 +100,11 @@ test("manager directory access is read-only and employees have no directory acce
   }
 });
 
-test("HR can manage unlinked employees and only standard employee and manager identities", () => {
+test("HR can manage unlinked employees and employee, team lead and manager identities", () => {
   assert.equal(canManageIdentity(ROLES.HR, { user: null }), true);
-  for (const code of ["ADMIN", "HR", "CUSTOM", "MANAGER", "EMPLOYEE", undefined]) {
+  for (const code of ["ADMIN", "HR", "CUSTOM", "MANAGER", "TEAM_LEAD", "EMPLOYEE", undefined]) {
     const employee = { user: { role: { code } } };
-    assert.equal(canManageIdentity(ROLES.HR, employee), ["EMPLOYEE", "MANAGER"].includes(code));
+    assert.equal(canManageIdentity(ROLES.HR, employee), ["EMPLOYEE", "TEAM_LEAD", "MANAGER"].includes(code));
     assert.equal(canManageIdentity(ROLES.SUPER_ADMIN, employee), true);
     assert.equal(canManageIdentity(ROLES.MANAGER, employee), false);
   }

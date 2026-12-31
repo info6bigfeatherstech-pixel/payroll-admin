@@ -41,7 +41,7 @@ export default function EmployeeTeamPage() {
       {members.slice(start, start + pageSize).map(person => (
         <article key={person.id} className="min-w-0 rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-sm [overflow-wrap:anywhere]">
           <header className="mb-4 flex items-center gap-3">
-            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] text-sm font-bold text-[#725914]">
+            <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] text-sm font-bold text-[var(--color-accent-dark)]">
               {(person.fullName || person.employeeCode || "").trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()}
             </span>
             <div><h2 className="font-bold">{person.fullName}</h2>

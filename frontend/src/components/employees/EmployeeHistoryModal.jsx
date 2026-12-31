@@ -278,7 +278,7 @@ function EmployeeHistoryModal({ salaryRecords = [], employee, onClose, canViewCo
       }}
     >
       <section role="dialog" aria-modal="true" aria-labelledby="employee-history-title" className="my-auto flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-2xl">
-        <header className="relative flex shrink-0 items-center justify-between gap-4 overflow-hidden bg-gradient-to-br from-[var(--color-primary)] to-[#3d3b34] px-4 py-4 text-white sm:px-6">
+        <header className="relative flex shrink-0 items-center justify-between gap-4 overflow-hidden bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-hover)] px-4 py-4 text-white sm:px-6">
           <div className="pointer-events-none absolute -right-10 -top-20 h-44 w-44 rounded-full border-[26px] border-white/[0.04]" />
           <div className="pointer-events-none absolute -bottom-24 right-1/3 h-40 w-40 rounded-full bg-[var(--color-accent)]/10 blur-2xl" />
           <div className="relative flex min-w-0 items-center gap-3">

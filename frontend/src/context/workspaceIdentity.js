@@ -5,6 +5,7 @@ const roleCodes = Object.freeze({
   ADMIN: ROLES.SUPER_ADMIN,
   HR: ROLES.HR,
   MANAGER: ROLES.MANAGER,
+  TEAM_LEAD: ROLES.TEAM_LEAD,
   EMPLOYEE: ROLES.EMPLOYEE,
 });
 
@@ -35,6 +36,6 @@ export function workspaceIdentity(user) {
     isPlatformAdmin,
     isCompanyAdmin: role === ROLES.SUPER_ADMIN,
     company: isPlatformAdmin ? null : user.company ?? null,
-    loadLinkedEmployee: (role === ROLES.EMPLOYEE || role === ROLES.MANAGER) && user.mustChangePassword !== true,
+    loadLinkedEmployee: ([ROLES.EMPLOYEE, ROLES.TEAM_LEAD, ROLES.MANAGER].includes(role)) && user.mustChangePassword !== true,
   };
 }

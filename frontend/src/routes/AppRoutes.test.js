@@ -55,14 +55,15 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
         `;
         if (id === "virtual:session") return `
           import { workspaceIdentity } from "/src/context/workspaceIdentity.js";
-          let user;
+          let user, link;
+          export const setLink = value => { link = value };
           export const setUser = value => { user = value };
           export const getUser = () => user;
           export const subscribe = () => () => {};
           export const refreshSession = () => {};
           export const logout = () => {};
           export const WorkspaceProvider = ({ children }) => children;
-          export const useWorkspace = () => ({ user, ...workspaceIdentity(user), timezone: "UTC", activeEmployeeId: "linked", employee: { fullName: "Linked User" } });
+          export const useWorkspace = () => ({ user, ...workspaceIdentity(user), timezone: "UTC", activeEmployeeId: "linked", employee: { fullName: "Linked User" }, ...link });
         `;
         if (id.startsWith("virtual:screen/")) return `
           export default props => props.passwordRequired ? "password" : props.limited ? "limited" : "${id.split("/").at(-1)}";
@@ -72,7 +73,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   });
   t.after(() => server.close());
   const { default: App } = await server.ssrLoadModule("/src/App.jsx");
-  const { setUser } = await server.ssrLoadModule("virtual:session");
+  const { setUser, setLink } = await server.ssrLoadModule("virtual:session");
   const session = await server.ssrLoadModule("/src/services/team.js");
   const { store } = await server.ssrLoadModule("/src/app/store.js");
   const { platformApi } = await server.ssrLoadModule("/src/services/platformApi.js");
@@ -86,14 +87,15 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     createElement(StaticRouter, { location }, createElement(component, props)));
   const links = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   const company = { id: "company", name: "LongCompanyName".repeat(7), code: "WORKSPACE_01" };
-  const staff = ["/", "/employees", "/departments", "/shifts", "/attendance", "/month-closing", "/tasks", "/payroll",
+  const staff = ["/", "/employees", "/departments", "/shifts", "/attendance", "/month-closing", "/projects", "/tasks", "/payroll",
     "/leaves", "/reports", "/access", "/settings"];
   const menus = {
     ADMIN: staff,
     HR: staff,
-    MANAGER: ["/", "/employees", "/departments", "/employee/tasks", "/employee/team", "/leaves",
+    MANAGER: ["/", "/employees", "/departments", "/projects", "/employee/tasks", "/employee/team", "/leaves",
       "/employee/leave-request", "/shifts", "/attendance", "/employee/self-history", "/employee/profile"],
-    EMPLOYEE: ["/", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
+    TEAM_LEAD: ["/", "/projects", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
+    EMPLOYEE: ["/", "/projects", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
   };
   for (const [code, paths] of Object.entries(menus)) {
     await t.test(code + " company identity and authorized sidebar links", () => {
@@ -168,7 +170,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
       if (!result.startsWith("redirect:") && expected.at(-1) === "Dashboard") {
         if (code === "ADMIN") assert.match(result, /Organization Overview/);
         if (code === "HR") assert.match(result, /People Operations Overview/);
-        if (code === "MANAGER" || code === "EMPLOYEE") {
+        if (["MANAGER", "TEAM_LEAD", "EMPLOYEE"].includes(code)) {
           assert.match(result, /My workspace/);
           assert.equal(result.includes("PendingLeaveApprovals"), code === "MANAGER");
         }
@@ -179,7 +181,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     assert.deepEqual([...seen.slice(1), result], expected, `${code} at ${seen[0]}`);
   }
 
-  for (const code of ["PLATFORM_ADMIN", "ADMIN", "HR", "MANAGER", "EMPLOYEE"]) {
+  for (const code of ["PLATFORM_ADMIN", "ADMIN", "HR", "MANAGER", "TEAM_LEAD", "EMPLOYEE"]) {
     await t.test(code + " login, root, restored dashboard, denied URL and password priority", async roleTest => {
       const platform = code === "PLATFORM_ADMIN";
       const home = platform ? "/platform" : "/";
@@ -222,7 +224,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   check("PLATFORM_ADMIN", "/", ["limited"], { company: { id: "unexpected" } });
   for (const path of ["/platform", "/platform/companies?first=1"]) {
     check("PLATFORM_ADMIN", path, [path === "/platform" ? "PlatformDashboard" : "CompanyDirectory"]);
-    for (const code of ["ADMIN", "HR", "MANAGER", "EMPLOYEE"]) check(code, path, ["/", "Dashboard"]);
+    for (const code of ["ADMIN", "HR", "MANAGER", "TEAM_LEAD", "EMPLOYEE"]) check(code, path, ["/", "Dashboard"]);
     check(null, path, ["/login", "AuthPage"]);
   }
   for (const path of ["/", "/access", "/employees", "/departments", "/designations", "/settings",
@@ -233,14 +235,40 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   check("PLATFORM_ADMIN", "/account", ["password"], { mustChangePassword: true });
   check("PLATFORM_ADMIN", "/platform", ["password"], { mustChangePassword: true });
   for (const code of ["ADMIN", "HR"]) check(code, "/month-closing", ["MonthClosing"]);
-  for (const code of ["MANAGER", "EMPLOYEE"]) check(code, "/month-closing", ["/", "Dashboard"]);
+  for (const code of ["MANAGER", "TEAM_LEAD", "EMPLOYEE"]) check(code, "/month-closing", ["/", "Dashboard"]);
+  for (const code of ["ADMIN", "HR", "MANAGER", "TEAM_LEAD", "EMPLOYEE"]) {
+    check(code, "/projects", ["Projects"]);
+    check(code, "/projects/id", ["ProjectDetails"]);
+  }
+  check("PLATFORM_ADMIN", "/projects", ["/platform", "PlatformDashboard"]);
+  check(null, "/projects", ["/login", "AuthPage"]);
   check(null, "/month-closing", ["/login", "AuthPage"]);
   check("ADMIN", "/access", ["Access"]);
   check("HR", "/settings", ["Settings"]);
   check("HR", "/employees", ["Employees"]);
   check("MANAGER", "/leaves", ["TeamLeavePage"]);
   check("EMPLOYEE", "/employee/profile", ["EmployeeProfilePage"]);
-  for (const code of ["MANAGER", "EMPLOYEE"]) check(code, "/access", ["/", "Dashboard"]);
+  for (const code of ["MANAGER", "TEAM_LEAD", "EMPLOYEE"]) check(code, "/access", ["/", "Dashboard"]);
+  await t.test("Team Lead cannot enter self-service without an active link", () => {
+    setUser({ id: "lead", role: { code: "TEAM_LEAD" }, company: { id: "company" } });
+    try {
+      for (const path of ["/", "/employee/profile", "/employee/self-history", "/employee/leave-request"]) {
+        setLink({ activeEmployeeId: null, employee: null, employeeError: { status: 404 } });
+        assert.match(render(path), /No employee record is linked/);
+        setLink({ activeEmployeeId: null, employee: null, employeeInactive: true });
+        assert.match(render(path), /employee record is inactive/);
+      }
+    } finally {
+      setLink(undefined);
+    }
+  });
+  check("TEAM_LEAD", "/employee/profile", ["EmployeeProfilePage"]);
+  check("TEAM_LEAD", "/employee/self-history", ["EmployeeSelfHistoryPage"]);
+  check("TEAM_LEAD", "/employee/leave-request", ["EmployeeLeavePage"]);
+  for (const path of ["/employees", "/departments", "/attendance", "/leaves", "/settings",
+    "/employee/team", "/employee/tasks", "/tasks", "/payroll", "/reports", "/shifts"]) {
+    check("TEAM_LEAD", path, ["/", "Dashboard"]);
+  }
   check("EMPLOYEE", "/employees", ["/", "Dashboard"]);
   check("ADMIN", "/employees", ["limited"], { company: null });
   check("UNKNOWN", "/platform", ["limited"]);

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
 import { Activity, ArrowRight, CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -19,7 +20,7 @@ export default function Dashboard(props) {
 
 function DashboardContent() {
   const { role } = useWorkspace();
-  return role === ROLES.EMPLOYEE || role === ROLES.MANAGER ? <EmployeeDashboard /> : <WorkforceDashboard />;
+  return [ROLES.EMPLOYEE, ROLES.TEAM_LEAD, ROLES.MANAGER].includes(role) ? <EmployeeDashboard /> : <WorkforceDashboard />;
 }
 
 function WorkforceDashboard() {
@@ -41,21 +42,20 @@ function WorkforceDashboard() {
     { id: "inactive", title: "Inactive Employees", value: total - activeCount, change: "Open", description: "Inactive employee records", color: "red", href: "/employees" },
   ];
   const date = officeDate(timezone);
+  const [selectedDate, setSelectedDate] = useState("");
+  const chartDate = selectedDate || date;
   const today = new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   return (
     <div className="space-y-5">
 
       {/* Welcome Header */}
-      <section className="page-hero page-hero-custom relative overflow-hidden rounded-[26px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-4 sm:p-8 lg:p-9">
-
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-[var(--color-accent)]/20 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 right-1/3 h-40 w-40 rounded-full bg-white/70 blur-3xl" />
+      <section className="page-hero page-hero-custom">
 
         <div className="relative flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
 
           <div className="max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)]/70 px-3 py-1.5 text-[11px] font-semibold text-[var(--color-text-secondary)]">
+            <div className="page-kicker">
               <span className="h-2 w-2 rounded-full bg-[var(--color-accent-dark)]" />
               {isHr ? "HR WORKSPACE" : "WORKSPACE OVERVIEW"}
             </div>
@@ -136,18 +136,23 @@ function WorkforceDashboard() {
             Attendance Analytics
           </h2>
 
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-            Monitor attendance trends and today's workforce status.
-          </p>
+          <label className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            Attendance date
+            <input type="date" max={date} value={chartDate} className="px-2"
+              onChange={event => {
+                if (event.target.validity.valid) setSelectedDate(event.target.value);
+              }} />
+            {chartDate !== date && <button className="text-[var(--color-accent-dark)]" onClick={() => setSelectedDate("")}>Today</button>}
+          </label>
         </div>
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <div className="min-w-0 xl:col-span-2">
-            <AttendanceChart />
+            <AttendanceChart key={chartDate} date={chartDate} today={date} />
           </div>
 
           <div className="min-w-0">
-            <AttendanceSummary date={date} />
+            <AttendanceSummary date={chartDate} today={date} />
           </div>
         </div>
 

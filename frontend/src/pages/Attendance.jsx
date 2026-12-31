@@ -134,7 +134,7 @@ function AttendanceContent({ report = false }) {
       /> : <MonthlySummary />) : <>
       {notice && <p role="status" className={"break-words text-sm font-semibold " + (notice.failed ? "text-[var(--color-warning)]" : "text-[var(--color-success)]")}>{notice.text}</p>}
       <div className="workspace-panel flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <span className="hidden size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-accent-light)] text-[#725914] sm:grid">{punches ? <Fingerprint /> : <CalendarDays />}</span>
+        <span className="hidden size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)] sm:grid">{punches ? <Fingerprint /> : <CalendarDays />}</span>
         <div className="flex-1">
           <h2 className="text-lg font-bold text-[var(--color-text-primary)]">
             {punches ? "Daily Punch Logs" : "Daily Attendance Overview"}

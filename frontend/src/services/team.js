@@ -55,7 +55,7 @@ async function request(path, method = "GET", body, token) {
     if (closed) error.details = { months: closed };
     error.status = response.status;
     error.code = result.code;
-    if (path.startsWith("/months/") || (path === "/settings" && method === "PATCH") || (path === "/companies" && method === "POST") || (path.startsWith("/companies/") && method === "PATCH")) {
+    if (path.startsWith("/tasks/projects") || path.startsWith("/months/") || (path === "/settings" && method === "PATCH") || (path === "/companies" && method === "POST") || (path.startsWith("/companies/") && method === "PATCH")) {
       error.details = result.details;
     }
     throw error;

@@ -1,3 +1,5 @@
+import Projects from "../pages/Projects";
+import ProjectDetails from "../pages/ProjectDetails";
 import Center, { PlatformSource } from "../pages/platform/Center";
 import { sections } from "./platformSections";
 import MonthClosing from "../pages/MonthClosing";
@@ -34,6 +36,7 @@ function defaultDashboard(role, company) {
     case ROLES.SUPER_ADMIN:
     case ROLES.HR:
     case ROLES.MANAGER:
+    case ROLES.TEAM_LEAD:
     case ROLES.EMPLOYEE:
       return company?.id && hasPermission(role, PERMISSIONS.DASHBOARD_VIEW) ? "/" : null;
     default:
@@ -48,7 +51,7 @@ function PermissionRoute({ permission, children }) {
     return home ? <Navigate to={home} replace /> : <Account limited />;
   }
   const managerLeave = role === ROLES.MANAGER && [PERMISSIONS.LEAVES_VIEW, PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW].includes(permission);
-  if ((role !== ROLES.EMPLOYEE && !managerLeave) || activeEmployeeId) return children;
+  if ((![ROLES.EMPLOYEE, ROLES.TEAM_LEAD].includes(role) && !managerLeave) || activeEmployeeId) return children;
   if (employeeError?.status === 403 && /temporary password/i.test(employeeError.message)) {
     return <Account passwordRequired />;
   }
@@ -113,6 +116,8 @@ function AppRoutes() {
           }
         />
         <Route path="/employee/profile" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW}><EmployeeProfilePage /></PermissionRoute>} />
+        <Route path="/projects" element={<PermissionRoute permission={PERMISSIONS.PROJECTS_VIEW}><Projects /></PermissionRoute>} />
+        <Route path="/projects/:id" element={<PermissionRoute permission={PERMISSIONS.PROJECTS_VIEW}><ProjectDetails /></PermissionRoute>} />
         <Route path="/employee/tasks" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW}><Unavailable title="My Tasks" /></PermissionRoute>} />
         <Route path="/employee/team" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW}><EmployeeTeamPage /></PermissionRoute>} />
         <Route path="/employee/leave-request" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW}><EmployeeLeavePage /></PermissionRoute>} />

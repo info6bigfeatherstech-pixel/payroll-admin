@@ -30,7 +30,7 @@ function HistoryEntry({ row, onOpen }) {
   const part = leavePartLabel(row);
   return <article className="history-entry text-sm">
     <h3 className="flex items-center gap-3 font-semibold">
-      <span aria-hidden="true" className="grid min-h-10 min-w-10 max-w-20 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] px-2 text-xs font-bold text-[#725914]">
+      <span aria-hidden="true" className="grid min-h-10 min-w-10 max-w-20 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] px-2 text-xs font-bold text-[var(--color-accent-dark)]">
         {leaveType.code || <CalendarDays size={18} />}
       </span>
       {leaveType.name}

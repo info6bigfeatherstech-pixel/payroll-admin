@@ -9,7 +9,7 @@ import CompanyTimeBoundary from "./CompanyTimeBoundary";
 
 const secondary = "text-sm text-[var(--color-text-secondary)]";
 const button = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50";
-const primary = button + " bg-[var(--color-accent)] text-stone-950";
+const primary = button + " bg-[var(--color-accent)] text-slate-950";
 const control = "mt-1.5 w-full rounded-lg border border-[var(--color-border-hover)] bg-[var(--color-surface)] p-2 text-sm focus:ring-2 focus:ring-[var(--color-accent)]";
 const grid = "grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-3";
 const sections = {
@@ -52,7 +52,7 @@ function Detail({ label, children }) {
 function Badge({ active, yes = "Enabled", no = "Disabled" }) {
   if (typeof active !== "boolean") return "Unavailable";
   return <span className={"inline-flex rounded-full px-2.5 py-1 text-xs font-semibold " +
-    (active ? "bg-emerald-50 text-emerald-800" : "bg-stone-100 text-stone-700")}>{active ? yes : no}</span>;
+    (active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-700")}>{active ? yes : no}</span>;
 }
 
 function stamp(value, zone) {

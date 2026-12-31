@@ -13,7 +13,7 @@ import LeaveBalanceAdjustmentModal from "./LeaveBalanceAdjustmentModal";
 const panel = "space-y-5 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5";
 const cardGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4";
 const card = "flex min-w-0 flex-col rounded-2xl border border-[var(--color-border)] bg-white p-5 shadow-sm [overflow-wrap:anywhere]";
-const codeBadge = "grid min-h-10 min-w-10 max-w-24 place-items-center rounded-xl bg-[var(--color-accent-light)] px-2 text-sm font-bold text-[#725914]";
+const codeBadge = "grid min-h-10 min-w-10 max-w-24 place-items-center rounded-xl bg-[var(--color-accent-light)] px-2 text-sm font-bold text-[var(--color-accent-dark)]";
 
 function LoadState({ query }) {
   if (query.error) return <p role="alert">{query.error.message} <button className="underline" onClick={query.refetch}>Retry</button></p>;
@@ -45,7 +45,7 @@ export function LeaveTypes() {
         <header className="flex flex-wrap items-center gap-3">
           <span className={codeBadge}>{type.code}</span>
           <h3 className="flex-1 basis-24 text-base font-bold">{type.name}</h3>
-          <span className={"inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold " + (type.isActive ? "bg-emerald-50 text-emerald-800" : "bg-stone-100 text-stone-600")}>
+          <span className={"inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold " + (type.isActive ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600")}>
             <span className="size-1.5 rounded-full bg-current" />
             {type.isActive ? "Active" : "Inactive"}
           </span>

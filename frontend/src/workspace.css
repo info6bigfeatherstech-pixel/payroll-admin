@@ -4,14 +4,12 @@
   isolation: isolate;
   overflow: hidden;
   min-width: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 26px;
-  padding: clamp(1.25rem, 3vw, 2.25rem);
-  color: var(--color-text-primary);
-  background:
-    radial-gradient(ellipse at 95% 0%, rgb(var(--color-accent-rgb) / .18), transparent 46%),
-    linear-gradient(130deg, var(--color-surface), var(--color-surface-secondary) 60%, var(--color-accent-light));
-  box-shadow: inset 0 1px rgb(255 255 255 / .55);
+  padding: 0 0 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: white;
+  box-shadow: none;
 }
 
 .page-hero:not(.page-hero-custom) {
@@ -30,22 +28,16 @@
   display: inline-flex;
   align-items: center;
   gap: .5rem;
-  margin-bottom: 1rem;
-  padding: .375rem .75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: rgb(var(--color-surface-rgb) / .8);
+  margin-bottom: .375rem;
   color: var(--color-text-secondary);
-  font-size: .65rem;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: .1em;
+  font-size: .8125rem;
+  font-weight: 500;
 }
 
 .workspace .page-hero h1 {
   margin-block: 0;
-  font-size: clamp(1.5rem, 2.65vw, 2.625rem);
-  font-weight: 550;
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  font-weight: 650;
   line-height: 1.16;
   letter-spacing: -.035em;
 }
@@ -68,20 +60,16 @@
 
 .workspace .page-hero :is(button, a), .primary-action, .danger-action,
 .form-shell footer :is(button, a) {
-  min-height: 2.625rem;
-  padding: .68rem 1.1rem;
-  border-radius: .8rem;
+  min-height: 2.25rem;
+  padding: .45rem .875rem;
+  border-radius: .375rem;
   font-size: .8125rem;
   line-height: 1.25rem;
   font-weight: 650;
   transition: background-color .18s, box-shadow .18s, border-color .18s;
 }
 
-.workspace .settings-content .page-hero {
-  padding: 1.25rem;
-  background: var(--color-surface-secondary);
-  border-radius: 1.25rem;
-}
+
 
 .settings-content .page-kicker { display: none; }
 .workspace .settings-content .page-hero h1 { font-size: 1.375rem; }
@@ -90,7 +78,7 @@
   min-width: 0;
   padding: clamp(1rem, 2vw, 1.5rem);
   border: 1px solid var(--color-border);
-  border-radius: 1.5rem;
+  border-radius: .375rem;
   background: var(--color-surface);
   box-shadow: 0 3px 12px rgb(var(--color-primary-rgb) / .035);
 }
@@ -105,18 +93,18 @@
 }
 .directory-title > svg {
   flex: none;
-  width: 2.625rem;
-  height: 2.625rem;
+  width: 2.25rem;
+  height: 2.25rem;
   padding: .65rem;
-  border-radius: .875rem;
+  border-radius: .375rem;
   background: var(--color-primary);
-  color: var(--color-accent);
+  color: white;
 }
 .directory-entry {
   margin-top: .75rem;
   padding: 1rem;
   border: 1px solid var(--color-border);
-  border-radius: 1rem;
+  border-radius: .375rem;
   background: white;
   box-shadow: 0 2px 6px rgb(var(--color-primary-rgb) / .035);
   overflow-wrap: anywhere;
@@ -134,22 +122,18 @@
 
 .page-tabs {
   display: flex;
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
   flex-wrap: wrap;
-  gap: .25rem;
-  padding: .3125rem;
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-  background: var(--color-surface-secondary);
+  gap: .5rem;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .page-tabs > button {
   min-height: 2.375rem;
-  flex: 1 0 auto;
+  flex: 0 1 auto;
   padding: .55rem 1rem;
   border: 0;
-  border-radius: .72rem;
+  border-radius: 0;
   box-shadow: none;
   background: transparent;
   color: var(--color-text-secondary);
@@ -159,9 +143,8 @@
 
 .page-tabs > button:hover { background: var(--color-surface-hover); }
 .page-tabs > button[aria-pressed="true"] {
-  background: var(--color-primary);
-  color: var(--color-accent);
-  box-shadow: 0 2px 5px rgb(var(--color-primary-rgb) / .14);
+  color: var(--color-accent-dark);
+  box-shadow: inset 0 -3px var(--color-primary);
 }
 
 .workspace table thead {
@@ -170,12 +153,18 @@
 }
 
 .workspace table thead th {
-  padding-block: .9rem;
-  font-size: .6875rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .055em;
+  padding-block: .625rem;
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  border-bottom: 1px solid var(--color-border);
 }
+
+.workspace table tbody td { padding-block: .625rem; }
+.workspace table :is(th, td) + :is(th, td) { border-left: 1px solid var(--color-surface-hover); }
+.workspace table td a { color: var(--color-accent-dark); }
+.workspace table td a:hover { text-decoration: underline; }
 
 .workspace table tbody tr { border-color: var(--color-border); }
 .workspace table tbody tr:hover { background-color: var(--color-surface-hover); }
@@ -194,7 +183,7 @@
   overflow-wrap: anywhere;
   background: white;
   border: 1px solid var(--color-border);
-  border-radius: 1rem;
+  border-radius: .375rem;
   padding: 1rem;
 }
 .history-entry > button { justify-self: end; }
@@ -212,7 +201,7 @@
   .personal-leave-history .history-columns {
     background: var(--color-surface-secondary);
     padding-block: .8rem;
-    border-radius: .8rem;
+    border-radius: .375rem;
     font-size: .6875rem;
     text-transform: uppercase;
     letter-spacing: .055em;
@@ -229,7 +218,7 @@
   .leave-request-list > div {
     overflow: hidden;
     border: 1px solid var(--color-border);
-    border-radius: 1rem;
+    border-radius: .375rem;
   }
   .leave-request-list table { display: table; }
   .leave-request-list thead { display: table-header-group; }
@@ -255,9 +244,9 @@
 .form-shell {
   color: var(--color-text-primary);
   background: var(--color-surface);
-  border-radius: 1.625rem;
+  border-radius: .375rem;
   border: 1px solid var(--color-border);
-  box-shadow: 0 22px 70px -22px rgb(32 29 20 / .38), 0 4px 14px rgb(32 29 20 / .07);
+  box-shadow: 0 22px 70px -22px rgb(9 30 66 / .38), 0 4px 14px rgb(9 30 66 / .07);
 }
 
 .form-shell > header {
@@ -281,10 +270,6 @@
   box-shadow: inset 0 1px rgb(255 255 255 / .4), 0 4px 12px rgb(0 0 0 / .12);
 }
 
-.directory-dialog::backdrop {
-  background: var(--color-overlay);
-  backdrop-filter: blur(7px);
-}
 
 .form-shell form > :is(fieldset, div):first-child {
   padding: 1.25rem;
@@ -316,9 +301,9 @@
 
 .workspace :is(input:not([type="checkbox"],[type="radio"],[type="file"],[type="hidden"]), select, textarea),
 .form-shell :is(.form-control, .auth-field) {
-  min-height: 2.75rem;
+  min-height: 2.375rem;
   border: 1px solid var(--color-border-hover);
-  border-radius: .8rem;
+  border-radius: .375rem;
   background-color: color-mix(in srgb, var(--color-surface) 46%, white);
   color: var(--color-text-primary);
   box-shadow: 0 1px 2px rgb(var(--color-primary-rgb) / .04);
@@ -329,7 +314,7 @@
 
 :is(.workspace, .form-shell) .form-control {
   margin-top: .4rem;
-  padding: .68rem .85rem;
+  padding: .45rem .65rem;
   line-height: 1.35rem;
 }
 
@@ -378,7 +363,7 @@
 .danger-action:enabled:hover { background: #892f26; }
 
 @media (max-width: 639px) {
-  .workspace .page-hero { border-radius: 1.25rem; padding: 1.125rem; }
+  .workspace .page-hero { border-radius: .375rem; padding: 1.125rem; }
   .page-kicker { margin-bottom: .75rem; }
   .page-tabs { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .page-tabs > button { padding: .55rem .25rem; font-size: .75rem; }
@@ -417,9 +402,9 @@
   min-width: 0;
   padding: 1.125rem;
   border: 1px solid var(--color-border);
-  border-radius: 1.125rem;
+  border-radius: .375rem;
   background: color-mix(in srgb, white 74%, var(--color-surface));
-  box-shadow: 0 3px 9px -5px rgb(63 51 19 / .14);
+  box-shadow: 0 3px 9px -5px rgb(9 30 66 / .14);
 }
 
 .form-group .form-section {
@@ -437,7 +422,7 @@
   height: 1.875rem;
   border-radius: .625rem;
   background: var(--color-accent-light);
-  color: #766020;
+  color: var(--color-accent-dark);
 }
 
 .form-fields {
@@ -462,16 +447,16 @@
   color: var(--color-text-primary);
   font-weight: 600;
 }
-.form-shell form label:focus-within { color: #705b20; }
+.form-shell form label:focus-within { color: var(--color-accent-dark); }
 
 .form-shell form .form-control, .form-shell form .auth-field {
-  background-color: #faf9f5;
-  border-color: #e2decf;
-  box-shadow: inset 0 1px 2px rgb(43 36 15 / .025);
+  background-color: var(--color-field);
+  border-color: var(--color-border);
+  box-shadow: inset 0 1px 2px rgb(9 30 66 / .025);
 }
 .form-shell form .form-control:focus, .form-shell form .auth-field:focus-within {
   background-color: white;
-  border-color: #a48a37;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgb(var(--color-accent-rgb) / .22);
 }
 .form-shell form .form-control:is([readonly], :disabled) {
@@ -485,7 +470,7 @@
   appearance: none;
   padding-right: 2.35rem;
   text-overflow: ellipsis;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23625e53' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2344546f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
   background-position: right .75rem center;
   background-size: 1.125rem;
   background-repeat: no-repeat;
@@ -504,10 +489,10 @@
 
 .form-shell label:has(> input[type="checkbox"]) {
   border: 1px solid var(--color-border);
-  min-height: 2.75rem;
+  min-height: 2.375rem;
   padding: .7rem .85rem;
   background: white;
-  border-radius: .875rem;
+  border-radius: .375rem;
   transition: background-color .15s, border-color .15s;
 }
 .form-shell label:has(> input[type="checkbox"]:enabled):hover {
@@ -522,8 +507,8 @@
   font-size: .72rem;
 }
 .form-shell .weekday-options label:has(:checked) {
-  color: #705b20;
-  background: #faf4dc;
+  color: var(--color-accent-dark);
+  background: var(--color-accent-light);
   border-color: var(--color-accent);
 }
 .form-shell .weekday-options label:has(:focus-visible) {
@@ -536,14 +521,14 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: .875rem 0;
   background: var(--color-surface-secondary);
-  border-radius: .875rem;
+  border-radius: .375rem;
   text-align: center;
 }
 .allocation-summary > div + div { border-left: 1px solid var(--color-border-hover); }
 .allocation-summary dt { font-size: .75rem; color: var(--color-text-secondary); }
 .allocation-summary dd { margin-top: .25rem; font-weight: 700; font-size: 1.125rem; }
 .allocation-preview {
-  border-radius: .875rem;
+  border-radius: .375rem;
   background: var(--color-accent-light);
   padding: .875rem 1rem;
   font-weight: 650;
@@ -563,7 +548,7 @@
   flex: 1 1 auto;
   min-height: 44px;
   padding: .6rem .875rem;
-  border-radius: .8rem;
+  border-radius: .375rem;
   font-weight: 600;
   background: white;
   color: var(--color-text-primary);
@@ -577,7 +562,7 @@
 .directory-dialog dl.dialog-content > div {
   min-width: 0;
   padding: .75rem;
-  border-radius: .8rem;
+  border-radius: .375rem;
   background: white;
   border: 1px solid var(--color-border);
 }
@@ -610,4 +595,29 @@
 .form-overlay > section[role="dialog"] > form > div {
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Match utility-based screens to shared workspace components. */
+.workspace :is(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+  border-radius: .375rem;
+}
+.workspace :is(button, a):is(.rounded-xl, .rounded-2xl) {
+  border-radius: .25rem;
+}
+.workspace .stats-grid > :is(article, a, div) {
+  background-color: var(--color-surface-secondary);
+  box-shadow: none;
+}
+.workspace .stats-grid .stat-label {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.workspace table td span.rounded-full,
+.workspace .directory-status {
+  border-radius: .25rem;
+  padding: .125rem .375rem;
+  font-weight: 600;
+}
+.bg-\[var\(--color-primary\)\].text-\[var\(--color-accent\)\] {
+  color: white;
 }

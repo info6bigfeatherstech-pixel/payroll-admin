@@ -104,11 +104,12 @@ export function Chart({ title, data, keys = ["value"], bars = false }) {
             <Tooltip formatter={fmt} />
             {keys.length > 1 && <Legend />}
             {keys.map((key, i) => {
-              const color = i ? "#0f998b" : "#5059ce";
+              const color = i ? "#0f998b" : "var(--color-primary)";
               return (
                 <Series
                   key={key}
                   dataKey={key}
+                  {...(!bars && data.length === 1 ? { dot: { r: 4 } } : {})}
                   stroke={color}
                   fill={color}
                   fillOpacity={bars ? 0.9 : 0.12}
@@ -133,7 +134,7 @@ export function Meter({ value }) {
           style={{
             width: Math.min(value, 100) + "%",
             background:
-              value >= 100 ? "#dc4556" : value >= 85 ? "#db921b" : "#5059ce",
+              value >= 100 ? "#dc4556" : value >= 85 ? "#db921b" : "var(--color-primary)",
           }}
         />
       </span>

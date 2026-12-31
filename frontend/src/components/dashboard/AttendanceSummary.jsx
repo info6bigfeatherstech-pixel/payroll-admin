@@ -4,16 +4,16 @@ import { dailyTotals, duration } from "../../services/attendanceRecords";
 
 const statuses = [
   ["PRESENT", "Present", "var(--color-success)"],
-  ["IN_PROGRESS", "In progress", "#438bcc"],
+  ["IN_PROGRESS", "In progress", "var(--color-primary)"],
   ["ABSENT", "Absent", "var(--color-danger)"],
   ["LEAVE", "Leave", "#8b5cf6"],
   ["SHORT_DAY", "Short day", "#0d9488"],
   ["HALF_DAY", "Half day", "var(--color-warning)"],
   ["MISSING_PUNCH", "Missing punch", "#b86197"],
-  ["WEEKLY_OFF", "Weekly off", "var(--color-info)"],
+  ["WEEKLY_OFF", "Weekly off", "var(--color-text-muted)"],
 ];
 
-export default function AttendanceSummary({ date }) {
+export default function AttendanceSummary({ date, today = date }) {
   const { currentData, error, refetch } = useDailyRecordsQuery(
     { collection: "attendance/summary", date },
     { pollingInterval: 60000, refetchOnMountOrArgChange: true },
@@ -28,11 +28,11 @@ export default function AttendanceSummary({ date }) {
 
   return (
     <section className="h-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[var(--color-text-primary)] sm:rounded-3xl sm:p-5">
-      <h3 className="text-sm font-semibold tracking-tight sm:text-base">Today's Attendance Summary</h3>
+      <h3 className="text-sm font-semibold tracking-tight sm:text-base">{date === today ? "Today's Attendance Summary" : "Attendance ? " + date}</h3>
       <div className="my-3 flex flex-wrap items-center justify-center gap-3 sm:my-5 sm:gap-5 xl:flex-col 2xl:flex-row">
         <div className="relative aspect-square w-[43%] min-w-28 max-w-48 [container-type:inline-size] xl:w-44 2xl:w-[43%]">
           {counts.total ? (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" aspect={1} minWidth={0}>
               <PieChart margin={{ top: 0, bottom: 0, left: 0, right: 0 }}>
                 <Pie data={slices} dataKey="value" nameKey="name" innerRadius="73%" outerRadius="98%"
                   paddingAngle={slices.length > 1 ? 2 : 0} stroke="none" isAnimationActive={false}>

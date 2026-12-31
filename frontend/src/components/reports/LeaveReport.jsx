@@ -13,7 +13,7 @@ const statusStyles = {
   Pending: [Clock3, "bg-amber-50 text-amber-800"],
   Approved: [CircleCheck, "bg-emerald-50 text-emerald-700"],
   Rejected: [CircleX, "bg-rose-50 text-rose-700"],
-  Cancelled: [Ban, "bg-stone-100 text-stone-700"],
+  Cancelled: [Ban, "bg-slate-100 text-slate-700"],
 };
 const button = "rounded-xl border border-[var(--color-border)] px-3 py-2 text-xs font-semibold disabled:opacity-40";
 
@@ -66,7 +66,7 @@ export default function LeaveReport({ renderExport }) {
   return <section className="space-y-5 rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-accent-light)] text-[#725914]"><ClipboardList size={22} /></span>
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]"><ClipboardList size={22} /></span>
         <div>
           <h2 className="text-lg font-bold">Leave requests {ready && <span className="inline-block rounded-full bg-[var(--color-accent-light)] px-2.5 py-1 text-xs">{rows.length}</span>}</h2>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">Includes requests that overlap this period. Days reflect the full request.</p>

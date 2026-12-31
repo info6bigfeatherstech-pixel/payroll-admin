@@ -49,7 +49,7 @@ function MyLeaveOverview({ userId, year }) {
               <strong className="[overflow-wrap:anywhere]">{leaveType.name}</strong>
               <span className="text-xs text-[var(--color-text-secondary)]"><strong className="text-base text-emerald-800">{available}</strong> of {allocated} days left</span>
             </div>
-            <div className="my-2 h-1.5 overflow-hidden rounded-full bg-stone-100" aria-hidden="true">
+            <div className="my-2 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
               <div className="h-full rounded-full bg-emerald-600" style={{ width: (allocated > 0 ? Math.max(0, Math.min(100, available * 100 / allocated)) : 0) + "%" }} />
             </div>
             <p className="text-xs text-[var(--color-text-secondary)]">{used} used &middot; {pending} pending</p>
@@ -64,10 +64,10 @@ function MyLeaveOverview({ userId, year }) {
 function AttendanceEntry({ record, onView, today }) {
   return <button type="button" onClick={() => onView(record.id)}
     className={"w-full rounded-2xl border p-4 text-left transition hover:border-[var(--color-accent-dark)] " +
-      (today ? "border-[#e5d7a8] bg-gradient-to-br from-[#fffdf8] to-[#f5eed8]" : "border-[var(--color-border)] bg-white")}>
+      (today ? "border-[var(--color-accent)] bg-[var(--color-accent-light)]" : "border-[var(--color-border)] bg-white")}>
     <span className="flex flex-wrap items-center gap-2">
       <strong className="mr-auto text-sm">{today && "Today ? "}{formatDate(record.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
-      <span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (attendanceStatusStyles[record.status] || "bg-stone-100 text-stone-700")}>{record.status}</span>
+      <span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (attendanceStatusStyles[record.status] || "bg-slate-100 text-slate-700")}>{record.status}</span>
       <PhaseBadge row={record} /><ArrowUpRight size={16} aria-hidden="true" />
     </span>
     {record.leave && <span className="mt-2 block text-xs">{record.leave}</span>}
@@ -106,11 +106,10 @@ export default function EmployeeDashboard() {
   return (
     <div className="space-y-5">
       {detailId && <RecordDetails collection="attendance/me" id={detailId} onClose={() => setDetailId(null)} />}
-      <section className="page-hero page-hero-custom relative overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-surface-secondary)] to-[var(--color-accent-light)] p-5 shadow-sm sm:p-7">
-        <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[28px] border-[var(--color-accent)]/10" />
+      <section className="page-hero page-hero-custom">
         <div className="relative flex flex-wrap items-center justify-between gap-5">
           <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-sm font-bold text-[var(--color-accent)] shadow-sm">{initials}</div>
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)] text-sm font-bold text-[var(--color-accent)] shadow-sm">{initials}</div>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--color-accent-dark)]">My workspace</p>
               <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-[var(--color-text-primary)] sm:text-3xl">Hello, {employee.fullName.split(" ")[0]}</h1>

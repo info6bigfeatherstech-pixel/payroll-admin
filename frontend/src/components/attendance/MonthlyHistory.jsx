@@ -203,7 +203,7 @@ export default function MonthlyHistory({ subject, initialMonth }) {
       <section className="min-w-0 overflow-visible rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm p-4 sm:p-5 xl:col-span-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[#725914]"><CalendarDays size={18} /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]"><CalendarDays size={18} /></span>
             <div>
               <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Attendance calendar</h2>
               <p className="mt-1 text-[10px] text-[var(--color-text-muted)] sm:text-xs">{presentCount} present · {lateCount} late · {absentCount} absent</p>
@@ -214,7 +214,7 @@ export default function MonthlyHistory({ subject, initialMonth }) {
         {calendar}
     </section>
 
-    <div className="min-w-0 xl:col-span-6 xl:self-stretch xl:[contain:size]"><section className="flex min-h-0 flex-col overflow-hidden xl:h-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm"><div className="flex items-center gap-3 border-b border-[var(--color-border)] p-4"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[#725914]"><Clock3 size={16} /></span><div><h2 className="text-lg font-bold text-[var(--color-text-primary)]">Attendance history</h2><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{monthLabel}</p></div></div>{history}</section>
+    <div className="min-w-0 xl:col-span-6 xl:self-stretch xl:[contain:size]"><section className="flex min-h-0 flex-col overflow-hidden xl:h-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm"><div className="flex items-center gap-3 border-b border-[var(--color-border)] p-4"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]"><Clock3 size={16} /></span><div><h2 className="text-lg font-bold text-[var(--color-text-primary)]">Attendance history</h2><p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{monthLabel}</p></div></div>{history}</section>
     </div></div>
   </div>;
 }

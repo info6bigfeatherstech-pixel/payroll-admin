@@ -6,7 +6,7 @@ const badges = {
   PENDING: "bg-amber-50 text-amber-800",
   APPROVED: "bg-emerald-50 text-emerald-800",
   REJECTED: "bg-rose-50 text-rose-800",
-  CANCELLED: "bg-stone-100 text-stone-700",
+  CANCELLED: "bg-slate-100 text-slate-700",
 };
 
 const date = new Intl.DateTimeFormat("en-GB", {
@@ -21,7 +21,7 @@ function RequestRow({ row, onOpen }) {
   return <tr className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-white p-4">
     <td className="col-span-2">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] text-xs font-bold text-[#725914]">{initials}</span>
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--color-accent-light)] text-xs font-bold text-[var(--color-accent-dark)]">{initials}</span>
         <div>
           <p className="font-semibold">{employee.fullName}</p>
           <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">{employee.employeeCode} &middot; {employee.department?.name || "Unassigned"}</p>
