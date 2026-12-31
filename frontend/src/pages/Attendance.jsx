@@ -1,3 +1,5 @@
+import DirectoryDialog from "../components/DirectoryDialog";
+import MonthlyHistory from "../components/attendance/MonthlyHistory";
 import { MonthNotice } from "../components/attendance/MonthGuard";
 import { useMonthGuard } from "../components/attendance/useMonthGuard";
 import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
@@ -185,7 +187,21 @@ function AttendanceContent({ report = false }) {
           <p role="status">Loading records...</p>}
       </>}
       </>}
-      {dialog?.mode === "view" && <RecordDetails onCorrect={canCorrect && punches ? (mode, row) => setDialog({ mode, row }) : null} collection={collection} id={dialog.id} onClose={() => setDialog(null)} />}
+      {dialog?.mode === "month" && (
+        <DirectoryDialog section="Attendance" title="Monthly attendance" icon={CalendarDays}
+          onClose={() => setDialog(null)}
+          headerAction={<button type="button" onClick={() => setDialog({ mode: "view", id: dialog.id })}
+            className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">
+            Back to day
+          </button>}>
+          <MonthlyHistory subject={dialog.employee} initialMonth={dialog.month} />
+        </DirectoryDialog>
+      )}
+      {dialog?.mode === "view" && <RecordDetails
+        onMonth={!punches && hasPermission(role, PERMISSIONS.ATTENDANCE_VIEW)
+          ? (employee, month) => setDialog({ mode: "month", id: dialog.id, employee, month })
+          : undefined}
+        onCorrect={canCorrect && punches ? (mode, row) => setDialog({ mode, row }) : null} collection={collection} id={dialog.id} onClose={() => setDialog(null)} />}
       {canCorrect && ["add", "ignore", "restore"].includes(dialog?.mode) &&
         <CorrectionForm action={dialog.mode} row={dialog.row} date={actionDate}
           onClose={() => setDialog(null)} onSaved={item => {

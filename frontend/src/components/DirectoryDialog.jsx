@@ -5,7 +5,7 @@ import { KeyRound, X } from "lucide-react";
 export const field = "form-control mt-1.5 block w-full min-w-0 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-3.5 py-3 text-sm font-normal text-[var(--color-text-primary)] outline-none transition focus:border-[var(--color-accent-dark)] focus:ring-4 focus:ring-[var(--color-accent)]/15 disabled:opacity-60";
 export const action = "primary-action rounded-xl bg-[var(--color-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--color-accent)] shadow-sm hover:bg-[var(--color-primary-hover)] disabled:opacity-50";
 
-export function FormHeader({ icon: Icon, section, title, onClose, busy }) {
+export function FormHeader({ icon: Icon, section, title, onClose, busy, headerAction }) {
   return (
     <header className="flex shrink-0 items-center justify-between gap-4 bg-[var(--color-primary)] px-5 py-4 text-white sm:px-6">
       <div className="flex items-center gap-3">
@@ -17,10 +17,13 @@ export function FormHeader({ icon: Icon, section, title, onClose, busy }) {
           <h2 className="text-lg font-bold">{title}</h2>
         </div>
       </div>
-      <button type="button" aria-label="Close" disabled={busy} onClick={onClose}
-        className="rounded-xl border border-white/15 bg-white/10 p-2 text-white transition hover:bg-white/20 disabled:opacity-50">
-        <X size={18} />
-      </button>
+      <div className="flex shrink-0 items-center gap-2">
+        <button type="button" aria-label="Close" disabled={busy} onClick={onClose}
+          className="rounded-xl border border-white/15 bg-white/10 p-2 text-white transition hover:bg-white/20 disabled:opacity-50">
+          <X size={18} />
+        </button>
+        {headerAction}
+      </div>
     </header>
   );
 }
@@ -39,7 +42,7 @@ export function FormActions({ onClose, children, busy, disabled, onConfirm, dang
   );
 }
 
-export default function DirectoryDialog({ title, section = "Account security", icon = KeyRound, onClose, busy, children, wide }) {
+export default function DirectoryDialog({ title, section = "Account security", icon = KeyRound, onClose, busy, children, wide, headerAction }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -52,7 +55,7 @@ export default function DirectoryDialog({ title, section = "Account security", i
       event.preventDefault();
       if (!busy) onClose();
     }} className={"form-shell directory-dialog w-[94vw] overflow-hidden rounded-[24px] border border-[var(--color-border)] bg-[var(--color-surface)] text-sm text-[var(--color-text-primary)] shadow-2xl " + (wide ? "max-w-2xl" : "max-w-xl")}>
-      <FormHeader {...{ icon, section, title, onClose, busy }} />
+      <FormHeader {...{ icon, section, title, onClose, busy, headerAction }} />
       <div className="min-h-0 overflow-y-auto">{children}</div>
     </dialog>,
     document.body,

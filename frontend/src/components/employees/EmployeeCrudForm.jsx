@@ -1,8 +1,11 @@
-import { UserRound, KeyRound, BriefcaseBusiness } from "lucide-react";
+import EmployeeProfileCard from "./EmployeeProfileCard";
+import CompanyTimeBoundary from "../CompanyTimeBoundary";
+import MonthlyHistory from "../attendance/MonthlyHistory";
+import { CalendarDays, UserRound, KeyRound, BriefcaseBusiness } from "lucide-react";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { ROLES, canManageIdentity } from "../../auth/permissions";
+import { ROLES, PERMISSIONS, hasPermission, canManageIdentity } from "../../auth/permissions";
 import { useDesignationOptionsQuery } from "../../services/directoryApi";
 import { useRecordQuery, useReportingManagersQuery, useActiveRolesQuery, saveRecord } from "../../services/workforce";
 import DirectoryDialog, { FormSection, field, FormActions, PasswordFields } from "../DirectoryDialog";
@@ -71,25 +74,12 @@ function EmployeeFields({ employee, locked, departments, departmentsLoading, dep
   </>;
 }
 
-function Details({ employee }) {
-  const values = {
-    Code: employee.employeeCode, Email: employee.email, Phone: employee.phone,
-    Department: employee.department?.name, Designation: employee.designation?.name,
-    Manager: employee.reportingManager?.fullName, "Joined on": employee.dateOfJoining,
-    "Current shift": employee.currentShift ? employee.currentShift.name + " (" + employee.currentShift.startTime + " - " + employee.currentShift.endTime + ")" : "Unassigned",
-    Employment: employee.employmentType?.replaceAll("_", " "),
-    Status: employee.isActive ? "Active" : "Inactive",
-    Login: employee.user ? employee.user.role?.name + (employee.user.isActive ? " (active)" : " (inactive)") : "Not created",
-  };
-  return <dl className="dialog-content grid gap-4 sm:grid-cols-2">{Object.entries(values).map(([key, value]) =>
-    <div key={key}><dt className="text-xs text-[var(--color-text-secondary)]">{key}</dt>
-      <dd className="break-words font-semibold">{value || "—"}</dd></div>)}</dl>;
-}
-
 export default function EmployeeCrudForm({ mode, id, onClose, onSaved, ...options }) {
   const dispatch = useDispatch();
   const { role } = useWorkspace();
-  const { data: employee, error } = useRecordQuery({ type: "TeamEmployee", id }, { skip: !id });
+  const { currentData: employee, error } = useRecordQuery({ type: "TeamEmployee", id }, { skip: !id });
+  const [profile, setProfile] = useState(false);
+  const showAttendance = mode === "view" && hasPermission(role, PERMISSIONS.ATTENDANCE_VIEW);
   const locked = !canManageIdentity(role, employee);
   const [login, setLogin] = useState(mode === "login");
   const [busy, setBusy] = useState(false);
@@ -122,10 +112,25 @@ export default function EmployeeCrudForm({ mode, id, onClose, onSaved, ...option
       setBusy(false);
     }
   }
-  return <DirectoryDialog section="Employee Management" wide={mode !== "login"} icon={mode === "login" ? KeyRound : UserRound} title={titles[mode]} busy={busy} onClose={onClose}>
-    {employee && <h3 className="break-words border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)] sm:px-6">{employee.fullName} · {employee.email}</h3>}
+  if (showAttendance && employee) {
+    const SwitchIcon = profile ? CalendarDays : UserRound;
+    const label = profile ? "Attendance" : "Employee profile";
+    return <DirectoryDialog icon={profile ? UserRound : CalendarDays}
+      title={profile ? "Employee profile" : "Monthly attendance"} section="Employee management" onClose={onClose}
+      headerAction={<button type="button" aria-label={label} title={label} onClick={() => setProfile(value => !value)}
+        className="flex items-center gap-2 rounded-xl bg-[var(--color-accent)] px-3 py-2 text-xs font-bold text-[var(--color-primary)] hover:brightness-105">
+        <SwitchIcon size={18} /><span className="hidden sm:inline">{label}</span>
+      </button>}>
+      <div hidden={profile}>
+        <CompanyTimeBoundary><MonthlyHistory key={employee.id} subject={employee} /></CompanyTimeBoundary>
+      </div>
+      {profile && <EmployeeProfileCard employee={employee} />}
+    </DirectoryDialog>;
+  }
+  return <DirectoryDialog section="Employee Management" wide={mode === "add" || mode === "edit"} icon={mode === "login" ? KeyRound : UserRound} title={titles[mode]} busy={busy} onClose={onClose}>
+    {employee && mode !== "view" && <h3 className="break-words border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-3 text-xs font-semibold text-[var(--color-text-secondary)] sm:px-6">{employee.fullName} · {employee.email}</h3>}
     {id && !employee ? <p className="dialog-content" role="status">{error?.message || "Loading employee…"}</p> :
-      mode === "view" ? <Details employee={employee}/> :
+      mode === "view" ? <EmployeeProfileCard employee={employee}/> :
       mode === "login" && (!employee.isActive || employee.user) ? <p className="dialog-content">Login creation is unavailable for this employee.</p> :
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">

@@ -1,3 +1,5 @@
+import Center, { PlatformSource } from "../pages/platform/Center";
+import { sections } from "./platformSections";
 import MonthClosing from "../pages/MonthClosing";
 import { Routes, Route, Navigate } from "react-router-dom";
 
@@ -68,9 +70,13 @@ function AppRoutes() {
     return (
       <Routes>
         <Route element={<AdminLayout />}>
-          <Route path={home} element={<PlatformDashboard />} />
+          <Route element={<PlatformSource />}>
+            {sections.map(section => (section.slug !== "companies" || hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_VIEW)) &&
+              <Route key={section.path} path={section.path + (section.slug === "companies" ? "/:id?" : "")} element={<Center section={section} />} />)}
+          </Route>
+          <Route path="/platform/live" element={<PlatformDashboard />} />
           {hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_VIEW) &&
-            <Route path="/platform/companies" element={<PlatformDashboard directory />} />}
+            <Route path="/platform/directory" element={<PlatformDashboard directory />} />}
           <Route path="/account" element={<Account />} />
         </Route>
         <Route path="*" element={<Navigate to={home} replace />} />

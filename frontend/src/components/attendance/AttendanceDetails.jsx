@@ -112,12 +112,19 @@ function RecordInfo({ row, punch }) {
   </section>;
 }
 
-export default function RecordDetails({ collection, id, onClose, onCorrect }) {
+export default function RecordDetails({ collection, id, onClose, onCorrect, onMonth }) {
   const { timezone } = useWorkspace();
   const { currentData: row, error, refetch } = useAttendanceDetailQuery({ collection, id }, { pollingInterval: 60000 });
   const punch = collection === "punches";
   const guard = useMonthGuard(punch && onCorrect ? row?.shiftDate : undefined);
-  return <DirectoryDialog section="Attendance" title={punch ? "Punch Details" : "Attendance Details"} icon={punch ? Fingerprint : Clock3} onClose={onClose}>
+  const monthAction = collection === "attendance" && onMonth && !error && row?.employee?.id && row.date && (
+    <button type="button" aria-label="View full month" title="View full month"
+      onClick={() => onMonth(row.employee, row.date.slice(0, 7))}
+      className="flex items-center gap-2 rounded-xl bg-[var(--color-accent)] px-3 py-2 text-xs font-bold text-[var(--color-primary)] hover:brightness-105">
+      <CalendarDays size={18} /><span className="hidden sm:inline">Full month</span>
+    </button>
+  );
+  return <DirectoryDialog section="Attendance" headerAction={monthAction} title={punch ? "Punch Details" : "Attendance Details"} icon={punch ? Fingerprint : Clock3} onClose={onClose}>
     {error ? <p className="dialog-content" role="alert">{error.message} <button onClick={refetch} className="underline">Retry</button></p> :
       !row ? <p className="dialog-content" role="status">Loading details...</p> :
       <div className="attendance-log">

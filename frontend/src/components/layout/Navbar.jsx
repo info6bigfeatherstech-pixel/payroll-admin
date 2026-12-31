@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Search,
+  Bell,
   Menu,
   ChevronDown,
   UserRound,
@@ -68,6 +69,7 @@ function Navbar({ mobileOpen, setMobileOpen }) {
         </div>
         )}
 
+        {isPlatformAdmin && <Link to="/platform/alerts" aria-label="Demo alerts" className="rounded-lg p-2 hover:bg-slate-100"><Bell size={19} /></Link>}
         {/* Profile */}
         <div className="relative border-l border-[var(--color-border)] pl-3 sm:pl-5">
           <button

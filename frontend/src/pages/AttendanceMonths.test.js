@@ -23,6 +23,14 @@ test("closed months disable attendance writes while records and history remain r
             if (!skip) state.reads.push(year);
             return skip ? {} : state.query;
           }
+          export const useSelfHistoryQuery = (_, options) => {
+            if (!options.skip) throw new Error("Unexpected self history request");
+            return {};
+          };
+          export const useEmployeeHistoryQuery = args => {
+            state.historyArgs = args;
+            return { currentData: { records: [], summary: state.monthSummary } };
+          };
           export const useAttendanceDetailQuery = () => ({ currentData: state.row });
           export const useReportingManagersQuery = () => ({ data: [] });
           export const useGetDepartmentOptionsQuery = () => ({});
@@ -42,7 +50,7 @@ test("closed months disable attendance writes while records and history remain r
       },
       transform(source, id) {
         if (id.endsWith("/DirectoryDialog.jsx")) return source.replace(/export default function DirectoryDialog[\s\S]*?export function FormSection/,
-          "export default function Dialog({children}) { return children; } export function FormSection");
+          "export default function Dialog({children, headerAction}) { return <>{headerAction}{children}</>; } export function FormSection");
         // SSR does not run PunchFields effects. Supply the resolved overnight shift date.
         if (id.endsWith("/AttendanceDialogs.jsx") || id.endsWith("/Corrections.jsx")) {
           return source.replace('const [shiftDate, setShiftDate] = useState("");', 'const [shiftDate, setShiftDate] = useState("2026-12-31");');
@@ -66,6 +74,41 @@ test("closed months disable attendance writes while records and history remain r
   state.leave = { employee: row.employee, employeeId: "e", status: "PENDING", from: date, to: date,
     dayPart: "SHORT", days: 0.25, leaveType: { name: "Casual" }, createdAt: "2026-12-01T08:00:00Z" };
   const render = (Component, props) => renderToStaticMarkup(createElement(Component, props));
+  const { default: MonthlyHistory } = await server.ssrLoadModule("/src/components/attendance/MonthlyHistory.jsx");
+  const monthly = render(MonthlyHistory, { subject: row.employee, initialMonth: "2024-02" });
+  assert.deepEqual(state.historyArgs, { employeeId: "e", month: "2024-02" });
+  assert.match(monthly, /Test Employee/);
+  assert.match(monthly, /Attendance calendar/);
+  assert.match(monthly, /Attendance history/);
+  assert.match(monthly, /February 2024/);
+  assert.match(monthly, /0 records/);
+  state.monthSummary = {
+    totalDays: 20, presentDays: 17, lateDays: 2, leaveDays: 1,
+    pendingDays: 1, finalizedDays: 19, workedMinutes: 6450, lateMinutes: 24,
+    counts: { ABSENT: 1, HALF_DAY: 1, SHORT_DAY: 0 },
+  };
+  const card = render(MonthlyHistory, { subject: row.employee, initialMonth: "2024-02" });
+  assert.match(card, /20 records/);
+  assert.match(card, /Time summary/);
+  assert.match(card, /1 pending/);
+  assert.match(card, /19 finalized days/);
+  assert.match(card, /aria-pressed="true"[^>]*>.*Calendar/);
+  const employeeCard = render(MonthlyHistory, { subject: row.employee });
+  assert.match(employeeCard, /month-card/);
+  assert.match(employeeCard, /Attendance calendar/);
+  assert.match(employeeCard, /Attendance history/);
+  const { default: Profile } = await server.ssrLoadModule("/src/components/employees/EmployeeProfileCard.jsx");
+  const profile = render(Profile, { employee: { ...row.employee, email: "sample@example.test", isActive: true } });
+  assert.match(profile, /Test Employee/);
+  assert.match(profile, /mailto:sample@example.test/);
+  assert.match(profile, /Shift unassigned/);
+  assert.match(profile, /Uploaded documents/);
+  const action = { id: row.id, onMonth: () => {} };
+  assert.match(render(RecordDetails, { ...action, collection: "attendance" }), /View full month/);
+  for (const collection of ["punches", "attendance/me"]) {
+    assert.doesNotMatch(render(RecordDetails, { ...action, collection }), /View full month/);
+  }
+  assert.doesNotMatch(render(RecordDetails, { id: row.id, collection: "attendance" }), /View full month/);
   for (const status of ["CLOSED", "OPEN", "READY"]) {
     state.query = { currentData: [{ month: "2026-12", status }] };
     const locked = status === "CLOSED";

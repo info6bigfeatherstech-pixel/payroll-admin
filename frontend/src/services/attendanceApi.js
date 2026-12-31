@@ -104,6 +104,23 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay", "Att
         return weeklyCounts(summaries);
       }),
     }),
+    employeeHistory: builder.query({
+      providesTags: ["AttendanceDay"],
+      queryFn: ({ employeeId, month }) => queryTeam(async () => {
+        if (!employeeId) throw new Error("Select an employee.");
+        const [year, number] = month.split("-").map(Number);
+        const last = new Date(year, number, 0).getDate();
+        const filter = "employeeId=" + encodeURIComponent(employeeId);
+        const [days, summaries] = await Promise.all([
+          teamRequest(`/attendance?${filter}&from=${month}-01&to=${month}-${last}&pageSize=31&sortOrder=asc`),
+          teamRequest(`/attendance/summary?${filter}&month=${month}`),
+        ]);
+        const summary = summaries.data.find(row => row.employee?.id === employeeId);
+        const records = days.data.filter(row => row.employee?.id === employeeId).map(formatDay);
+        if (!summary && records.length) throw new Error("Attendance summary unavailable.");
+        return { records, summary };
+      }),
+    }),
     selfHistory: builder.query({
       providesTags: ["AttendanceDay"],
       queryFn: ({ month }) => queryTeam(async () => {
@@ -128,6 +145,6 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay", "Att
 
 export const {
   useAttendanceMonthDetailQuery, useCloseMonthMutation, useReopenMonthMutation,
-  useAttendanceMonthsQuery, useLinkedEmployeeQuery, useWeeklyAttendanceQuery, useSelfHistoryQuery, useRecentAttendanceQuery,
+  useAttendanceMonthsQuery, useLinkedEmployeeQuery, useWeeklyAttendanceQuery, useEmployeeHistoryQuery, useSelfHistoryQuery, useRecentAttendanceQuery,
   useMonthlySummaryQuery, useDailyRecordsQuery, useShiftPunchesQuery, useAttendanceDetailQuery, useManualPunchMutation, useCalculateAttendanceMutation,
 } = attendanceApi;

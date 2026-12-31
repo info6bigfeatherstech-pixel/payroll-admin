@@ -74,7 +74,7 @@ function AttendanceEntry({ record, onView, today }) {
     <span className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--color-border)] pt-3 sm:grid-cols-4">
       {[["Check-in", record.checkIn], ["Last punch", record.lastPunchTime], ["Check-out", record.checkOut], ["Worked", record.workingHours]].map(([label, value]) =>
         <span key={label} className="text-xs text-[var(--color-text-secondary)]">{label}
-          <strong className="mt-1 block text-sm tabular-nums text-[var(--color-text-primary)]">{value || "?"}</strong>
+          <strong className="mt-1 block text-sm tabular-nums text-[var(--color-text-primary)]">{value || "--:--"}</strong>
         </span>)}
     </span>
   </button>;

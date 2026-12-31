@@ -23,6 +23,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
           .replace('from "react-router-dom"', 'from "virtual:router"');
       },
       resolveId(id, importer) {
+        if (id.includes("/pages/platform/")) return;
         if (id.startsWith("virtual:")) return id;
         if (!importer?.endsWith(".jsx")) return;
         if (id.endsWith("/services/team") || id.endsWith("/context/WorkspaceContext")) return "virtual:session";
@@ -35,12 +36,12 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
       },
       load(id) {
         if (id === "virtual:react") return `
-          export { useEffect, useState } from "react";
+          export { useEffect, useState, useRef } from "react";
           import { useSyncExternalStore as useStore } from "react";
           export const useSyncExternalStore = (subscribe, snapshot) => useStore(subscribe, snapshot, snapshot);
         `;
         if (id === "virtual:router") return `
-          export { Routes, Route, Link, NavLink } from "react-router-dom";
+          export { Routes, Route, Link, NavLink, Outlet, useOutletContext, useParams } from "react-router-dom";
           export const BrowserRouter = ({ children }) => children;
           export const Navigate = ({ to, replace }) => replace ? "redirect:" + to : "unexpected push";
         `;
@@ -119,18 +120,20 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     setUser({ id: "p", role: { code: "PLATFORM_ADMIN" }, company: null });
     assert.match(layout(Navbar), /Platform Admin Workspace/);
     assert.doesNotMatch(layout(Navbar), /Search anything/);
-    const paths = ["/platform", "/platform/companies", "/account"];
+    const paths = ["/platform", ...["companies","database","services","licenses","infrastructure","plans","analytics","alerts","security","support","settings"].map(p => "/platform/" + p), "/account"];
     for (const path of paths) {
       const sidebar = layout(Sidebar, { mobileOpen: true }, path);
       assert.deepEqual(links(sidebar), paths);
-      assert.match(sidebar, /Dashboard.*Company Management.*Profile/s);
+      assert.match(sidebar, /Overview.*Companies.*Profile/s);
       assert.doesNotMatch(sidebar, /Manage your workforce|Employees|Attendance/);
       assert.equal(sidebar.match(/aria-current="page"/g)?.length, 1);
       assert.deepEqual(links(layout(Sidebar, { collapsed: true }, path)), paths);
     }
-    for (const path of ["/platform", "/platform/companies"]) {
+    for (const path of paths.slice(0,-1)) assert.match(render(path), /DEMO DATA/);
+    assert.match(render("/platform/companies/PF-1041"), /Kiteforge Labs/);
+    for (const path of ["/platform/live", "/platform/directory"]) {
       const html = render(path);
-      if (path === "/platform/companies") {
+      if (path === "/platform/directory") {
         for (const text of ["Company name or code", "All Companies", "Active", "Inactive", "Company Name",
           "Company Code", "Registration Date", "Last Updated", "Ascending", "Descending", "Per page", "Loading companies"]) {
           assert.ok(html.includes(text), text);
@@ -148,6 +151,12 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
       assert.ok(!seen.includes(url), `${code} redirect loop at ${url}`);
       seen.push(url);
       result = render(url);
+      if (result.includes("<h2>Companies</h2>")) result = "CompanyDirectory";
+      if (result.includes("<h2>Overview</h2>")) {
+        assert.match(result, /Recent company registrations/);
+        assert.match(result, /Top 5 by database usage/);
+        result = "PlatformDashboard";
+      }
       if (result.includes("<h1>Platform Dashboard</h1>")) {
         assert.match(result, /Recent company registrations/);
         assert.match(result, /Total users across companies/);
@@ -253,10 +262,10 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
       return Response.json({ success: true, data, meta: { total, totalPages: Math.ceil(total / Number(searchParams.get("pageSize"))) } });
     });
     await session.login({});
-    assert.match(render("/platform"), /Loading companies/);
+    assert.match(render("/platform/live"), /Loading companies/);
     const load = args => store.dispatch(platformApi.endpoints.platformCompanies.initiate(args, { subscribe: false })).unwrap();
     await Promise.all([load({ page: 1, pageSize: 5 }), load({ pageSize: 1, isActive: true }), load({ pageSize: 1, isActive: false })]);
-    const html = render("/platform");
+    const html = render("/platform/live");
     for (const value of ["178", "131", "47", "Test registration"]) assert.ok(html.includes(value));
     assert.equal(fetch.mock.callCount(), 4);
     store.dispatch(platformApi.util.resetApiState());
@@ -264,14 +273,14 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
       success: true, data: [], meta: { total: 0, totalPages: 0 },
     }));
     await load({ page: 1, pageSize: 5 });
-    assert.match(render("/platform"), /No companies registered yet/);
+    assert.match(render("/platform/live"), /No companies registered yet/);
     store.dispatch(platformApi.util.resetApiState());
     fetch.mock.mockImplementationOnce(async () => Response.json({
       success: false, message: "Company lookup failed",
     }, { status: 503 }));
     await assert.rejects(load({ page: 1, pageSize: 5 }), { status: 503 });
-    assert.match(render("/platform"), /Company lookup failed/);
-    assert.match(render("/platform"), /Retry/);
+    assert.match(render("/platform/live"), /Company lookup failed/);
+    assert.match(render("/platform/live"), /Retry/);
     await session.logout();
   });
 });

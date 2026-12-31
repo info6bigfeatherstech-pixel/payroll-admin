@@ -220,3 +220,31 @@ test("allocation validation, insufficient balance and overlap errors reach the f
       from: "2026-12-28", to: "2026-12-28", reason: "Travel" }), { status: 409, message });
   }
 });
+
+test("employee history scopes both reads to the selected employee and month", async t => {
+  await import("./attendanceApi.js");
+  const { run, calls } = await setup(t, url => {
+    const people = ["other", "selected"];
+    const data = url.pathname === "/attendance/summary"
+      ? people.map(id => ({ employee: { id }, presentDays: 1 }))
+      : people.map(id => ({ id, employee: { id }, date: "2024-02-29", status: "PRESENT" }));
+    return { success: true, data };
+  });
+  const history = await run("employeeHistory", { employeeId: "selected", month: "2024-02" });
+  assert.deepEqual(calls.map(call => call[1]).sort(), [
+    "/attendance/summary?employeeId=selected&month=2024-02",
+    "/attendance?employeeId=selected&from=2024-02-01&to=2024-02-29&pageSize=31&sortOrder=asc",
+  ]);
+  assert.equal(history.summary.employee.id, "selected");
+  assert.deepEqual(history.records.map(row => row.id), ["selected"]);
+});
+
+test("employee history handles empty months and refuses unscoped reads", async t => {
+  await import("./attendanceApi.js");
+  const { run, calls } = await setup(t, () => ({ success: true, data: [] }));
+  await assert.rejects(run("employeeHistory", { month: "2026-12" }));
+  assert.equal(calls.length, 0);
+  const result = await run("employeeHistory", { employeeId: "selected", month: "2026-12" });
+  assert.deepEqual(result.records, []);
+  assert.equal(result.summary, undefined);
+});

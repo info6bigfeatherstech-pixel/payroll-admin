@@ -1,0 +1,281 @@
+.pf {
+  font-size: 13px;
+  color: #23304a;
+  line-height: 1.55;
+  --line: #e2e7f0;
+  overflow-wrap: anywhere;
+}
+.pf :is(section, .pf-stats > div, dialog) {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  background: white;
+  box-shadow: 0 3px 10px #19294c06;
+}
+.pf :is(h2, h3, strong) {
+  color: #16223b;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.pf h2 {
+  font-size: clamp(22px, 3vw, 30px);
+}
+.pf h3 {
+  font-size: 15px;
+  margin-right: auto;
+}
+.pf section > h3,
+.pf dialog > .pf-row {
+  margin-bottom: 15px;
+}
+.pf small,
+.pf p,
+.pf label {
+  color: #61708a;
+  font-size: 12px;
+  font-weight: 500;
+}
+.pf strong {
+  display: block;
+  font-size: 22px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.pf :is(.pf-row, footer) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pf footer {
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.pf :is(.pf-grid, .pf-stats) {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
+}
+.pf .pf-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px;
+}
+.pf .pf-stats > div {
+  padding: 15px;
+  background: #f8faff;
+}
+.pf .pf-stats > div:first-child {
+  background: #edf0ff;
+  border-color: #d8deff;
+}
+.pf :is(input, select, button, .pf-btn) {
+  background: white;
+  border: 1px solid #dae1eb;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font: inherit;
+  max-width: 100%;
+  color: #354562;
+}
+.pf :is(button, .pf-btn) {
+  cursor: pointer;
+  font-weight: 550;
+}
+.pf button:hover,
+.pf a:hover {
+  color: #424bb9;
+  background: #eef2ff;
+}
+.pf button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pf button[aria-pressed="true"],
+.pf .primary {
+  background: #3944a8;
+  color: white;
+  border-color: #3944a8;
+}
+.pf table {
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  margin-top: 14px;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+.pf :is(th, td) {
+  padding: 12px 10px;
+  border-bottom: 1px solid #edf0f5;
+}
+.pf th,
+.pf tr:hover {
+  background: #f7f9fc;
+}
+.pf th button {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #53617a;
+}
+.pf th svg {
+  display: inline;
+}
+.pf a {
+  color: #424bb9;
+  font-weight: 600;
+}
+.pf td b {
+  display: inline-grid;
+  place-items: center;
+  background: #e9edff;
+  margin-right: 10px;
+  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+}
+.pf tr:nth-child(even) b {
+  background: #dcf6f0;
+  color: #087869;
+}
+.pf .pf-badge {
+  display: inline-block;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  color: #4554af;
+  background: #edf1ff;
+}
+.pf
+  :is(
+    [data-value="Critical"],
+    [data-value="Suspended"],
+    [data-value="Expired"],
+    [data-value="Failed"],
+    [data-value="High"]
+  ) {
+  background: #fff0ef;
+  color: #b72f42;
+}
+.pf
+  :is([data-value="Active"], [data-value="Resolved"], [data-value="Healthy"]) {
+  background: #dcf8ee;
+  color: #06745c;
+}
+.pf .pf-meter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pf .pf-meter span {
+  background: #e8edf6;
+  width: 78px;
+  border-radius: 6px;
+}
+.pf i {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+}
+.pf dialog {
+  width: min(94vw, 610px);
+  margin: auto;
+  color: inherit;
+}
+.pf dialog::backdrop {
+  background: #0d183c66;
+}
+.pf dialog.pf-drawer {
+  margin-right: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 18px 0 0 18px;
+}
+.pf .pf-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+}
+.pf .pf-fields input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+.pf details {
+  margin-top: 12px;
+}
+.pf summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.pf dt {
+  color: #61708a;
+}
+.pf dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eff2f7;
+}
+.pf dd {
+  text-align: right;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .pf .pf-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pf strong {
+    font-size: 18px;
+  }
+  .pf section {
+    padding: 12px;
+  }
+  .pf .pf-stats > div {
+    padding: 10px;
+  }
+}
+@media print {
+  body:has(.pf) :is(aside, nav, header, button, input, select, footer) {
+    display: none !important;
+  }
+  .pf section {
+    break-inside: avoid;
+  }
+  .pf .overflow-x-auto {
+    overflow: visible;
+  }
+  .pf table {
+    white-space: normal;
+    font-size: 9px;
+  }
+}
+
+.pf td:has(> a),
+.pf th:first-child {
+  position: sticky;
+  left: 0;
+  background: white;
+  z-index: 1;
+}
+.pf th:first-child {
+  background: #f7f9fc;
+}
+.pf td:has(> a) {
+  box-shadow: 4px 0 6px -6px #23304a55;
+}
+@media (max-width: 600px) {
+  .pf td:has(> a) {
+    position: static;
+  }
+  .pf th:first-child {
+    position: static;
+  }
+  .pf .pf-row input[type="search"] {
+    width: 100%;
+  }
+}

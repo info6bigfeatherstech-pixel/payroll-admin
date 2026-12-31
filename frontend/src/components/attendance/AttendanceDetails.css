@@ -144,3 +144,42 @@
   .log-metrics > div:nth-child(3):not(:last-child) { border-left: 0; }
   .log-person ~ .log-metrics dd { font-size: 14px; }
 }
+
+.month-picker {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+  padding-block: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.month-switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--color-surface-secondary);
+}
+.month-switch button {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 0;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--color-text-secondary);
+}
+.month-switch button[aria-pressed=true] {
+  color: var(--color-accent);
+  background: var(--color-primary);
+}
+.month-card .grid-cols-7 button {
+  aspect-ratio: auto;
+  height: 36px;
+}
+.month-card .grid-cols-7 button > span:first-child { border-radius: 9px; }
+.month-card .log-metrics dd { font-size: 15px; }
+.month-card .log-metrics dt { font-size: 11px; }

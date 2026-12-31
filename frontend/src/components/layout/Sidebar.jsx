@@ -1,8 +1,8 @@
+import { sections } from "../../routes/platformSections";
 import { logout } from "../../services/team";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
-  Building2,
   Users,
   CalendarClock,
   CalendarCheck,
@@ -55,8 +55,7 @@ const employeeMenuItems = [
 
 const workspaceMenus = {
   [ROLES.PLATFORM_ADMIN]: [
-    { name: "Dashboard", path: "/platform", icon: LayoutDashboard, permission: PLATFORM_PERMISSIONS.PLATFORM_DASHBOARD_VIEW },
-    { name: "Company Management", path: "/platform/companies", icon: Building2, permission: PLATFORM_PERMISSIONS.COMPANIES_VIEW },
+    ...sections.map(item => ({ ...item, permission: item.slug === "companies" ? PLATFORM_PERMISSIONS.COMPANIES_VIEW : PLATFORM_PERMISSIONS.PLATFORM_DASHBOARD_VIEW })),
     { name: "Profile", path: "/account", icon: UserRound, permission: PLATFORM_PERMISSIONS.PLATFORM_DASHBOARD_VIEW },
   ],
   [ROLES.SUPER_ADMIN]: menuItems,
@@ -191,7 +190,7 @@ function Sidebar({
 
                       {!collapsed && (
                         <span
-                          className={`whitespace-nowrap text-[13px] ${
+                          className={`${isPlatformAdmin ? "text-xs" : "whitespace-nowrap text-[13px]"} ${
                             isActive
                               ? "font-semibold text-white"
                               : "font-medium"
