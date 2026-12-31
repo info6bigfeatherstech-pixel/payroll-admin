@@ -24,9 +24,10 @@ test("backend role codes determine workspace identity and linked employee eligib
   assert.equal(workspaceIdentity({ role: { code: "SUPER_ADMIN" } }).role, undefined);
 });
 
-test("Team Lead has only personal access and can be assigned by Admin and HR", () => {
+test("Team Lead has scoped task and personal access and can be assigned by Admin and HR", () => {
   assert.equal(ROLE_LABELS[ROLES.TEAM_LEAD], "Team Lead");
   assert.deepEqual(getPermissionsForRole("team_lead"), [
+    "employee.self.tasks.view",
     "dashboard.view", "projects.view", "employee.self.profile.view", "employee.self.attendance.view",
     "employee.self.leaves.view", "employee.self.leaves.create", "employee.self.leaves.cancel",
   ]);

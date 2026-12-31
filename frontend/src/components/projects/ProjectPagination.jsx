@@ -1,10 +1,10 @@
 import { projectPage } from "./projectRules.js";
 
-export default function ProjectPagination({ page, pageSize, meta, busy, onPage, onSize }) {
+export default function ProjectPagination({ label = "Project pages", page, pageSize, meta, busy, onPage, onSize }) {
   const previous = projectPage(page - 1, meta?.totalPages);
   const next = projectPage(page + 1, meta?.totalPages);
   const button = "rounded-lg border border-[var(--color-border)] px-3 py-2 font-semibold hover:bg-[var(--color-surface-hover)] disabled:opacity-40";
-  return <nav aria-label="Project pages" aria-busy={busy}
+  return <nav aria-label={label} aria-busy={busy}
     className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-border)] px-5 py-4 text-sm">
     <label className="flex items-center gap-2">Rows per page
       <select className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-2"

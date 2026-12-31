@@ -155,6 +155,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
 
   // Employee permissions are scoped to the signed-in employee's own record.
   [ROLES.TEAM_LEAD]: Object.freeze([
+    PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW,
     PERMISSIONS.DASHBOARD_VIEW,
     PERMISSIONS.PROJECTS_VIEW,
     PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW,
@@ -199,4 +200,24 @@ export function hasPermission(role, permission) {
 
 export function getPermissionsForRole(role) {
   return ROLE_PERMISSIONS[role] || [];
+}
+
+export function taskPermission(role) {
+  return hasPermission(role, PERMISSIONS.TASKS_VIEW) ? PERMISSIONS.TASKS_VIEW : PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW;
+}
+
+export function canViewTeamTasks(role) {
+  return hasPermission(role, PERMISSIONS.TASKS_VIEW) || [ROLES.MANAGER, ROLES.TEAM_LEAD].includes(role);
+}
+
+export function canChangeTask({ role, user, employee }, task, project) {
+  if (!hasPermission(role, taskPermission(role)) || task.status === "CANCELLED") return false;
+  return hasPermission(role, PERMISSIONS.TASKS_EDIT) || Boolean(user?.id && task.createdBy?.id === user.id) ||
+    Boolean(role === ROLES.MANAGER && employee?.id && project?.id === task.project?.id && project?.manager?.id === employee.id);
+}
+
+export function taskScopes(role) {
+  if (hasPermission(role, PERMISSIONS.TASKS_CREATE)) return ["USERS", "PERSONAL", "TEAM", "DEPARTMENT"];
+  if (!hasPermission(role, PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW)) return [];
+  return canViewTeamTasks(role) ? ["PERSONAL", "USERS", "TEAM"] : ["PERSONAL"];
 }

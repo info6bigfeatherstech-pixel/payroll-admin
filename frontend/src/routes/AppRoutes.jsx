@@ -1,3 +1,5 @@
+import TaskAssignment from "../pages/TaskAssignment";
+import EmployeeTasksPage from "../pages/EmployeeTasksPage";
 import Projects from "../pages/Projects";
 import ProjectDetails from "../pages/ProjectDetails";
 import Center, { PlatformSource } from "../pages/platform/Center";
@@ -23,7 +25,7 @@ import Settings from "../pages/Settings";
 import EmployeeProfilePage from "../pages/EmployeeProfilePage";
 import EmployeeTeamPage from "../pages/EmployeeTeamPage";
 import EmployeeSelfHistoryPage from "../pages/EmployeeSelfHistoryPage";
-import { PERMISSIONS, PLATFORM_PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
+import { canViewTeamTasks, taskPermission, PERMISSIONS, PLATFORM_PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { logout } from "../services/team";
 
@@ -118,7 +120,11 @@ function AppRoutes() {
         <Route path="/employee/profile" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW}><EmployeeProfilePage /></PermissionRoute>} />
         <Route path="/projects" element={<PermissionRoute permission={PERMISSIONS.PROJECTS_VIEW}><Projects /></PermissionRoute>} />
         <Route path="/projects/:id" element={<PermissionRoute permission={PERMISSIONS.PROJECTS_VIEW}><ProjectDetails /></PermissionRoute>} />
-        <Route path="/employee/tasks" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW}><Unavailable title="My Tasks" /></PermissionRoute>} />
+        <Route path="/tasks/team" element={canViewTeamTasks(role)
+          ? <PermissionRoute permission={taskPermission(role)}><TaskAssignment scope="team" /></PermissionRoute>
+          : <Navigate to="/" replace />} />
+        <Route path="/tasks/:id" element={<PermissionRoute permission={taskPermission(role)}><TaskAssignment scope="detail" /></PermissionRoute>} />
+        <Route path="/employee/tasks" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW}><EmployeeTasksPage /></PermissionRoute>} />
         <Route path="/employee/team" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW}><EmployeeTeamPage /></PermissionRoute>} />
         <Route path="/employee/leave-request" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW}><EmployeeLeavePage /></PermissionRoute>} />
         <Route path="/employee/self-history" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW}><EmployeeSelfHistoryPage /></PermissionRoute>} />
@@ -160,7 +166,7 @@ function AppRoutes() {
           path="/tasks"
           element={
             <PermissionRoute permission={PERMISSIONS.TASKS_VIEW}>
-              <Unavailable title="Task Assignment" />
+              <TaskAssignment />
             </PermissionRoute>
           }
         />

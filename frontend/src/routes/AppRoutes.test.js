@@ -92,9 +92,9 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   const menus = {
     ADMIN: staff,
     HR: staff,
-    MANAGER: ["/", "/employees", "/departments", "/projects", "/employee/tasks", "/employee/team", "/leaves",
+    MANAGER: ["/", "/employees", "/departments", "/projects", "/tasks/team", "/employee/tasks", "/employee/team", "/leaves",
       "/employee/leave-request", "/shifts", "/attendance", "/employee/self-history", "/employee/profile"],
-    TEAM_LEAD: ["/", "/projects", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
+    TEAM_LEAD: ["/", "/projects", "/tasks/team", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
     EMPLOYEE: ["/", "/projects", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
   };
   for (const [code, paths] of Object.entries(menus)) {
@@ -263,10 +263,15 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     }
   });
   check("TEAM_LEAD", "/employee/profile", ["EmployeeProfilePage"]);
+  for (const code of ["ADMIN", "HR", "MANAGER", "TEAM_LEAD"]) check(code, "/tasks/team", ["TaskAssignment"]);
+  check("EMPLOYEE", "/tasks/team", ["/", "Dashboard"]);
+  check("TEAM_LEAD", "/employee/tasks", ["EmployeeTasksPage"]);
+  check("EMPLOYEE", "/tasks/id", ["TaskAssignment"]);
+  check("PLATFORM_ADMIN", "/tasks/id", ["/platform", "PlatformDashboard"]);
   check("TEAM_LEAD", "/employee/self-history", ["EmployeeSelfHistoryPage"]);
   check("TEAM_LEAD", "/employee/leave-request", ["EmployeeLeavePage"]);
   for (const path of ["/employees", "/departments", "/attendance", "/leaves", "/settings",
-    "/employee/team", "/employee/tasks", "/tasks", "/payroll", "/reports", "/shifts"]) {
+    "/employee/team", "/tasks", "/payroll", "/reports", "/shifts"]) {
     check("TEAM_LEAD", path, ["/", "Dashboard"]);
   }
   check("EMPLOYEE", "/employees", ["/", "Dashboard"]);

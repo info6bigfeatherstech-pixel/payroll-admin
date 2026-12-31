@@ -21,7 +21,7 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { PERMISSIONS, PLATFORM_PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
+import { canViewTeamTasks, PERMISSIONS, PLATFORM_PERMISSIONS, ROLES, hasPermission } from "../../auth/permissions";
 import { useWorkspace } from "../../context/WorkspaceContext";
 
 const shifts = { name: "Shifts", path: "/shifts", icon: CalendarClock, permission: PERMISSIONS.SHIFTS_VIEW };
@@ -46,6 +46,7 @@ const employeeMenuItems = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
   ...menuItems.filter(item => item.permission === PERMISSIONS.EMPLOYEES_VIEW),
   { name: "Projects", path: "/projects", icon: FolderKanban, permission: PERMISSIONS.PROJECTS_VIEW },
+  { name: "Team Tasks", path: "/tasks/team", icon: ListTodo, permission: PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW },
   { name: "My Tasks", path: "/employee/tasks", icon: ListTodo, permission: PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW },
   { name: "Team", path: "/employee/team", icon: UsersRound, permission: PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW },
   { name: "Team Leave", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },
@@ -77,7 +78,8 @@ function Sidebar({
   const { role, company, isPlatformAdmin } = useWorkspace();
   const roleMenuItems = workspaceMenus[role];
   if (!roleMenuItems) return null;
-  const availableMenuItems = roleMenuItems.filter((item) => hasPermission(role, item.permission));
+  const availableMenuItems = roleMenuItems.filter((item) => hasPermission(role, item.permission) &&
+    (item.path !== "/tasks/team" || canViewTeamTasks(role)));
 
   return (
     <>

@@ -10,15 +10,15 @@ const TaskStats = ({ tasks }) => {
   const totalTasks = tasks.length;
 
   const pendingTasks = tasks.filter(
-    (task) => task.status === "Pending"
+    (task) => task.status === "TODO"
   ).length;
 
   const inProgressTasks = tasks.filter(
-    (task) => task.status === "In Progress"
+    (task) => task.status === "IN_PROGRESS"
   ).length;
 
   const completedTasks = tasks.filter(
-    (task) => task.status === "Completed"
+    (task) => task.status === "DONE"
   ).length;
 
   const colorStyles = {
@@ -42,10 +42,10 @@ const TaskStats = ({ tasks }) => {
 
   const stats = [
     {
-      title: "Total Tasks",
+      title: "Tasks on this page",
       value: totalTasks,
-      subtitle: "All assigned tasks",
-      percentage: 100,
+      subtitle: "Current results",
+      percentage: totalTasks ? 100 : 0,
       icon: ListTodo,
       color: "blue",
     },

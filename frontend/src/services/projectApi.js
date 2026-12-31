@@ -32,7 +32,7 @@ const teamMutation = (collection, method) => ({
 
 // The current API accepts one employee per addition. Stop at the first
 // failure and retain confirmed IDs so the dialog can retry only remaining work.
-async function addPeople(url, employeeIds, leadEmployeeId) {
+export async function addPeople(url, employeeIds, leadEmployeeId) {
   const user = getUser();
   const completed = [];
   for (const employeeId of new Set(employeeIds)) {
@@ -46,7 +46,10 @@ async function addPeople(url, employeeIds, leadEmployeeId) {
   return { data: completed };
 }
 
-export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "ProjectTeam", "ProjectTasks"] }).injectEndpoints({
+export const eligibleTaskEmployees = projectId =>
+  request("/tasks/assignees" + (projectId ? "?projectId=" + encodeURIComponent(projectId) : ""), "GET");
+
+export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "ProjectTeam", "ProjectTasks", "Task", "TaskAssignee"] }).injectEndpoints({
   endpoints: builder => ({
     projects: builder.query({
       queryFn: args => queryTeam(() => teamRequest(projectListPath(args))),
@@ -62,7 +65,7 @@ export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "Proje
       invalidatesTags: (_, error, { id }) => !error || error.completed?.length ? [teamTag(id), list] : [],
     }),
     projectAssignees: builder.query({
-      queryFn: id => request("/tasks/assignees?projectId=" + encodeURIComponent(id), "GET"),
+      queryFn: eligibleTaskEmployees,
       providesTags: (_, __, id) => [teamTag(id), tag(id)],
       keepUnusedDataFor: 0,
     }),
@@ -77,7 +80,7 @@ export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "Proje
         ? addPeople("/tasks/" + encodeURIComponent(taskId) + "/assignees", employeeIds)
         : request("/tasks", "POST", { title: title.trim(), projectId: id, assignScope: "USERS",
           assigneeIds: [...new Set(employeeIds)] }),
-      invalidatesTags: (_, error, { id }) => !error || error.completed?.length ? [{ type: "ProjectTasks", id }] : [],
+      invalidatesTags: (_, error, { id }) => !error || error.completed?.length ? [{ type: "ProjectTasks", id }, "Task", "TaskAssignee"] : [],
     }),
     addProjectLead: builder.mutation(teamMutation("leads", "POST")),
     removeProjectLead: builder.mutation(teamMutation("leads", "DELETE")),
