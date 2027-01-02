@@ -27,6 +27,7 @@ test("backend role codes determine workspace identity and linked employee eligib
 test("Team Lead has scoped task and personal access and can be assigned by Admin and HR", () => {
   assert.equal(ROLE_LABELS[ROLES.TEAM_LEAD], "Team Lead");
   assert.deepEqual(getPermissionsForRole("team_lead"), [
+    "settings.view",
     "employee.self.tasks.view",
     "dashboard.view", "projects.view", "employee.self.profile.view", "employee.self.attendance.view",
     "employee.self.leaves.view", "employee.self.leaves.create", "employee.self.leaves.cancel",
@@ -41,7 +42,7 @@ test("platform and company administrators have disjoint permission sets", () => 
   const platform = Object.values(PLATFORM_PERMISSIONS);
   assert.deepEqual(platform, ["platform.dashboard.view", "companies.view", "companies.create", "companies.edit"]);
   assert.deepEqual(getPermissionsForRole(ROLES.PLATFORM_ADMIN), platform);
-  assert.equal(Object.keys(PERMISSIONS).length, 56);
+  assert.equal(Object.keys(PERMISSIONS).length, 55);
   assert.deepEqual(getPermissionsForRole(ROLES.SUPER_ADMIN), Object.values(PERMISSIONS));
   for (const permission of Object.values(PERMISSIONS)) {
     assert.equal(hasPermission(ROLES.PLATFORM_ADMIN, permission), false);
@@ -65,9 +66,10 @@ test("HR, manager and employee retain their complete company permission lists", 
       "leaves.cancel", "leaves.balance.adjust", "leaves.policy.manage",
       "payroll.view", "payroll.process", "payroll.export",
       "salary_records.view", "salary_records.export", "reports.view",
-      "reports.export", "settings.operational.manage",
+      "reports.export", "settings.view", "settings.edit",
     ],
     manager: [
+      "settings.view",
       "leaves.view", "leaves.approve", "leaves.reject",
       "employee.self.leaves.view", "employee.self.leaves.create", "employee.self.leaves.cancel",
       "employees.view", "attendance.view", "shifts.view",
@@ -76,6 +78,7 @@ test("HR, manager and employee retain their complete company permission lists", 
       "employee.self.attendance.view",
     ],
     employee: [
+      "settings.view",
       "dashboard.view", "projects.view", "employee.self.profile.view", "employee.self.profile.edit",
       "employee.self.attendance.view", "employee.self.attendance.correction.request", "employee.self.tasks.view",
       "employee.self.tasks.status.update", "employee.self.tasks.comment", "employee.self.leaves.view",
@@ -156,7 +159,7 @@ test("team navigation stays available to managers and hidden for employees", () 
 
 test("admin and HR can open shift and leave type settings", () => {
   for (const role of [ROLES.SUPER_ADMIN, ROLES.HR]) {
-    for (const permission of [PERMISSIONS.SETTINGS_OPERATIONAL_MANAGE, PERMISSIONS.SHIFTS_VIEW, PERMISSIONS.LEAVES_POLICY_MANAGE]) {
+    for (const permission of [PERMISSIONS.SETTINGS_EDIT, PERMISSIONS.SHIFTS_VIEW, PERMISSIONS.LEAVES_POLICY_MANAGE]) {
       assert.equal(hasPermission(role, permission), true);
     }
   }

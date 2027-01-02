@@ -12,9 +12,9 @@ const endpoint = settingsApi.endpoints.companySettings;
 const ok = data => Response.json({ success: true, data });
 const load = scope => store.dispatch(endpoint.initiate(scope, { forceRefetch: true, subscribe: false }));
 
-async function session(t, respond) {
+async function session(t, respond, account = user) {
   t.mock.method(globalThis, "fetch", async (url, options) => {
-    if (url.endsWith("/login")) return ok({ user, accessToken: "token" });
+    if (url.endsWith("/login")) return ok({ user: account, accessToken: "token" });
     if (url.endsWith("/logout")) return ok(null);
     assert.equal(new URL(url).pathname, "/api/v1/settings");
     assert.equal(options.method, "GET");
@@ -107,8 +107,8 @@ test("settings allowlist validates backend ranges, steps, enums and combined pol
 
 const update = (scope, draft) => store.dispatch(settingsApi.endpoints.updateCompanySettings.initiate({ scope, draft })).unwrap();
 
-test("company admin sends changed fields only, refreshes scoped policy and refreshes company on timezone change", async t => {
-  const admin = { ...user, role: { code: "ADMIN" } };
+for (const code of ["ADMIN", "HR"]) test(code + " sends changed fields only, refreshes scoped policy and refreshes company on timezone change", async t => {
+  const admin = { ...user, role: { code } };
   const scope = settingsScope(admin);
   let current = policy;
   const writes = [];
@@ -159,8 +159,9 @@ test("company admin sends changed fields only, refreshes scoped policy and refre
   profile.unsubscribe();
 });
 
-test("a role without the existing settings edit permission cannot submit a mutation", async t => {
-  await session(t, () => ok(policy));
+for (const code of ["MANAGER", "TEAM_LEAD", "EMPLOYEE"]) test(code + " reads settings but cannot save", async t => {
+  await session(t, () => ok(policy), { ...user, role: { code } });
+  assert.deepEqual(await load(settingsScope(user)).unwrap(), policy);
   await assert.rejects(update(settingsScope(user), { timezone: "UTC" }),
     { message: "You do not have permission to edit company settings." });
 });

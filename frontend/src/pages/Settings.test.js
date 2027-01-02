@@ -21,6 +21,7 @@ test("Settings separates profile and policy tabs, preserves access and handles w
         if (id.endsWith("/Settings.jsx")) return source.replace('from "react"', 'from "virtual:workspace"');
       },
       resolveId(id) {
+        if (id.endsWith("/services/attendanceApi")) return "virtual:workspace";
         if (id.endsWith("/context/WorkspaceContext")) {
           return "virtual:workspace";
         }
@@ -31,6 +32,7 @@ test("Settings separates profile and policy tabs, preserves access and handles w
         if (id === "virtual:other") return 'export default () => "Other tab"; export const LeaveTypes = () => "Leave types";';
         if (id === "virtual:workspace") return `
           export const state = {};
+          export const useRecentAttendanceQuery = () => ({ currentData: state.records });
           export const useWorkspace = () => state;
           export const useState = initial => [typeof initial === "string" ? state.tab ?? initial : initial, () => {}];
         `;
@@ -85,10 +87,31 @@ test("Settings separates profile and policy tabs, preserves access and handles w
     state.tab = tab;
     assert.match(render(), /Other tab/);
   }
-  state.role = ROLES.HR;
-  state.tab = "company";
-  assert.doesNotMatch(render(), /Company Settings|Asia\/Dubai/);
-  state.tab = "attendance";
-  assert.match(render(), /Day thresholds/);
-  assert.doesNotMatch(render(), /Edit settings/);
+  state.user = { id: "self" };
+  state.employee = { department: { name: "Engineering" } };
+  state.records = [{ date: "2026-01-01", shift: { name: "Night", startTime: "22:00", endTime: "06:00", crossesMidnight: true } }];
+  for (const role of Object.values(ROLES)) {
+    state.role = role;
+    const editor = [ROLES.SUPER_ADMIN, ROLES.HR].includes(role);
+    for (const tab of ["company", "attendance", "leave", "payroll", "departments", "workingHours"]) {
+      state.tab = tab;
+      const page = render();
+      if (role === ROLES.PLATFORM_ADMIN) {
+        assert.equal(page, "");
+        continue;
+      }
+      assert.equal(page.includes("Read-only access"), !editor);
+      if (!editor) assert.doesNotMatch(page, /<form|<input|Edit timezone|Edit settings|Save changes|Leave types/);
+      if (["departments", "workingHours"].includes(tab)) {
+        if (editor || role === ROLES.MANAGER) assert.match(page, /Other tab/);
+        else assert.match(page, tab === "departments" ? /Test Company.*Engineering/ : /Night.*22:00.*06:00.*next day/);
+      } else {
+        assert.equal(/Edit timezone|Edit settings/.test(page), editor);
+        if (tab === "leave") {
+          assert.match(page, /Leave options.*0.25 days/);
+          assert.equal(page.includes("Leave types"), editor);
+        }
+      }
+    }
+  }
 });

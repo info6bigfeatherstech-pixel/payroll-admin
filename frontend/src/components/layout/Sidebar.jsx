@@ -26,6 +26,8 @@ import { useWorkspace } from "../../context/WorkspaceContext";
 
 const shifts = { name: "Shifts", path: "/shifts", icon: CalendarClock, permission: PERMISSIONS.SHIFTS_VIEW };
 
+const settings = { name: "Settings", path: "/settings", icon: Settings, permission: PERMISSIONS.SETTINGS_VIEW };
+
 const menuItems = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard, permission: PERMISSIONS.DASHBOARD_VIEW },
   { name: "Employees", path: "/employees", icon: Users, permission: PERMISSIONS.EMPLOYEES_VIEW },
@@ -39,7 +41,7 @@ const menuItems = [
   { name: "Leaves", path: "/leaves", icon: CalendarDays, permission: PERMISSIONS.LEAVES_VIEW },
   { name: "Reports", path: "/reports", icon: FileBarChart, permission: PERMISSIONS.REPORTS_VIEW },
   { name: "Users & Roles", path: "/access", icon: ShieldCheck, permission: PERMISSIONS.ACCESS_VIEW },
-  { name: "Settings", path: "/settings", icon: Settings, permission: PERMISSIONS.SETTINGS_OPERATIONAL_MANAGE },
+  settings,
 ];
 
 const employeeMenuItems = [
@@ -55,6 +57,7 @@ const employeeMenuItems = [
   { name: "Attendance", path: "/attendance", icon: CalendarCheck, permission: PERMISSIONS.ATTENDANCE_VIEW },
   { name: "Self History", path: "/employee/self-history", icon: CalendarCheck, permission: PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW },
   { name: "Profile", path: "/employee/profile", icon: UserRound, permission: PERMISSIONS.EMPLOYEE_SELF_PROFILE_VIEW },
+  settings,
 ];
 
 const workspaceMenus = {

@@ -93,9 +93,9 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     ADMIN: staff,
     HR: staff,
     MANAGER: ["/", "/employees", "/departments", "/projects", "/tasks/team", "/employee/tasks", "/employee/team", "/leaves",
-      "/employee/leave-request", "/shifts", "/attendance", "/employee/self-history", "/employee/profile"],
-    TEAM_LEAD: ["/", "/projects", "/tasks/team", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
-    EMPLOYEE: ["/", "/projects", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile"],
+      "/employee/leave-request", "/shifts", "/attendance", "/employee/self-history", "/employee/profile", "/settings"],
+    TEAM_LEAD: ["/", "/projects", "/tasks/team", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile", "/settings"],
+    EMPLOYEE: ["/", "/projects", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile", "/settings"],
   };
   for (const [code, paths] of Object.entries(menus)) {
     await t.test(code + " company identity and authorized sidebar links", () => {
@@ -244,7 +244,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   check(null, "/projects", ["/login", "AuthPage"]);
   check(null, "/month-closing", ["/login", "AuthPage"]);
   check("ADMIN", "/access", ["Access"]);
-  check("HR", "/settings", ["Settings"]);
+  for (const code of Object.keys(menus)) check(code, "/settings", ["Settings"]);
   check("HR", "/employees", ["Employees"]);
   check("MANAGER", "/leaves", ["TeamLeavePage"]);
   check("EMPLOYEE", "/employee/profile", ["EmployeeProfilePage"]);
@@ -270,7 +270,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   check("PLATFORM_ADMIN", "/tasks/id", ["/platform", "PlatformDashboard"]);
   check("TEAM_LEAD", "/employee/self-history", ["EmployeeSelfHistoryPage"]);
   check("TEAM_LEAD", "/employee/leave-request", ["EmployeeLeavePage"]);
-  for (const path of ["/employees", "/departments", "/attendance", "/leaves", "/settings",
+  for (const path of ["/employees", "/departments", "/attendance", "/leaves",
     "/employee/team", "/tasks", "/payroll", "/reports", "/shifts"]) {
     check("TEAM_LEAD", path, ["/", "Dashboard"]);
   }

@@ -5,6 +5,8 @@ import { hasPermission, PERMISSIONS } from "../auth/permissions";
 import { companyStamp, validZone } from "../utils/companyTime";
 import { settingsApi, settingsScope } from "../services/settingsApi";
 import { attendanceFields, leaveFields, payrollFields, settingsPatch, timezoneField } from "../services/settingsFields";
+import { useRecentAttendanceQuery } from "../services/attendanceApi";
+import { officeDate } from "../services/attendanceData";
 import CompanyTimeBoundary from "./CompanyTimeBoundary";
 
 const secondary = "text-sm text-[var(--color-text-secondary)]";
@@ -140,8 +142,27 @@ function Profile({ settings, editor, editButton }) {
   </Card>;
 }
 
+function PersonalShift() {
+  const { user, timezone } = useWorkspace();
+  const { currentData, error, isFetching, refetch } = useRecentAttendanceQuery({
+    userId: user.id, today: officeDate(timezone),
+  });
+  const day = currentData?.find(record => record.shift);
+  const shift = day?.shift;
+  return <Card title="My last recorded shift" icon={Clock3}>
+    {error ? <p role="alert">Shift unavailable. <button type="button" className="underline" onClick={refetch}>Retry</button></p> :
+      isFetching ? <p role="status">Loading shift...</p> :
+      !shift ? <p>No shift found in your five most recent attendance records.</p> :
+      <dl className={grid}>
+        <Detail label="Attendance date">{day.date}</Detail>
+        <Detail label="Shift">{shift.name}</Detail>
+        <Detail label="Working hours">{shift.startTime} - {shift.endTime}{shift.crossesMidnight && " (next day)"}</Detail>
+      </dl>}
+  </Card>;
+}
+
 export default function CompanySettings({ tab, onDirty, onSaving }) {
-  const { role, settings, user, settingsLoading, settingsError } = useWorkspace();
+  const { role, settings, user, employee, company, settingsLoading, settingsError } = useWorkspace();
   const [draft, setDraft] = useState(null);
   const [saved, setSaved] = useState(false);
   const [save, mutation] = settingsApi.useUpdateCompanySettingsMutation();
@@ -171,6 +192,15 @@ export default function CompanySettings({ tab, onDirty, onSaving }) {
       setSaved(true);
     }
   }
+
+  if (!hasPermission(role, PERMISSIONS.SETTINGS_VIEW)) return null;
+  if (tab === "departments") return <Card title="My organization" icon={Building2}>
+    <dl className={grid}>
+      <Detail label="Company">{company?.name}</Detail>
+      <Detail label="Department">{employee?.department?.name || "Not assigned"}</Detail>
+    </dl>
+  </Card>;
+  if (tab === "workingHours") return <CompanyTimeBoundary><PersonalShift /></CompanyTimeBoundary>;
 
   const editButton = canEdit && !editing && <button type="button" className={primary} onClick={() => {
     setDraft({});

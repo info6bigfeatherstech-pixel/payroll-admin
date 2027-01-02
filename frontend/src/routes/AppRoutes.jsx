@@ -197,7 +197,7 @@ function AppRoutes() {
         <Route
           path="/settings"
           element={
-            <PermissionRoute permission={PERMISSIONS.SETTINGS_OPERATIONAL_MANAGE}>
+            <PermissionRoute permission={PERMISSIONS.SETTINGS_VIEW}>
               <Settings />
             </PermissionRoute>
           }

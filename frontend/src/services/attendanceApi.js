@@ -137,7 +137,7 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay", "Att
       providesTags: ["AttendanceDay"],
       queryFn: ({ today }) => queryTeam(async () => {
         const result = await teamRequest(`/attendance/me?to=${today}&pageSize=5&sortOrder=desc`);
-        return result.data.map(formatDay);
+        return result.data.map(record => ({ ...formatDay(record), shift: record.shift }));
       }),
     }),
   }),
