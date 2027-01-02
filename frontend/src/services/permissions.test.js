@@ -27,6 +27,7 @@ test("backend role codes determine workspace identity and linked employee eligib
 test("Team Lead has scoped task and personal access and can be assigned by Admin and HR", () => {
   assert.equal(ROLE_LABELS[ROLES.TEAM_LEAD], "Team Lead");
   assert.deepEqual(getPermissionsForRole("team_lead"), [
+    "holidays.view",
     "settings.view",
     "employee.self.tasks.view",
     "dashboard.view", "projects.view", "employee.self.profile.view", "employee.self.attendance.view",
@@ -42,7 +43,7 @@ test("platform and company administrators have disjoint permission sets", () => 
   const platform = Object.values(PLATFORM_PERMISSIONS);
   assert.deepEqual(platform, ["platform.dashboard.view", "companies.view", "companies.create", "companies.edit"]);
   assert.deepEqual(getPermissionsForRole(ROLES.PLATFORM_ADMIN), platform);
-  assert.equal(Object.keys(PERMISSIONS).length, 55);
+  assert.equal(Object.keys(PERMISSIONS).length, 57);
   assert.deepEqual(getPermissionsForRole(ROLES.SUPER_ADMIN), Object.values(PERMISSIONS));
   for (const permission of Object.values(PERMISSIONS)) {
     assert.equal(hasPermission(ROLES.PLATFORM_ADMIN, permission), false);
@@ -56,6 +57,7 @@ test("platform and company administrators have disjoint permission sets", () => 
 test("HR, manager and employee retain their complete company permission lists", () => {
   const expected = {
     hr: [
+      "holidays.view", "holidays.manage",
       "access.view", "dashboard.view", "projects.view", "projects.manage", "employees.view",
       "employees.create", "employees.edit", "employees.delete",
       "employees.documents.manage", "shifts.view", "shifts.manage",
@@ -69,6 +71,7 @@ test("HR, manager and employee retain their complete company permission lists", 
       "reports.export", "settings.view", "settings.edit",
     ],
     manager: [
+      "holidays.view",
       "settings.view",
       "leaves.view", "leaves.approve", "leaves.reject",
       "employee.self.leaves.view", "employee.self.leaves.create", "employee.self.leaves.cancel",
@@ -78,6 +81,7 @@ test("HR, manager and employee retain their complete company permission lists", 
       "employee.self.attendance.view",
     ],
     employee: [
+      "holidays.view",
       "settings.view",
       "dashboard.view", "projects.view", "employee.self.profile.view", "employee.self.profile.edit",
       "employee.self.attendance.view", "employee.self.attendance.correction.request", "employee.self.tasks.view",

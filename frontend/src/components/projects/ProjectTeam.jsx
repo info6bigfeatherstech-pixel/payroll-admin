@@ -88,7 +88,7 @@ export default function ProjectTeam({ project, refreshing }) {
         </section>;
       })}
     </div>
-    {dialog?.operation === "task" ? assign && <AssignTaskDialog project={project} userId={user?.id} manage={manage}
+    {dialog?.operation === "task" ? assign && <AssignTaskDialog project={project} userId={user?.id} leadId={employee?.id} manage={manage}
       onClose={() => setDialog(null)} onSuccess={message => { setDialog(null); setNotice(message); }} />
       : manage && dialog && <ProjectTeamDialog project={project} {...dialog} refreshing={refreshing}
       onClose={() => setDialog(null)} onSuccess={message => { setDialog(null); setNotice(message); }} />}

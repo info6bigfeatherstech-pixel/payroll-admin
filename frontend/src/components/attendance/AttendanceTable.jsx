@@ -9,6 +9,7 @@ const colors = {
   ABSENT: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
   MISSING_PUNCH: "bg-[var(--color-danger-bg)] text-[var(--color-danger)]",
   LEAVE: "bg-violet-100 text-violet-800",
+  HOLIDAY: "bg-indigo-50 text-indigo-800",
   SHORT_DAY: "bg-teal-50 text-teal-800",
   HALF_DAY: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
 };
@@ -76,7 +77,7 @@ export default function AttendanceTable({ records, punches, correctionDisabled, 
                 <td className={cell}>{row.lastPunchTime || "--"}</td>
                 <td className={cell}>{checkout(row) || "--"}</td><td className={cell}>{duration(row.workedMinutes)}</td>
                 <td className={cell}>{row.punchCount}</td>
-                <td className={cell}><span className={"rounded-full px-3 py-1 text-xs font-semibold " + (colors[row.status] || "bg-[var(--color-info-bg)] text-[var(--color-info)]")}>{label(row.status)}</span>
+                <td className={cell}><span className={"rounded-full px-3 py-1 text-xs font-semibold " + (colors[row.status] || "bg-[var(--color-info-bg)] text-[var(--color-info)]")}>{row.status === "HOLIDAY" ? "H - Holiday" : label(row.status)}</span>
                   {leaveLabel(row) && <p className="mt-1 text-xs font-medium">{leaveLabel(row)}</p>}
                   <div className="mt-1"><PhaseBadge row={row} /></div></td>
               </>}

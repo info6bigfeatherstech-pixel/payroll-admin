@@ -19,6 +19,7 @@ function AttendanceStats({ records }) {
     ["Short Day", "SHORT_DAY", Clock, "blue", "Days marked as short"],
     ["Half Day", "HALF_DAY", Clock, "purple", "Includes half-day leave"],
     ["Leave", "LEAVE", CalendarOff, "purple", "Full days on leave"],
+    ["Holiday (H)", "HOLIDAY", CalendarOff, "purple", "Company holidays"],
     ["Weekly Off", "WEEKLY_OFF", CalendarOff, "blue", "Scheduled days off"],
     ["Missing Punch", "MISSING_PUNCH", CalendarOff, "red", "Incomplete punch pairs"],
     ["In Progress", "IN_PROGRESS", Clock, "green", "Open attendance days"],

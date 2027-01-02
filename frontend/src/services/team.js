@@ -45,7 +45,8 @@ async function request(path, method = "GET", body, token) {
         .flat().filter(issue => typeof issue === "string" && issue.trim());
       if (issues.length) message = issues.join(" ");
     }
-    if ((path === "/leaves" || path.startsWith("/leaves/")) && response.status === 422 && result.details) {
+    const holiday = /^\/holidays(?:[/?]|$)/.test(path);
+    if ((holiday || path === "/leaves" || path.startsWith("/leaves/")) && response.status === 422 && result.details) {
       const { formErrors, fieldErrors } = result.details;
       const issues = [formErrors, ...Object.values(fieldErrors || {})].flat().filter(issue => typeof issue === "string" && issue.trim());
       if (issues.length) message = issues.join(" ");
@@ -55,6 +56,7 @@ async function request(path, method = "GET", body, token) {
     if (closed) error.details = { months: closed };
     error.status = response.status;
     error.code = result.code;
+    if (holiday && result.details) error.details = result.details;
     if (path === "/tasks" || path.startsWith("/tasks/") || path.startsWith("/months/") || (path === "/settings" && method === "PATCH") || (path === "/companies" && method === "POST") || (path.startsWith("/companies/") && method === "PATCH")) {
       error.details = result.details;
     }
@@ -192,10 +194,10 @@ export async function listAll(collection, loadPage = listPage) {
 }
 
 export async function readStatus(name) {
-  if (name === "months") {
-    const { data } = await teamRequest("/months/status", "GET");
+  if (name === "months" || name === "holidays") {
+    const { data } = await teamRequest("/" + name + "/status", "GET");
     if (data?.module !== name || typeof data.persistence !== "string" || !data.persistence.trim()) {
-      throw new Error("Invalid Month Closing status response.");
+      throw new Error(name === "months" ? "Invalid Month Closing status response." : "Invalid Holiday Management status response.");
     }
     return "Persistence: " + data.persistence;
   }

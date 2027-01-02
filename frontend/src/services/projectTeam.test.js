@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { store } from "../app/store.js";
 import { login, logout } from "./team.js";
 import { projectApi } from "./projectApi.js";
-import { availableAssignees, canAssignProjectTask, eligiblePeople, targetLeads } from "../components/projects/projectRules.js";
+import { assignmentPool, assignmentRows, availableAssignees, canAssignProjectTask, eligiblePeople, targetLeads } from "../components/projects/projectRules.js";
 
 const manager = { id: "manager" };
 const lead = { id: "lead", isActive: true };
@@ -111,9 +111,9 @@ test("multi-select sends distinct IDs, scopes options by project and stops after
   await login({});
   t.after(async () => { await logout(); store.dispatch(projectApi.util.resetApiState()); });
   const run = (name, arg) => store.dispatch(projectApi.endpoints[name].initiate(arg)).unwrap();
-  await run("projectAssignees", "p");
+  await run("projectEmployeeSearch", "A & B");
   await run("projectTasks", "p");
-  assert.deepEqual(reads, ["/tasks/assignees?projectId=p", "/tasks?projectId=p&pageSize=100&page=1"]);
+  assert.deepEqual(reads, ["/employees?search=A+%26+B&isActive=true&pageSize=100&page=1", "/tasks?projectId=p&pageSize=100&page=1"]);
   const args = { id: "p", employeeIds: ["a", "a", "b"] };
   await run("addProjectMembers", { ...args, leadEmployeeId: "lead" });
   await run("assignProjectTask", { ...args, title: " Review " });
@@ -128,4 +128,19 @@ test("multi-select sends distinct IDs, scopes options by project and stops after
   await assert.rejects(run("addProjectMembers", { id: "p", leadEmployeeId: "lead", employeeIds: ["c", "blocked", "d"] }),
     { status: 409, completed: ["c"], employeeId: "blocked" });
   assert.equal(writes.length, 7);
+});
+
+test("assignment search preserves selections and restricts lead searches to their members", () => {
+  const person = id => ({ id, fullName: id, employeeCode: id, isActive: true });
+  const a = person("alpha"), b = person("beta"), lead = person("lead");
+  const project = { manager: null, leads: [{employee: lead}], members: [
+    { employee: a, lead }, { employee: b, lead: person("other") },
+  ] };
+  const pool = assignmentPool(project, true);
+  assert.deepEqual(assignmentRows(pool, [], "", [a]), []);
+  assert.deepEqual(assignmentRows(pool, ["alpha"], "b", [b, person("bad")]), [a, b]);
+  assert.deepEqual(assignmentRows(pool, ["alpha"], "", []), [a]);
+  const local = assignmentPool(project, false, lead.id);
+  assert.deepEqual(assignmentRows(local, [], "A"), [a]);
+  assert.deepEqual(assignmentPool(project, false, lead.id, {assignees: [{employee:a}]}), []);
 });

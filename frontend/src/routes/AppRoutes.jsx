@@ -20,6 +20,7 @@ import Shifts from "../pages/Shifts";
 import EmployeeLeavePage from "../pages/EmployeeLeavePage";
 import TeamLeavePage from "../pages/TeamLeavePage";
 import LeaveManagement from "../pages/LeaveManagement";
+import HolidayManagement from "../pages/HolidayManagement";
 import Attendance from "../pages/Attendance";
 import Settings from "../pages/Settings";
 import EmployeeProfilePage from "../pages/EmployeeProfilePage";
@@ -74,7 +75,7 @@ function AppRoutes() {
   if (role === ROLES.PLATFORM_ADMIN) {
     return (
       <Routes>
-        <Route element={<AdminLayout />}>
+        <Route element={<AdminLayout home={home} />}>
           <Route element={<PlatformSource />}>
             {sections.map(section => (section.slug !== "companies" || hasPermission(role, PLATFORM_PERMISSIONS.COMPANIES_VIEW)) &&
               <Route key={section.path} path={section.path + (section.slug === "companies" ? "/:id?" : "")} element={<Center section={section} />} />)}
@@ -102,7 +103,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="*" element={<Navigate to={home} replace />} />
-      <Route element={<AdminLayout />}>
+      <Route element={<AdminLayout home={home} />}>
         <Route path="/account" element={<Account />} />
         <Route path="/access" element={
           <PermissionRoute permission={PERMISSIONS.ACCESS_VIEW}>
@@ -127,6 +128,7 @@ function AppRoutes() {
         <Route path="/employee/tasks" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW}><EmployeeTasksPage /></PermissionRoute>} />
         <Route path="/employee/team" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_TEAM_VIEW}><EmployeeTeamPage /></PermissionRoute>} />
         <Route path="/employee/leave-request" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW}><EmployeeLeavePage /></PermissionRoute>} />
+        <Route path="/holidays" element={<PermissionRoute permission={PERMISSIONS.HOLIDAYS_VIEW}><HolidayManagement /></PermissionRoute>} />
         <Route path="/employee/self-history" element={<PermissionRoute permission={PERMISSIONS.EMPLOYEE_SELF_ATTENDANCE_VIEW}><EmployeeSelfHistoryPage /></PermissionRoute>} />
         <Route
           path="/employees"

@@ -48,7 +48,7 @@ export default function MonthCard({ employee, initials, picker, summary, calenda
       </div>
       <Metrics values={{
         Worked: duration(summary.workedMinutes), "Late min": summary.lateMinutes,
-        "Half days": summary.counts.HALF_DAY, "Short days": summary.counts.SHORT_DAY ?? 0,
+        "Holiday (H)": summary.counts.HOLIDAY ?? 0, "Half days": summary.counts.HALF_DAY, "Short days": summary.counts.SHORT_DAY ?? 0,
       }}/>
       <p className="log-note">{summary.finalizedDays} finalized days · {timezone}</p>
       <small>Worked time and lateness include finalized days only.</small>

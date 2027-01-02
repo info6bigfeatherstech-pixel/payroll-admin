@@ -64,9 +64,10 @@ export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "Proje
         addPeople(detail(id) + "/members", employeeIds, leadEmployeeId),
       invalidatesTags: (_, error, { id }) => !error || error.completed?.length ? [teamTag(id), list] : [],
     }),
-    projectAssignees: builder.query({
-      queryFn: eligibleTaskEmployees,
-      providesTags: (_, __, id) => [teamTag(id), tag(id)],
+    projectEmployeeSearch: builder.query({
+      queryFn: search => queryTeam(() => listAll("employees", (_, page) =>
+        teamRequest("/employees?" + new URLSearchParams({ search, isActive: true, pageSize: 100, page })))),
+      providesTags: ["TeamEmployee"],
       keepUnusedDataFor: 0,
     }),
     projectTasks: builder.query({

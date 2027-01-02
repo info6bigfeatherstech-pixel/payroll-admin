@@ -1,6 +1,6 @@
 import { companyStamp, localInstant } from "../utils/companyTime.js";
 
-export const statuses = ["PRESENT", "ABSENT", "HALF_DAY", "SHORT_DAY", "LEAVE", "WEEKLY_OFF", "MISSING_PUNCH", "IN_PROGRESS"];
+export const statuses = ["PRESENT", "ABSENT", "HALF_DAY", "SHORT_DAY", "LEAVE", "WEEKLY_OFF", "HOLIDAY", "MISSING_PUNCH", "IN_PROGRESS"];
 
 export const leaveDays = summary => summary.leaveDays ?? summary.counts?.LEAVE ?? 0;
 

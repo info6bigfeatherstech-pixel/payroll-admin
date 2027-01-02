@@ -54,10 +54,11 @@ const series = [
   ["shortDay", "Short days", "#0d9488"],
   ["inProgress", "In progress", "#008da6"],
   ["missingPunch", "Missing punch", "#b86197"],
+  ["holiday", "Holiday", "#d97706"],
   ["weeklyOff", "Weekly off", "var(--color-text-muted)"],
 ];
 
-function AttendanceChart({ date, today }) {
+function AttendanceChart({ date, today, holidays = [] }) {
   const { user } = useWorkspace();
   const [week, setWeek] = useState("This Week");
   const monday = weekStart(date, week === "Last Week");
@@ -81,7 +82,7 @@ function AttendanceChart({ date, today }) {
               Weekly Attendance
             </h3>
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              {monday} ? {sunday}
+              {monday} &ndash; {sunday}
             </p>
           </div>
         </div>
@@ -95,6 +96,11 @@ function AttendanceChart({ date, today }) {
           <option value="Last Week">{date === today ? "Last Week" : "Previous week"}</option>
         </select>
       </div>
+
+      {holidays.filter(item => item.date >= monday && item.date <= sunday).map(item =>
+        <p key={item.id} className="mb-3 break-words text-xs font-semibold text-amber-700 dark:text-amber-300">
+          {item.weekdayName} &middot; {item.date} &middot; Holiday &middot; {item.name}
+        </p>)}
 
       {/* Legend */}
       <div className="mb-5 flex flex-wrap items-center gap-5">

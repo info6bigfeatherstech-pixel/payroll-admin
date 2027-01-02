@@ -48,7 +48,7 @@ test("Access API status renders pending, failed and retried checks alongside exi
   // Keep hook values across server renders so the real button handler can run between renders.
   const server = await createServer({
     root: fileURLToPath(new URL("../../", import.meta.url)), configFile: false,
-    server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, ws: false, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
     plugins: [{
       name: "status-state", enforce: "pre",
       transform(source, id) {
@@ -72,6 +72,8 @@ test("Access API status renders pending, failed and retried checks alongside exi
   t.mock.method(globalThis, "fetch", async url => {
     if (String(url).endsWith("/auth/login")) return session("admin");
     requests.push(new URL(url).pathname);
+    if (String(url).endsWith("/holidays/status")) return failed ? fail(503, "Holidays unavailable")
+      : Response.json({ success: true, data: { module: "holidays", persistence: "ready" } });
     if (String(url).endsWith("/months/status")) return failed ? fail(503, "Service unavailable") : ready();
     return Response.json({ success: true, message: "Existing check" });
   });
@@ -84,16 +86,20 @@ test("Access API status renders pending, failed and retried checks alongside exi
   assert.match(html(), /Check API status/);
   const pending = click();
   assert.match(html(), /disabled.*Month Closing.*GET \/months\/status.*Checking/s);
+  assert.match(html(), /Holiday Management.*GET \/holidays\/status.*Checking/s);
   await pending;
+  assert.match(html(), /Holiday Management.*role="alert".*Holidays unavailable/s);
   assert.match(html(), /Month Closing.*role="alert".*Service unavailable/s);
   assert.match(html(), /attendance.*Existing check/s);
   assert.deepEqual(requests, ["/health", "/ready", ...[
     "employees", "organization", "documents", "shifts", "devices", "punches", "attendance", "corrections",
-    "leaves", "months", "payroll", "tasks", "dashboard", "reports", "settings", "notifications", "audit", "realtime",
+    "leaves", "months", "holidays", "payroll", "tasks", "dashboard", "reports", "settings", "notifications", "audit", "realtime",
   ].map(name => "/api/v1/" + name + "/status")]);
   failed = false;
   await click();
   assert.match(html(), /Month Closing.*Persistence: ready/s);
+  assert.match(html(), /Holiday Management.*Persistence: ready/s);
+  assert.equal(requests.filter(path => path.endsWith("/holidays/status")).length, 2);
   assert.doesNotMatch(html(), /Service unavailable|disabled/);
   assert.equal(requests.filter(path => path.endsWith("/months/status")).length, 2);
 });

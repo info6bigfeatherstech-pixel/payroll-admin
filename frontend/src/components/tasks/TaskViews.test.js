@@ -54,6 +54,11 @@ test("task screens render server rows, board, pagination, loading, errors and de
   assert.match(render(Page, {scope:"team"}), /Team row/);
   assert.match(render(Mine), /Own row/);
   assert.match(render(Board, {tasks:[task]}), /Blocked.*Review/s);
+  const stacked = render(Board, { tasks: [task, { ...task, id: "c", status: "CANCELLED" }] });
+  const stacks = stacked.split("md:flex-col");
+  assert.equal(stacks.length, 3);
+  assert.match(stacks[1], /aria-label="To Do".*aria-label="Blocked"/s);
+  assert.match(stacks[2], /aria-label="In Progress".*aria-label="Cancelled"/s);
   assert.match(render(Page, {scope:"detail"}), /Review.*Cancel task.*Edit task/s);
   assert.match(render(Page, {scope:"detail"}), /Overview.*Checklist.*Comments.*Proofs.*Activity.*Employee progress/s);
   const panel = async name => (await server.ssrLoadModule("/src/components/tasks/Task" + name + ".jsx")).default;
@@ -90,7 +95,13 @@ test("task screens render server rows, board, pagination, loading, errors and de
     {id:"b", employee:{id:"other",fullName:"Second"}, status:"DONE", progressPercent:100}
   ]};
   setup({currentData:shared}, "employee", employee);
-  const board = render(Board,{tasks:[{...shared,project:{name:"Launch"}}]});
+  const board = render(Board,{tasks:[{...shared,dueDate:"2027-01-02",project:{name:"Launch"}}]});
+  assert.match(board, /<section aria-label="Blocked"[^>]*border-rose-300[^>]*>[^]*?<button[^>]*>[^]*?Review[^]*?>Blocked<\/span>[^]*?<\/button>/);
+  assert.match(board, /<h3[^>]*bg-rose-100[^>]*>.*Blocked/s);
+  assert.match(board, /order-first h-1 flex-1/);
+  assert.match(board, /2 Jan 2027/);
+  assert.match(board, /2 assignees/);
+  assert.doesNotMatch(board, /aria-label="Cancelled"/);
   assert.match(board, /Launch.*Review.*Overall progress.*55%/s);
   assert.equal(board.match(/role="progressbar"/g)?.length, 1);
   assert.match(board, /aria-valuenow="55"/);

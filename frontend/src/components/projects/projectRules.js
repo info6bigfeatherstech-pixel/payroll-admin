@@ -68,3 +68,20 @@ export function availableAssignees(people, task) {
   const assigned = new Set(task?.assignees.map(row => row.employee.id));
   return people.filter(person => person.isActive && !assigned.has(person.id));
 }
+
+export function assignmentPool(project, manage, leadId, task) {
+  const people = manage
+    ? [project.manager, ...project.leads.map(row => row.employee), ...project.members.map(row => row.employee)]
+    : project.members.filter(row => leadId && row.lead?.id === leadId).map(row => row.employee);
+  return availableAssignees(people.filter(Boolean), task);
+}
+
+export function assignmentRows(pool, ids, term, results) {
+  const selected = pool.filter(person => ids.includes(person.id));
+  if (!term) return selected;
+  const allowed = new Set(pool.map(person => person.id));
+  const matches = results ?? pool.filter(person =>
+    (person.fullName + " " + person.employeeCode).toLowerCase().includes(term.toLowerCase()));
+  return [...selected, ...matches.filter(person =>
+    person.isActive && allowed.has(person.id) && !ids.includes(person.id))];
+}

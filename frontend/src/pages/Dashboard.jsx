@@ -1,3 +1,4 @@
+import { employeeListPath } from "../routes/employeeLinks";
 import { useState } from "react";
 import CompanyTimeBoundary from "../components/CompanyTimeBoundary";
 import { Activity, ArrowRight, CalendarDays } from "lucide-react";
@@ -7,7 +8,8 @@ import { useWorkspace } from "../context/WorkspaceContext";
 import { PERMISSIONS, ROLES, hasPermission } from "../auth/permissions";
 import { useRecordsQuery } from "../services/workforce";
 import { useGetDepartmentsQuery } from "../services/departmentApi";
-import { officeDate } from "../services/attendanceData";
+import { useGetHolidaysQuery } from "../services/holidayApi";
+import { officeDate, weekStart, weekDates } from "../services/attendanceData";
 import StatCard from "../components/dashboard/StatCard";
 import AttendanceChart from "../components/dashboard/AttendanceChart";
 import AttendanceSummary from "../components/dashboard/AttendanceSummary";
@@ -37,13 +39,20 @@ function WorkforceDashboard() {
   const failed = all.isError || active.isError || departments.isError;
   const dashboardStats = [
     { id: "employees", title: "Total Employees", value: total, change: "Open", description: "Browse employee records", color: "blue", href: "/employees" },
-    { id: "active", title: "Active Employees", value: activeCount, change: "Open", description: "Active employee records", color: "green", href: "/employees" },
+    { id: "active", title: "Active Employees", value: activeCount, change: "Open", description: "Active employee records", color: "green", href: employeeListPath(true) },
     { id: "departments", title: "Departments", value: departments.data?.meta?.total, change: "View", description: "Departments in your organization", color: "purple", href: "/departments" },
-    { id: "inactive", title: "Inactive Employees", value: total - activeCount, change: "Open", description: "Inactive employee records", color: "red", href: "/employees" },
+    { id: "inactive", title: "Inactive Employees", value: total - activeCount, change: "Open", description: "Inactive employee records", color: "red", href: employeeListPath(false) },
   ];
   const date = officeDate(timezone);
   const [selectedDate, setSelectedDate] = useState("");
   const chartDate = selectedDate || date;
+  // One calendar request covers both options in the weekly chart.
+  const calendar = useGetHolidaysQuery({
+    from: weekStart(chartDate, true),
+    to: weekDates(weekStart(chartDate))[6],
+  }, { skip: !hasPermission(role, PERMISSIONS.HOLIDAYS_VIEW) });
+  const holidays = calendar.currentData || [];
+  const selectedHoliday = holidays.find(item => item.date === chartDate);
   const today = new Date(date + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   return (
@@ -144,11 +153,16 @@ function WorkforceDashboard() {
               }} />
             {chartDate !== date && <button className="text-[var(--color-accent-dark)]" onClick={() => setSelectedDate("")}>Today</button>}
           </label>
+          {selectedHoliday && <p role="status" className="mt-3 inline-flex max-w-full items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+            <CalendarDays size={16} className="shrink-0" />
+            <span className="break-words">Holiday &middot; {selectedHoliday.name}</span>
+          </p>}
+          {calendar.isError && <p role="alert" className="mt-2 text-xs">Holiday calendar unavailable. <button className="underline" onClick={calendar.refetch}>Retry</button></p>}
         </div>
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <div className="min-w-0 xl:col-span-2">
-            <AttendanceChart key={chartDate} date={chartDate} today={date} />
+            <AttendanceChart holidays={holidays} key={chartDate} date={chartDate} today={date} />
           </div>
 
           <div className="min-w-0">

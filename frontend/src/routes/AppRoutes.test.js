@@ -87,15 +87,15 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     createElement(StaticRouter, { location }, createElement(component, props)));
   const links = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   const company = { id: "company", name: "LongCompanyName".repeat(7), code: "WORKSPACE_01" };
-  const staff = ["/", "/employees", "/departments", "/shifts", "/attendance", "/month-closing", "/projects", "/tasks", "/payroll",
+  const staff = ["/", "/employees", "/departments", "/shifts", "/attendance", "/holidays", "/month-closing", "/projects", "/tasks", "/payroll",
     "/leaves", "/reports", "/access", "/settings"];
   const menus = {
     ADMIN: staff,
     HR: staff,
-    MANAGER: ["/", "/employees", "/departments", "/projects", "/tasks/team", "/employee/tasks", "/employee/team", "/leaves",
-      "/employee/leave-request", "/shifts", "/attendance", "/employee/self-history", "/employee/profile", "/settings"],
-    TEAM_LEAD: ["/", "/projects", "/tasks/team", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile", "/settings"],
-    EMPLOYEE: ["/", "/projects", "/employee/tasks", "/employee/leave-request", "/employee/self-history", "/employee/profile", "/settings"],
+    MANAGER: ["/", "/employees", "/departments", "/projects", "/tasks/team", "/employee/tasks", "/employee/team", "/shifts", "/attendance",
+      "/employee/self-history", "/holidays", "/leaves", "/employee/leave-request", "/employee/profile", "/settings"],
+    TEAM_LEAD: ["/", "/projects", "/tasks/team", "/employee/tasks", "/employee/self-history", "/holidays", "/employee/leave-request", "/employee/profile", "/settings"],
+    EMPLOYEE: ["/", "/projects", "/employee/tasks", "/employee/self-history", "/holidays", "/employee/leave-request", "/employee/profile", "/settings"],
   };
   for (const [code, paths] of Object.entries(menus)) {
     await t.test(code + " company identity and authorized sidebar links", () => {
@@ -228,7 +228,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
     check(null, path, ["/login", "AuthPage"]);
   }
   for (const path of ["/", "/access", "/employees", "/departments", "/designations", "/settings",
-    "/shifts", "/attendance", "/month-closing", "/tasks", "/payroll", "/reports", "/leaves", "/employee/profile"]) {
+    "/shifts", "/attendance", "/holidays", "/month-closing", "/tasks", "/payroll", "/reports", "/leaves", "/employee/profile"]) {
     check("PLATFORM_ADMIN", path, ["/platform", "PlatformDashboard"]);
   }
   check("PLATFORM_ADMIN", "/account", ["Account"]);
@@ -237,6 +237,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
   for (const code of ["ADMIN", "HR"]) check(code, "/month-closing", ["MonthClosing"]);
   for (const code of ["MANAGER", "TEAM_LEAD", "EMPLOYEE"]) check(code, "/month-closing", ["/", "Dashboard"]);
   for (const code of ["ADMIN", "HR", "MANAGER", "TEAM_LEAD", "EMPLOYEE"]) {
+    check(code, "/holidays", ["HolidayManagement"]);
     check(code, "/projects", ["Projects"]);
     check(code, "/projects/id", ["ProjectDetails"]);
   }

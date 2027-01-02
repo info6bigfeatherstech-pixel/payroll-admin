@@ -24,16 +24,16 @@ export default function TaskProgress({ task, detailed = false }) {
   </span>;
 }
 
-export function OverallProgress({ task }) {
-  return <span className="block space-y-2">
+export function OverallProgress({ task, compact = false }) {
+  return <span className={compact ? "flex items-center gap-2" : "block space-y-2"}>
     <span className="flex justify-between gap-2 text-xs text-[var(--color-text-secondary)]">
-      Overall progress <b className="tabular-nums">{task.progressPercent}%</b>
+      <span className={compact ? "sr-only" : undefined}>Overall progress</span> <b className="tabular-nums">{task.progressPercent}%</b>
     </span>
     <span role="progressbar" aria-label="Overall progress" aria-valuenow={task.progressPercent}
-      className="block h-2 overflow-hidden rounded-full bg-[var(--color-border)]">
+      className={"block overflow-hidden rounded-full bg-[var(--color-border)] " + (compact ? "order-first h-1 flex-1" : "h-1.5")}>
       <span className={"block h-full rounded-full transition-all " + (task.status === "DONE" ? "bg-[var(--color-success)]" :
         task.status === "BLOCKED" ? "bg-[var(--color-warning)]" : task.status === "CANCELLED" ?
-          "bg-[var(--color-text-muted)]" : "bg-[var(--color-accent)]")} style={{ width: task.progressPercent + "%" }} />
+          "bg-[var(--color-text-muted)]" : "bg-blue-600")} style={{ width: task.progressPercent + "%" }} />
     </span>
   </span>;
 }

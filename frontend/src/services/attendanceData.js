@@ -28,6 +28,7 @@ export function weeklyCounts(summariesByDay) {
       leave: totals.LEAVE,
       inProgress: totals.IN_PROGRESS,
       missingPunch: totals.MISSING_PUNCH,
+      holiday: totals.HOLIDAY,
       weeklyOff: totals.WEEKLY_OFF,
     };
   });

@@ -5,7 +5,7 @@ import { officeDate } from "../../services/attendanceData";
 import { duration, leaveDays } from "../../services/attendanceRecords";
 
 const headers = ["Employee", "Finalized", "Pending", "Present", "Half days", "Short days", "Leave days", "Absent", "Missing punch",
-  "Weekly off", "Off days worked", "Late days", "Worked", "Late", "Early leave"];
+  "Holiday (H)", "Weekly off", "Off days worked", "Late days", "Worked", "Late", "Early leave"];
 
 export default function MonthlySummary() {
   const { timezone } = useWorkspace();
@@ -36,7 +36,7 @@ export default function MonthlySummary() {
               {row.employee.fullName}<div className="text-xs font-normal">{row.employee.employeeCode}</div>
             </th>
             {[row.finalizedDays, row.pendingDays, row.presentDays, row.counts.HALF_DAY, row.counts.SHORT_DAY ?? 0, leaveDays(row), row.counts.ABSENT,
-              row.counts.MISSING_PUNCH, row.counts.WEEKLY_OFF, row.weeklyOffWorkedDays, row.lateDays,
+              row.counts.MISSING_PUNCH, row.counts.HOLIDAY ?? 0, row.counts.WEEKLY_OFF, row.weeklyOffWorkedDays, row.lateDays,
               duration(row.workedMinutes), duration(row.lateMinutes), duration(row.earlyLeaveMinutes)]
               .map((value, index) => <td key={headers[index + 1]} className="p-3">{value}</td>)}
           </tr>)}</tbody>

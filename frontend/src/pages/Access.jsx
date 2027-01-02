@@ -319,7 +319,7 @@ function ServiceStatus() {
   async function check() {
     setBusy(true);
     const paths = ["health", "ready", "employees", "organization", "documents", "shifts",
-      "devices", "punches", "attendance", "corrections", "leaves", "months", "payroll", "tasks",
+      "devices", "punches", "attendance", "corrections", "leaves", "months", "holidays", "payroll", "tasks",
       "dashboard", "reports", "settings", "notifications", "audit", "realtime"];
     setChecks(paths.map(name => [name, "Checking…"]));
     const results = await Promise.all(paths.map(async name => {
@@ -337,9 +337,9 @@ function ServiceStatus() {
       <button className={primary} disabled={busy} onClick={check}>{busy ? "Checking…" : "Check API status"}</button>
       {checks.map(([name, status, failed]) => (
         <div key={name} className="mt-3 flex flex-wrap justify-between gap-3 border-t border-[var(--color-border)] pt-3">
-          {name === "months" ? <div>
-            <strong>Month Closing</strong>
-            <code className="block text-xs text-[var(--color-text-muted)]">GET /months/status</code>
+          {name === "months" || name === "holidays" ? <div>
+            <strong>{name === "months" ? "Month Closing" : "Holiday Management"}</strong>
+            <code className="block text-xs text-[var(--color-text-muted)]">GET /{name}/status</code>
           </div> : <strong className="capitalize">{name}</strong>}
           <span role={failed ? "alert" : "status"} className={failed ? "text-red-600" : undefined}>
             {status}

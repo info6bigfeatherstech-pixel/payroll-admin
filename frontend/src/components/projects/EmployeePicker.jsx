@@ -1,16 +1,18 @@
 import { useState } from "react";
 
-export default function EmployeePicker({ people, ids, onChange, limit }) {
+export default function EmployeePicker({ people, ids, onChange, limit, lookup }) {
   const [search, setSearch] = useState("");
-  const rows = people.filter(person => (person.fullName + " " + person.employeeCode)
+  const rows = lookup ? people : people.filter(person => (person.fullName + " " + person.employeeCode)
     .toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="space-y-2">
     <div className="flex justify-between gap-2 font-semibold">
       Employees <span className="text-xs text-blue-700">{ids.length} selected{limit != null && " / " + limit}</span>
     </div>
     <input type="search" className="w-full rounded border px-3 py-2" aria-label="Search employees"
-      placeholder="Search by name or employee code" value={search} onChange={event => setSearch(event.target.value)} />
-    <div className="max-h-60 divide-y overflow-auto rounded border">
+      placeholder="Search by name or employee code" maxLength={lookup ? 80 : undefined} value={lookup?.value ?? search}
+      onChange={event => (lookup?.change ?? setSearch)(event.target.value)} />
+    {lookup?.message}
+    {(!lookup || rows.length > 0 || !lookup.message) && <div className="max-h-60 divide-y overflow-auto rounded border">
       {rows.map(person => {
         const checked = ids.includes(person.id);
         return <label key={person.id} className="flex items-center gap-3 p-3 hover:bg-blue-50">
@@ -21,6 +23,6 @@ export default function EmployeePicker({ people, ids, onChange, limit }) {
         </label>;
       })}
       {!rows.length && <p className="p-3">No matching employees.</p>}
-    </div>
+    </div>}
   </div>;
 }

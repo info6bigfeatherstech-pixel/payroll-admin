@@ -1,4 +1,5 @@
 import PageHeader from "../components/PageHeader";
+import { employeeStatus } from "../routes/employeeLinks";
 import { useEffect, useState } from "react";
 import DirectoryDialog, { FormActions } from "../components/DirectoryDialog";
 import { useSearchParams } from "react-router-dom";
@@ -61,7 +62,13 @@ function Employees() {
   }
   const [deactivating, setDeactivating] = useState(false);
   const [designationId, setDesignationId] = useState("");
-  const [status, setStatus] = useState("");
+  const status = employeeStatus(params);
+  function setStatus(value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set("isActive", value);
+    else next.delete("isActive");
+    setParams(next, { replace: true });
+  }
   const { data: jobs = [] } = useDesignationOptionsQuery();
   const [currentPage, setCurrentPage] = useState(1);
   const [search, setSearch] = useState("");

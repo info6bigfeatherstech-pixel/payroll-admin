@@ -10,6 +10,7 @@ const statuses = [
   ["SHORT_DAY", "Short day", "#0d9488"],
   ["HALF_DAY", "Half day", "var(--color-warning)"],
   ["MISSING_PUNCH", "Missing punch", "#b86197"],
+  ["HOLIDAY", "Holiday", "#d97706"],
   ["WEEKLY_OFF", "Weekly off", "var(--color-text-muted)"],
 ];
 
@@ -28,7 +29,7 @@ export default function AttendanceSummary({ date, today = date }) {
 
   return (
     <section className="h-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-[var(--color-text-primary)] sm:rounded-3xl sm:p-5">
-      <h3 className="text-sm font-semibold tracking-tight sm:text-base">{date === today ? "Today's Attendance Summary" : "Attendance ? " + date}</h3>
+      <h3 className="text-sm font-semibold tracking-tight sm:text-base">{date === today ? "Today's Attendance Summary" : "Attendance - " + date}</h3>
       <div className="my-3 flex flex-wrap items-center justify-center gap-3 sm:my-5 sm:gap-5 xl:flex-col 2xl:flex-row">
         <div className="relative aspect-square w-[43%] min-w-28 max-w-48 [container-type:inline-size] xl:w-44 2xl:w-[43%]">
           {counts.total ? (

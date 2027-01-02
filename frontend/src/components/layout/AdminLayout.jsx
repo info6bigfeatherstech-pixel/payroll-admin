@@ -1,14 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { backTarget } from "./backTarget";
 import { gsap } from "gsap";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 
-function AdminLayout() {
+function AdminLayout({ home }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pageMotionRef = useRef(null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // BrowserRouter indexes entries. Stay within the current workspace visit.
+  const [entryIndex] = useState(() => window.history.state?.idx);
+  const target = backTarget(pathname, home, entryIndex, window.history.state?.idx);
 
   useLayoutEffect(() => {
     const container = pageMotionRef.current;
@@ -138,6 +144,16 @@ function AdminLayout() {
 
         <main className="workspace min-h-[calc(100dvh-56px)] p-4 sm:px-6 sm:py-5 xl:px-8">
           <div className="min-w-0">
+            {target !== null && (
+              <button
+                type="button"
+                onClick={() => target === -1 ? navigate(-1) : navigate(target, { replace: true })}
+                className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm font-semibold hover:shadow-sm focus-visible:outline-offset-2"
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                {target === -1 ? "Back" : "Back to dashboard"}
+              </button>
+            )}
             <div ref={pageMotionRef} className="min-h-[calc(100vh-158px)]">
               <Outlet />
             </div>

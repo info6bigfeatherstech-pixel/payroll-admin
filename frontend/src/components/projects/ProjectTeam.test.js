@@ -13,14 +13,37 @@ test("team renders project groups, role-specific actions, removal guards and req
     plugins: [{
       name: "team-workspace",
       enforce: "pre",
-      resolveId(id) { if (id.endsWith("/WorkspaceContext")) return "virtual:team-workspace"; },
+      resolveId(id, importer) {
+        if (id.endsWith("/WorkspaceContext")) return "virtual:team-workspace";
+        if (importer?.endsWith("/AssignTaskDialog.jsx")) {
+          if (id.endsWith("/DirectoryDialog")) return "virtual:dialog";
+          if (id.endsWith("/projectApi")) return "virtual:assignment";
+        }
+      },
       load(id) {
+        if (id === "virtual:dialog") return `
+          export const field = "";
+          export const FormActions = ({children}) => children;
+          export default ({children}) => children;`;
+        if (id === "virtual:assignment") return `
+          export const projectApi = {
+            useProjectEmployeeSearchQuery: (_, options) => {
+              if (!options.skip) throw new Error("Unexpected initial search");
+              return {};
+            },
+            useProjectTasksQuery: () => ({}),
+            useAssignProjectTaskMutation: () => [null, {}],
+          };`;
         if (id === "virtual:team-workspace") return "export const state = {}; export const useWorkspace = () => state;";
       },
     }],
   });
   t.after(() => server.close());
   const { default: Team } = await server.ssrLoadModule("/src/components/projects/ProjectTeam.jsx");
+  const { default: Assign } = await server.ssrLoadModule("/src/components/projects/AssignTaskDialog.jsx");
+  const form = renderToStaticMarkup(createElement(Assign, { manage: true, project: { id: "p", manager: { id: "a", fullName: "Example", isActive: true }, leads: [], members: [] } }));
+  assert.match(form, /New task.*Task title.*0 selected.*50.*Search by name.*Create and assign/s);
+  assert.doesNotMatch(form, /Example/);
   const { state } = await server.ssrLoadModule("virtual:team-workspace");
   const { ProjectResult } = await server.ssrLoadModule("/src/components/projects/ProjectOverview.jsx");
   const person = id => ({ id, fullName: id, employeeCode: id, isActive: true });

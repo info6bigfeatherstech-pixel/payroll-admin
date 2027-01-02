@@ -34,6 +34,8 @@ export const PERMISSIONS = Object.freeze({
   SHIFTS_VIEW: "shifts.view",
   SHIFTS_MANAGE: "shifts.manage",
   MONTHS_MANAGE: "months.manage",
+  HOLIDAYS_VIEW: "holidays.view",
+  HOLIDAYS_MANAGE: "holidays.manage",
   ATTENDANCE_VIEW: "attendance.view",
   ATTENDANCE_CREATE: "attendance.create",
   ATTENDANCE_CORRECT: "attendance.correct",
@@ -94,6 +96,8 @@ export const ROLE_PERMISSIONS = Object.freeze({
 
   // HR manages people operations and payroll processing.
   [ROLES.HR]: Object.freeze([
+    PERMISSIONS.HOLIDAYS_VIEW,
+    PERMISSIONS.HOLIDAYS_MANAGE,
     PERMISSIONS.ACCESS_VIEW,
     PERMISSIONS.DASHBOARD_VIEW,
     PERMISSIONS.PROJECTS_VIEW,
@@ -133,6 +137,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
   ]),
 
   [ROLES.MANAGER]: Object.freeze([
+    PERMISSIONS.HOLIDAYS_VIEW,
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.LEAVES_VIEW,
     PERMISSIONS.LEAVES_APPROVE,
@@ -156,6 +161,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
 
   // Employee permissions are scoped to the signed-in employee's own record.
   [ROLES.TEAM_LEAD]: Object.freeze([
+    PERMISSIONS.HOLIDAYS_VIEW,
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW,
     PERMISSIONS.DASHBOARD_VIEW,
@@ -167,6 +173,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     PERMISSIONS.EMPLOYEE_SELF_LEAVES_CANCEL,
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
+    PERMISSIONS.HOLIDAYS_VIEW,
     PERMISSIONS.SETTINGS_VIEW,
     PERMISSIONS.DASHBOARD_VIEW,
     PERMISSIONS.PROJECTS_VIEW,
