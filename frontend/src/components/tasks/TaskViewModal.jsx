@@ -3,7 +3,12 @@ import ProgressForm from "./ProgressForm";
 import { useLinkedEmployeeQuery } from "../../services/attendanceApi";
 import TaskAssignees from "./TaskAssignees";
 import { useRef, useState } from "react";
-import { ClipboardList, LoaderCircle } from "lucide-react";
+import { ClipboardList } from "lucide-react";
+import TaskChecklist from "./TaskChecklist";
+import TaskComments from "./TaskComments";
+import TaskProofs from "./TaskProofs";
+import TaskActivity, { TaskSkeleton } from "./TaskActivity";
+import { collaborationAccess } from "../../services/taskCollaboration";
 import DirectoryDialog, { action, FormActions } from "../DirectoryDialog";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { taskScopes, canChangeTask, ROLES } from "../../auth/permissions";
@@ -13,7 +18,13 @@ import { priorities, statuses } from "../../services/taskFields";
 import { projectError } from "../projects/projectRules";
 import TaskEditModal from "./TaskEditModal";
 
-export default function TaskViewModal({ id, onClose }) {
+const panels = { Checklist: TaskChecklist, Comments: TaskComments, Proofs: TaskProofs, Activity: TaskActivity };
+
+export default function TaskViewModal(props) {
+  return <TaskDetails key={props.id} {...props} />;
+}
+
+function TaskDetails({ id, onClose }) {
   const workspace = useWorkspace();
   const query = useTaskQuery(id, { refetchOnMountOrArgChange: true });
   const task = query.currentData;
@@ -33,7 +44,27 @@ export default function TaskViewModal({ id, onClose }) {
   const [cancel, cancellation] = useCancelTaskMutation();
   const lock = useRef(false);
   const [assigning, setAssigning] = useState(false);
-  const busy = progress.isLoading || assigning || edit.isLoading || cancellation.isLoading;
+  const [tab, setTab] = useState("Overview");
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const busy = saving || progress.isLoading || assigning || edit.isLoading || cancellation.isLoading;
+  const access = Array.isArray(task?.assignees) && collaborationAccess({ ...workspace, employee }, task,
+    project.error || project.isFetching ? null : project.currentData);
+  const Panel = access?.visible && panels[tab];
+  async function run(mutate, args, message) {
+    if (lock.current || busy || query.isFetching) return false;
+    lock.current = true;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const result = await mutate({ id, ...args });
+      setNotice(result.error ? { error: projectError(result.error) } : { message });
+      return !result.error;
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
+  }
   const error = edit.error || cancellation.error;
   const allowed = task && canChangeTask(workspace, task, project.error || project.isFetching ? null : project.currentData);
   const scopes = taskScopes(workspace.role);
@@ -57,7 +88,7 @@ export default function TaskViewModal({ id, onClose }) {
     {error && <p className="p-4 text-[var(--color-danger)]" role="alert">{projectError(error)}</p>}
     {query.error ? <p role="alert" className="p-5">{query.error.status === 404 ? "Task not found." : query.error.message}
       <button className={action} onClick={query.refetch}>Retry</button></p>
-      : !task || (query.isFetching && mode !== "Manage assignees") ? <div role="status" className="flex gap-2 p-5"><LoaderCircle className="animate-spin" /> Loading task…</div>
+      : !task || (query.isFetching && !Panel && mode !== "Manage assignees") ? <TaskSkeleton>Loading task…</TaskSkeleton>
       : !Array.isArray(task.assignees) ? <p role="alert" className="p-5">Invalid task response.</p>
       : allowed && mode === "Manage assignees" ? <TaskAssignees task={task} canAdd={canAdd} onBack={back}
         busy={busy || query.isFetching} setBusy={setAssigning} />
@@ -67,6 +98,19 @@ export default function TaskViewModal({ id, onClose }) {
         <FormActions danger busy={busy} onClose={back} onConfirm={() => save()}>{busy ? "Cancelling…" : "Confirm cancellation"}</FormActions>
       </> : <div className="space-y-4 break-words p-5">
         <h3 className="text-lg font-bold">{task.title}</h3>
+        {access.visible && <nav aria-label="Task details" className="flex flex-wrap gap-1 rounded-xl bg-[var(--color-surface-secondary)] p-1">
+          {["Overview", ...Object.keys(panels)].map(name => <button key={name} aria-pressed={name === tab}
+            disabled={busy} onClick={() => { setTab(name); setNotice(null); }}
+            className={"flex-1 rounded-lg px-2 py-2 text-xs font-semibold disabled:opacity-60 " +
+              (name === tab ? "bg-[var(--color-primary)] text-[var(--color-accent)]" : "hover:bg-[var(--color-surface)]")}>{name}</button>)}
+        </nav>}
+        {Panel ? <section aria-label={tab} className="space-y-4">
+          {saving || query.isFetching ? <p role="status">{saving ? "Saving…" : "Refreshing task…"}</p>
+            : notice && <p role={notice.error ? "alert" : "status"}>{notice.error || notice.message}</p>}
+          {tab !== "Activity" && !Array.isArray(task[tab === "Checklist" ? "checklistItems" : tab.toLowerCase()])
+            ? <p role="alert">Missing task data. <button onClick={query.refetch}>Retry</button></p>
+            : <Panel task={task} access={access} busy={busy || query.isFetching} run={run} />}
+        </section> : <>
         <p className="whitespace-pre-wrap">{task.description || "No description provided"}</p>
         <dl className="grid gap-4 sm:grid-cols-2">
           {Object.entries({ Status: statuses[task.status], Priority: priorities[task.priority], Project: task.project?.name,
@@ -91,6 +135,7 @@ export default function TaskViewModal({ id, onClose }) {
           <button disabled={busy} className="danger-action" onClick={() => setMode("Cancel task")}>Cancel task</button>
           <button disabled={busy} className={action} onClick={() => setMode("Edit task")}>Edit task</button>
         </div>}
+        </>}
       </div>}
   </DirectoryDialog>;
 }

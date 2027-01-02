@@ -25,6 +25,9 @@ test("task screens render server rows, board, pagination, loading, errors and de
           export const useSearch = value => value;
           export const useProjectQuery = () => ({});
           export const useTaskQuery = () => result;
+          export const useTaskActivityQuery = useTaskQuery;
+          export const useAddChecklistItemMutation = () => [], useUpdateChecklistItemMutation = () => [],
+            useAddTaskCommentMutation = () => [], useAddTaskProofMutation = () => [], useDeleteTaskProofMutation = () => [];
           export const useUpdateTaskMutation = () => [null, {}], useCancelTaskMutation = useUpdateTaskMutation;
           export const useUpdateTaskProgressMutation = useUpdateTaskMutation, useCreateTaskMutation = useUpdateTaskMutation, useAddTaskAssigneesMutation = useUpdateTaskMutation,
             useRemoveTaskAssigneeMutation = useUpdateTaskMutation;
@@ -52,6 +55,28 @@ test("task screens render server rows, board, pagination, loading, errors and de
   assert.match(render(Mine), /Own row/);
   assert.match(render(Board, {tasks:[task]}), /Blocked.*Review/s);
   assert.match(render(Page, {scope:"detail"}), /Review.*Cancel task.*Edit task/s);
+  assert.match(render(Page, {scope:"detail"}), /Overview.*Checklist.*Comments.*Proofs.*Activity.*Employee progress/s);
+  const panel = async name => (await server.ssrLoadModule("/src/components/tasks/Task" + name + ".jsx")).default;
+  const Activity = await panel("Activity");
+  setup({ currentData: [
+    { id: "1", action: "CREATED", actor: { fullName: "Creator" }, createdAt: "2026-01-01T10:00:00Z" },
+    { id: "2", action: "PROGRESS_UPDATED", detail: "IN_PROGRESS 40%" },
+  ] }, "employee");
+  assert.match(render(Activity, { task }), /created.*Creator.*2026-01-01.*progress updated.*40%/s);
+  const data = { ...task, checklistItems: [{ id: "a", title: "Review", isDone: true }, { id: "b", title: "Ship" }],
+    comments: [{ id: "c", body: "Ready", createdBy: { fullName: "Author" } }],
+    proofs: [{ id: "p", url: "javascript:x" }, { id: "q", url: "https://example.org" }] };
+  for (const [name, content, control] of [["Checklist", /1 of 2 completed · 50%/, /Add item/],
+    ["Comments", /Author.*Ready/s, /Post comment/], ["Proofs", /noopener noreferrer/, /Delete proof/]]) {
+    const Component = await panel(name);
+    const show = enabled => render(Component, { task: data, access: {
+      checklist: enabled, proof: enabled, comment: enabled, remove: () => enabled,
+    } });
+    assert.match(show(true), content);
+    assert.match(show(true), control);
+    assert.doesNotMatch(show(false), control);
+    assert.doesNotMatch(show(true), /javascript:/);
+  }
   setup({currentData: task}, "employee");
   assert.doesNotMatch(render(Page, {scope:"detail"}), /Edit task|Cancel task/);
   setup({isLoading:true}, "employee");
