@@ -49,7 +49,7 @@ export async function addPeople(url, employeeIds, leadEmployeeId) {
 export const eligibleTaskEmployees = projectId =>
   request("/tasks/assignees" + (projectId ? "?projectId=" + encodeURIComponent(projectId) : ""), "GET");
 
-export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "ProjectTeam", "ProjectTasks", "Task", "TaskAssignee"] }).injectEndpoints({
+export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "ProjectTeam", "ProjectTasks", "Task", "TaskAssignee", "TaskActivity"] }).injectEndpoints({
   endpoints: builder => ({
     projects: builder.query({
       queryFn: args => queryTeam(() => teamRequest(projectListPath(args))),
@@ -72,7 +72,7 @@ export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "Proje
     projectTasks: builder.query({
       queryFn: id => queryTeam(() => listAll("tasks", (_, page) =>
         teamRequest("/tasks?projectId=" + encodeURIComponent(id) + "&pageSize=100&page=" + page))),
-      providesTags: (_, __, id) => [{ type: "ProjectTasks", id }],
+      providesTags: (_, __, id) => [{ type: "ProjectTasks", id }, tag(id)],
       keepUnusedDataFor: 0,
     }),
     assignProjectTask: builder.mutation({
@@ -80,7 +80,12 @@ export const projectApi = api.enhanceEndpoints({ addTagTypes: ["Project", "Proje
         ? addPeople("/tasks/" + encodeURIComponent(taskId) + "/assignees", employeeIds)
         : request("/tasks", "POST", { title: title.trim(), projectId: id, assignScope: "USERS",
           assigneeIds: [...new Set(employeeIds)] }),
-      invalidatesTags: (_, error, { id }) => !error || error.completed?.length ? [{ type: "ProjectTasks", id }, "Task", "TaskAssignee"] : [],
+      invalidatesTags: (_, error, { id, taskId }) => {
+        if (error && !error.completed?.length) return [];
+        const tags = [{ type: "ProjectTasks", id }, "Task", "TaskAssignee"];
+        if (taskId) tags.push({ type: "TaskActivity", id: taskId });
+        return tags;
+      },
     }),
     addProjectLead: builder.mutation(teamMutation("leads", "POST")),
     removeProjectLead: builder.mutation(teamMutation("leads", "DELETE")),

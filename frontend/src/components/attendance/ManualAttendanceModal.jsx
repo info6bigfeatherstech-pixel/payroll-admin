@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import {
   X,
@@ -9,27 +9,43 @@ import {
   AlertCircle,
   Save,
   Fingerprint,
-  ShieldCheck,
 } from "lucide-react";
 
-function ManualAttendanceModal({ employee, onClose, onSave }) {
-  const [form, setForm] = useState({
-    status: "Present",
-    checkIn: "",
-    checkOut: "",
-    reason: "",
-  });
+const SectionHeading = ({ icon: Icon, title, description }) => (
+  <div className="mb-5 flex items-center gap-3">
+    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+      <Icon size={19} />
+    </div>
 
-  useEffect(() => {
-    if (employee) {
-      setForm({
-        status: employee.status,
-        checkIn: employee.checkIn === "--" ? "" : employee.checkIn,
-        checkOut: employee.checkOut === "--" ? "" : employee.checkOut,
-        reason: "",
-      });
-    }
-  }, [employee]);
+    <div>
+      <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
+        {title}
+      </h3>
+
+      <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+        {description}
+      </p>
+    </div>
+  </div>
+);
+
+function initialAttendance(employee) {
+  return {
+    status: employee?.status ?? "Present",
+    checkIn: employee?.checkIn === "--" ? "" : employee?.checkIn ?? "",
+    checkOut: employee?.checkOut === "--" ? "" : employee?.checkOut ?? "",
+    reason: "",
+  };
+}
+
+function ManualAttendanceModal({ employee, onClose, onSave }) {
+  const [previous, setPrevious] = useState(employee);
+  const [form, setForm] = useState(() => initialAttendance(employee));
+
+  if (previous !== employee) {
+    setPrevious(employee);
+    if (employee) setForm(initialAttendance(employee));
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -81,24 +97,6 @@ function ManualAttendanceModal({ employee, onClose, onSave }) {
 
   const iconClass =
     "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-light)]";
-
-  const SectionHeading = ({ icon: Icon, title, description }) => (
-    <div className="mb-5 flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
-        <Icon size={19} />
-      </div>
-
-      <div>
-        <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-          {title}
-        </h3>
-
-        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-          {description}
-        </p>
-      </div>
-    </div>
-  );
 
   return (
     <div

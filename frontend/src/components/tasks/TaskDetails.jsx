@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   Pencil,
@@ -19,7 +19,6 @@ import {
   CircleDot,
   ListChecks,
   ChevronRight,
-  Plus,
   BriefcaseBusiness,
   Hash,
   CalendarCheck,
@@ -33,18 +32,17 @@ const TaskDetails = ({
   onUpdateProgress,
   onAddComment,
 }) => {
-  const [newProgress, setNewProgress] = useState(0);
+  const [previous, setPrevious] = useState(task);
+  const initialProgress = task?.status === "Completed" ? 100 : Number(task?.progress || 0);
+  const [newProgress, setNewProgress] = useState(initialProgress);
   const [commentText, setCommentText] = useState("");
   const [activeTab, setActiveTab] = useState("Activity");
 
-  useEffect(() => {
-    setNewProgress(
-      task?.status === "Completed"
-        ? 100
-        : Number(task?.progress || 0)
-    );
+  if (previous !== task) {
+    setPrevious(task);
+    setNewProgress(initialProgress);
     setCommentText("");
-  }, [task]);
+  }
 
   if (!task) return null;
 

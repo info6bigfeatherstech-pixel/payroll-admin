@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   X,
   UserRound,
@@ -35,14 +35,109 @@ const emptyForm = {
   status: "Active",
 };
 
+const inputClass =
+  "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 pl-11 text-sm font-medium text-[var(--color-text-primary)] outline-none transition-all placeholder:font-normal placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
+
+const labelClass = "block text-sm font-semibold text-[var(--color-text-secondary)]";
+
+const iconClass =
+  "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-light)]";
+
+const InputField = ({
+  formData,
+  handleChange,
+  label,
+  name,
+  icon: Icon,
+  type = "text",
+  placeholder,
+  required = false,
+  ...props
+}) => (
+  <label className={labelClass}>
+    {label}{" "}
+    {required && (
+      <span className="text-[var(--color-danger)]">*</span>
+    )}
+    <div className="relative mt-2">
+      <Icon size={17} className={iconClass} />
+      <input
+        type={type}
+        name={name}
+        value={formData[name] ?? ""}
+        onChange={handleChange}
+        placeholder={placeholder}
+        className={inputClass}
+        required={required}
+        {...props}
+      />
+    </div>
+  </label>
+);
+
+const SelectField = ({
+  formData,
+  handleChange,
+  label,
+  name,
+  icon: Icon,
+  options,
+  required = false,
+}) => (
+  <label className={labelClass}>
+    {label}{" "}
+    {required && (
+      <span className="text-[var(--color-danger)]">*</span>
+    )}
+    <div className="relative mt-2">
+      <Icon size={17} className={iconClass} />
+      <select
+        name={name}
+        value={formData[name] ?? ""}
+        onChange={handleChange}
+        className={`${inputClass} appearance-none`}
+        required={required}
+      >
+        <option value="">Select {label.toLowerCase()}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-muted)]">
+        ▼
+      </span>
+    </div>
+  </label>
+);
+
+const SectionHeading = ({ icon: Icon, title, description }) => (
+  <div className="mb-5 flex items-center gap-3">
+    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
+      <Icon size={19} />
+    </div>
+    <div>
+      <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
+        {title}
+      </h3>
+      <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+        {description}
+      </p>
+    </div>
+  </div>
+);
+
 function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensation = true, canEditCompensation = true }) {
-  const [formData, setFormData] = useState(emptyForm);
+  const [formData, setFormData] = useState(() => ({ ...emptyForm, ...employee }));
+  const [previous, setPrevious] = useState(employee);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  if (previous !== employee) {
+    setPrevious(employee);
     setFormData(employee ? { ...emptyForm, ...employee } : emptyForm);
     setError("");
-  }, [employee]);
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -105,95 +200,6 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
     });
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-4 py-3 pl-11 text-sm font-medium text-[var(--color-text-primary)] outline-none transition-all placeholder:font-normal placeholder:text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)] focus:border-[var(--color-accent-dark)] focus:bg-[var(--color-surface)] focus:ring-4 focus:ring-[var(--color-accent)]/15";
-
-  const labelClass = "block text-sm font-semibold text-[var(--color-text-secondary)]";
-
-  const iconClass =
-    "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-light)]";
-
-  const InputField = ({
-    label,
-    name,
-    icon: Icon,
-    type = "text",
-    placeholder,
-    required = false,
-    ...props
-  }) => (
-    <label className={labelClass}>
-      {label}{" "}
-      {required && (
-        <span className="text-[var(--color-danger)]">*</span>
-      )}
-      <div className="relative mt-2">
-        <Icon size={17} className={iconClass} />
-        <input
-          type={type}
-          name={name}
-          value={formData[name] ?? ""}
-          onChange={handleChange}
-          placeholder={placeholder}
-          className={inputClass}
-          required={required}
-          {...props}
-        />
-      </div>
-    </label>
-  );
-
-  const SelectField = ({
-    label,
-    name,
-    icon: Icon,
-    options,
-    required = false,
-  }) => (
-    <label className={labelClass}>
-      {label}{" "}
-      {required && (
-        <span className="text-[var(--color-danger)]">*</span>
-      )}
-      <div className="relative mt-2">
-        <Icon size={17} className={iconClass} />
-        <select
-          name={name}
-          value={formData[name] ?? ""}
-          onChange={handleChange}
-          className={`${inputClass} appearance-none`}
-          required={required}
-        >
-          <option value="">Select {label.toLowerCase()}</option>
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[var(--color-text-muted)]">
-          ▼
-        </span>
-      </div>
-    </label>
-  );
-
-  const SectionHeading = ({ icon: Icon, title, description }) => (
-    <div className="mb-5 flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]">
-        <Icon size={19} />
-      </div>
-      <div>
-        <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-          {title}
-        </h3>
-        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-          {description}
-        </p>
-      </div>
-    </div>
-  );
-
   return (
     <div
       className="form-overlay fixed inset-0 z-[100000] flex w-full items-center justify-center overflow-y-auto bg-[var(--color-overlay)] p-3 backdrop-blur-xl sm:p-5"
@@ -250,7 +256,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
               />
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Full Name"
                   name="name"
                   icon={UserRound}
@@ -258,7 +264,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   required
                 />
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Email Address"
                   name="email"
                   icon={Mail}
@@ -267,7 +273,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   required
                 />
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Phone Number"
                   name="phone"
                   icon={Phone}
@@ -277,21 +283,21 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   required
                 />
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Date of Birth"
                   name="dateOfBirth"
                   icon={Calendar}
                   type="date"
                 />
 
-                <SelectField
+                <SelectField {...{ formData, handleChange }}
                   label="Gender"
                   name="gender"
                   icon={Users}
                   options={["Male", "Female", "Other", "Prefer not to say"]}
                 />
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Emergency Contact"
                   name="emergencyContact"
                   icon={Contact}
@@ -333,7 +339,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
               />
 
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <SelectField
+                <SelectField {...{ formData, handleChange }}
                   label="Department"
                   name="department"
                   icon={Building2}
@@ -341,7 +347,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   required
                 />
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Designation"
                   name="designation"
                   icon={BriefcaseBusiness}
@@ -349,7 +355,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   required
                 />
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Joining Date"
                   name="joiningDate"
                   icon={CalendarDays}
@@ -357,7 +363,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   required
                 />
 
-                <SelectField
+                <SelectField {...{ formData, handleChange }}
                   label="Employment Type"
                   name="employmentType"
                   icon={Clock}
@@ -370,7 +376,7 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   ]}
                 />
 
-                {canViewCompensation && <InputField
+                {canViewCompensation && <InputField {...{ formData, handleChange }}
                   label="Monthly Salary (₹)"
                   name="salary"
                   icon={BadgeIndianRupee}
@@ -381,21 +387,21 @@ function EmployeeForm({ employee, departments, onClose, onSave, canViewCompensat
                   readOnly={!canEditCompensation}
                 />}
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Work Location"
                   name="workLocation"
                   icon={MapPin}
                   placeholder="e.g. Delhi Office"
                 />
 
-                <InputField
+                <InputField {...{ formData, handleChange }}
                   label="Reporting Manager"
                   name="reportingManager"
                   icon={Users}
                   placeholder="Enter manager name"
                 />
 
-                <SelectField
+                <SelectField {...{ formData, handleChange }}
                   label="Employment Status"
                   name="status"
                   icon={UserCheck}

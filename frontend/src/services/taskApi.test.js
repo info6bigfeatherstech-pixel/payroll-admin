@@ -128,3 +128,36 @@ test("progress accepts both boundaries and all writable statuses", () => {
     for (const percent of [0, "100"]) assert.equal(progressIssue(status, percent), undefined);
   }
 });
+
+test("project edits refresh embedded project fields and project assignments refresh task activity", async t => {
+  let active = true;
+  let events = 0;
+  const ok = data => Response.json({ success: true, data });
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const path = new URL(url).pathname.split("/api/v1")[1];
+    if (path === "/auth/login") return ok({ user: { id: "u", company: { id: "c" } }, accessToken: "test" });
+    if (path === "/auth/logout") return ok(null);
+    if (path === "/tasks/projects/p" && options.method === "DELETE") active = false;
+    if (path === "/tasks/t/assignees") events++;
+    if (path === "/tasks/t/activity") return ok(Array(events).fill("ASSIGNEE_ADDED"));
+    const task = { id: "t", project: { id: "p", isActive: active } };
+    return ok(path === "/tasks" ? [task] : task);
+  });
+  await login({});
+  t.after(async () => { await logout(); store.dispatch(taskApi.util.resetApiState()); });
+  const run = (name, args) => store.dispatch(taskApi.endpoints[name].initiate(args)).unwrap();
+  const cached = (name, args) => taskApi.endpoints[name].select(args)(store.getState()).data;
+  const settle = () => Promise.all(store.dispatch(taskApi.util.getRunningQueriesThunk()));
+  await run("taskActivity", "t");
+  await run("assignProjectTask", { id: "p", taskId: "t", employeeIds: ["e"] });
+  await settle();
+  assert.equal(cached("taskActivity", "t").length, 1);
+  await run("tasks", {});
+  await run("task", "t");
+  await run("projectTasks", "p");
+  await run("deactivateProject", { id: "p" });
+  await settle();
+  for (const task of [cached("tasks", {}).data[0], cached("task", "t"), cached("projectTasks", "p")[0]]) {
+    assert.equal(task.project.isActive, false);
+  }
+});

@@ -20,7 +20,8 @@ export default function AttendanceCorrectionCard({ employee }) {
     if (!selected || !requestedValue || !reason.trim()) return;
     const alreadyPending = ownRequests.some((item) => item.attendanceId === selected.id && item.field === field && item.status === "Pending");
     if (alreadyPending) { setMessage("There is already a pending request for this attendance field."); return; }
-    const item = { id: `CORR-${employee.employeeId}-${Date.now()}`, employeeId: employee.employeeId, employeeName: employee.name, attendanceId: selected.id, date: selected.date, field, requestedValue, reason: reason.trim(), status: "Pending", submittedAt: new Date().toISOString() };
+    const submitted = new Date();
+    const item = { id: `CORR-${employee.employeeId}-${submitted.getTime()}`, employeeId: employee.employeeId, employeeName: employee.name, attendanceId: selected.id, date: selected.date, field, requestedValue, reason: reason.trim(), status: "Pending", submittedAt: submitted.toISOString() };
     setAttendanceCorrectionRequests((current) => [item, ...current]);
     addNotification(employee.employeeId, "Attendance correction requested", `Your ${field === "checkIn" ? "check-in" : "check-out"} correction for ${dateLabel(selected.date)} is awaiting review.`, "info");
     setMessage("Correction request sent for review."); setReason(""); setRequestedValue("");

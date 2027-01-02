@@ -7,6 +7,7 @@ import { getUser, teamRequest } from "./team.js";
 
 const list = { type: "Task", id: "LIST" };
 const tags = id => [{ type: "Task", id }, { type: "TaskAssignee", id }];
+const projectTags = task => task?.project?.id ? [{ type: "Project", id: task.project.id }] : [];
 const detail = id => "/tasks/" + encodeURIComponent(id);
 const request = (path, method, body) => queryTeam(async () => (await teamRequest(path, method, body)).data);
 const collaborationTags = id => [{ type: "TaskDetail", id }, { type: "TaskActivity", id }];
@@ -42,7 +43,7 @@ function collection(path) {
       }
       return teamRequest(path + "?" + params);
     }),
-    providesTags: result => [list, ...(result?.data || []).flatMap(task => tags(task.id))],
+    providesTags: result => [list, ...(result?.data || []).flatMap(task => [...tags(task.id), ...projectTags(task)])],
   };
 }
 
@@ -101,7 +102,7 @@ export const taskApi = api.enhanceEndpoints({ addTagTypes: ["Task", "TaskAssigne
     teamTasks: builder.query(collection("/tasks/team")),
     task: builder.query({
       queryFn: id => request(detail(id), "GET"),
-      providesTags: (_, __, id) => [...tags(id), { type: "TaskDetail", id }],
+      providesTags: (task, _, id) => [...tags(id), ...projectTags(task), { type: "TaskDetail", id }],
     }),
     updateTaskProgress: builder.mutation({
       queryFn: ({ id, status, progressPercent }) => {

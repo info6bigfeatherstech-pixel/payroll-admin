@@ -4,7 +4,7 @@ import { useWorkspace } from "../../context/WorkspaceContext";
 const dateLabel = (value) => new Date(`${value}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export default function CorrectionRequestsPanel() {
-  const { attendanceCorrectionRequests, setAttendanceCorrectionRequests, attendance, setAttendance, addNotification } = useWorkspace();
+  const { attendanceCorrectionRequests, setAttendanceCorrectionRequests, setAttendance, addNotification } = useWorkspace();
   const pending = attendanceCorrectionRequests.filter((request) => request.status === "Pending").sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
   const review = (request, approved) => {
     if (approved) {
