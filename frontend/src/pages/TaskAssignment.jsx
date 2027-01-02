@@ -1,3 +1,4 @@
+import TaskFilters from "../components/tasks/TaskFilters";
 import TaskCreateModal from "../components/tasks/TaskCreateModal";
 import { action } from "../components/DirectoryDialog";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import ProjectPagination from "../components/projects/ProjectPagination";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { taskScopes, canViewTeamTasks, hasPermission, PERMISSIONS } from "../auth/permissions";
 import { useTasksQuery, useTeamTasksQuery, useMyTasksQuery } from "../services/taskApi";
-import { priorities, statuses } from "../services/taskFields";
+import { priorities } from "../services/taskFields";
 import { useSearch } from "../services/workforce";
 
 const scopes = {
@@ -34,14 +35,15 @@ export default function TaskAssignment({ scope = "all" }) {
 }
 
 function TaskList({ title, useQuery, staff, role, scope }) {
-  const [filters, set] = useState({ search: "", status: "", priority: "", page: 1, pageSize: 20 });
+  const [filters, set] = useState({ search: "", status: "", priority: "", sortBy: "createdAt", sortOrder: "desc", page: 1, pageSize: 20 });
   const [board, toggle] = useState(false);
   const [creating, create] = useState(false);
   const [selected, select] = useState(null);
   const location = useLocation();
   const [notice, notify] = useState(location.state?.message || "");
   const search = useSearch(filters.search);
-  const pending = search !== filters.search.trim();
+  const invalidRange = filters.dueTo && filters.dueFrom > filters.dueTo;
+  const pending = !!invalidRange || search !== filters.search.trim();
   const query = useQuery({ ...filters, search }, { skip: pending, refetchOnMountOrArgChange: true });
   const busy = pending || query.isFetching || query.isLoading;
   const result = !busy && !query.error && query.currentData;
@@ -65,20 +67,21 @@ function TaskList({ title, useQuery, staff, role, scope }) {
       select(task.id);
     }} />}
     {notice && <div role="status" className="fixed right-5 top-5 z-50 rounded-xl shadow-lg bg-[var(--color-success-bg)] p-3">{notice} <button aria-label="Dismiss" onClick={() => notify("")}>&times;</button></div>}
-    {result && <TaskStats tasks={result.data} />}
+    <TaskStats total={meta?.total} filters={filters} change={change} />
     <section className="overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
       <div className="flex flex-wrap items-center gap-3 p-4">
         <input type="search" className={control + " min-w-0 flex-auto"} placeholder="Search task titles" aria-label="Search task titles"
           maxLength={80} value={filters.search} onChange={e => change({ search: e.target.value })} />
-        {[["status", statuses], ["priority", priorities]].map(([key, options]) =>
-          <select key={key} className={control} aria-label={key} value={filters[key]} onChange={e => change({ [key]: e.target.value })}>
-            <option value="">{key === "status" ? "All statuses" : "All priorities"}</option>
-            {Object.entries(options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>)}
+        <select className={control} aria-label="Priority" value={filters.priority} onChange={e => change({ priority: e.target.value })}>
+          <option value="">All priorities</option>
+          {Object.entries(priorities).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
         <button className={control} aria-pressed={!board} aria-label="Table" onClick={() => toggle(false)}><List size={18} /></button>
         <button className={control} aria-pressed={board} aria-label="Board" onClick={() => toggle(true)}><LayoutGrid size={18} /></button>
       </div>
-      {busy ? <div role="status" className="flex justify-center gap-2 p-8"><LoaderCircle className="animate-spin" /> Loading tasks…</div>
+      <TaskFilters {...{ filters, change, control, role }} />
+      {invalidRange ? <p className="p-4" role="alert">Due from must be on or before Due to.</p>
+        : busy ? <div role="status" className="m-4 flex animate-pulse justify-center gap-2 rounded-xl bg-[var(--color-surface-secondary)] p-8"><LoaderCircle className="animate-spin" /> Loading tasks…</div>
         : query.error ? <p role="alert" className="p-6">{query.error.message} <button className={control} onClick={query.refetch}>Retry</button></p>
         : result?.data.length ? <View tasks={result.data} onViewDetails={task => select(task.id)} />
         : <p className="p-10 text-center">No tasks found.</p>}

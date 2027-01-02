@@ -1,3 +1,6 @@
+import TaskProgress from "./TaskProgress";
+import ProgressForm from "./ProgressForm";
+import { useLinkedEmployeeQuery } from "../../services/attendanceApi";
 import TaskAssignees from "./TaskAssignees";
 import { useRef, useState } from "react";
 import { ClipboardList, LoaderCircle } from "lucide-react";
@@ -5,8 +8,8 @@ import DirectoryDialog, { action, FormActions } from "../DirectoryDialog";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { taskScopes, canChangeTask, ROLES } from "../../auth/permissions";
 import { useProjectQuery } from "../../services/projectApi";
-import { useTaskQuery, useUpdateTaskMutation, useCancelTaskMutation } from "../../services/taskApi";
-import { assigneeNames, priorities, statuses } from "../../services/taskFields";
+import { useUpdateTaskProgressMutation, useTaskQuery, useUpdateTaskMutation, useCancelTaskMutation } from "../../services/taskApi";
+import { priorities, statuses } from "../../services/taskFields";
 import { projectError } from "../projects/projectRules";
 import TaskEditModal from "./TaskEditModal";
 
@@ -14,6 +17,13 @@ export default function TaskViewModal({ id, onClose }) {
   const workspace = useWorkspace();
   const query = useTaskQuery(id, { refetchOnMountOrArgChange: true });
   const task = query.currentData;
+  const [saveProgress, progress] = useUpdateTaskProgressMutation();
+  const identity = useLinkedEmployeeQuery(workspace.user.id, {
+    skip: !!workspace.employee || !task || task.status === "CANCELLED" || !taskScopes(workspace.role).length,
+  });
+  const employee = workspace.employee || identity.currentData;
+  const mine = employee?.isActive && task?.status !== "CANCELLED" && taskScopes(workspace.role).length &&
+    Array.isArray(task?.assignees) && task.assignees.find(row => row.employee?.id === employee.id);
   const project = useProjectQuery(task?.project?.id, {
     skip: workspace.role !== ROLES.MANAGER || !task?.project || task.createdBy?.id === workspace.user.id,
     refetchOnMountOrArgChange: true,
@@ -23,7 +33,7 @@ export default function TaskViewModal({ id, onClose }) {
   const [cancel, cancellation] = useCancelTaskMutation();
   const lock = useRef(false);
   const [assigning, setAssigning] = useState(false);
-  const busy = assigning || edit.isLoading || cancellation.isLoading;
+  const busy = progress.isLoading || assigning || edit.isLoading || cancellation.isLoading;
   const error = edit.error || cancellation.error;
   const allowed = task && canChangeTask(workspace, task, project.error || project.isFetching ? null : project.currentData);
   const scopes = taskScopes(workspace.role);
@@ -60,16 +70,26 @@ export default function TaskViewModal({ id, onClose }) {
         <p className="whitespace-pre-wrap">{task.description || "No description provided"}</p>
         <dl className="grid gap-4 sm:grid-cols-2">
           {Object.entries({ Status: statuses[task.status], Priority: priorities[task.priority], Project: task.project?.name,
-            "Created by": task.createdBy?.fullName, Start: task.startDate, Due: task.dueDate,
-            Assignees: assigneeNames(task) }).map(([label, value]) => <div key={label}>
+            "Created by": task.createdBy?.fullName, Start: task.startDate, Due: task.dueDate }).map(([label, value]) => <div key={label}>
               <dt className="text-xs text-[var(--color-text-muted)]">{label}</dt><dd>{value || "—"}</dd>
             </div>)}
         </dl>
+        {task.overdue && <p className="font-semibold text-[var(--color-danger)]">Overdue</p>}
+        {mine && <ProgressForm id={task.id} mine={mine} busy={busy} save={saveProgress}
+          onSaved={() => onClose("Progress saved.")} />}
+        {identity.error && identity.error.status !== 404 && <p role="alert">Could not verify your assignment. <button onClick={identity.refetch}>Retry</button></p>}
+        <section className="space-y-3 rounded-2xl border border-[var(--color-border)] p-4">
+          <h4 className="flex items-center justify-between gap-2 font-semibold">
+            Employee progress
+            <span className="rounded-full bg-[var(--color-accent-light)] px-2.5 py-1 text-xs text-[var(--color-accent-dark)]">{task.assignees.length}</span>
+          </h4>
+          <TaskProgress task={task} detailed />
+        </section>
         {project.error && <p role="alert">Could not verify project management access. <button onClick={project.refetch}>Retry</button></p>}
         {allowed && <div className="flex flex-wrap justify-end gap-3">
-          {(canAdd || task.assignees.length > 1) && <button className={action} onClick={() => setMode("Manage assignees")}>Manage assignees</button>}
-          <button className="danger-action" onClick={() => setMode("Cancel task")}>Cancel task</button>
-          <button className={action} onClick={() => setMode("Edit task")}>Edit task</button>
+          {(canAdd || task.assignees.length > 1) && <button disabled={busy} className={action} onClick={() => setMode("Manage assignees")}>Manage assignees</button>}
+          <button disabled={busy} className="danger-action" onClick={() => setMode("Cancel task")}>Cancel task</button>
+          <button disabled={busy} className={action} onClick={() => setMode("Edit task")}>Edit task</button>
         </div>}
       </div>}
   </DirectoryDialog>;

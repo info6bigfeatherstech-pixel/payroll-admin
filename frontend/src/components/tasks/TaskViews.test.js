@@ -19,18 +19,18 @@ test("task screens render server rows, board, pagination, loading, errors and de
         if (id === "virtual:tasks") return `
           export default function Dialog({children}) { return children; }
           export const FormActions = Dialog, action = "", field = "";
-          let result, role;
-          export const setup = (data, actor) => { result = data; role = actor; };
-          export const useWorkspace = () => ({role, user:{id:"session"}});
+          let result, role, employee;
+          export const setup = (data, actor, linked) => { employee = linked; result = data; role = actor; };
+          export const useWorkspace = () => ({role, employee, user:{id:"session"}});
           export const useSearch = value => value;
           export const useProjectQuery = () => ({});
           export const useTaskQuery = () => result;
           export const useUpdateTaskMutation = () => [null, {}], useCancelTaskMutation = useUpdateTaskMutation;
-          export const useCreateTaskMutation = useUpdateTaskMutation, useAddTaskAssigneesMutation = useUpdateTaskMutation,
+          export const useUpdateTaskProgressMutation = useUpdateTaskMutation, useCreateTaskMutation = useUpdateTaskMutation, useAddTaskAssigneesMutation = useUpdateTaskMutation,
             useRemoveTaskAssigneeMutation = useUpdateTaskMutation;
           export const useLinkedEmployeeQuery = () => result;
           export const useGetDepartmentOptionsQuery = useProjectQuery, useProjectsQuery = useProjectQuery;
-          export const useTaskAssigneesQuery = (_, options) => options.skip ? {} : result;
+          export const useTaskAssigneesQuery = (_, options) => options.skip || (result.currentData && !Array.isArray(result.currentData)) ? {} : result;
           const list = title => result.currentData ? { currentData: {data:[{...result.currentData,title}],meta:{total:23,totalPages:2}} } : result;
           export const useTasksQuery = () => list("All row"), useTeamTasksQuery = () => list("Team row"), useMyTasksQuery = () => list("Own row");
         `;
@@ -60,6 +60,38 @@ test("task screens render server rows, board, pagination, loading, errors and de
   assert.match(render(Mine), /Missing.*Retry/s);
   assert.match(render(Page, {scope:"detail"}), /Task not found/);
   const employee = { id: "e", isActive: true, fullName: "Test assignee", employeeCode: "E01" };
+  const shared = {...task, progressPercent: 55, assignees: [
+    {id:"a", employee, status:"IN_PROGRESS", progressPercent:10},
+    {id:"b", employee:{id:"other",fullName:"Second"}, status:"DONE", progressPercent:100}
+  ]};
+  setup({currentData:shared}, "employee", employee);
+  const board = render(Board,{tasks:[{...shared,project:{name:"Launch"}}]});
+  assert.match(board, /Launch.*Review.*Overall progress.*55%/s);
+  assert.equal(board.match(/role="progressbar"/g)?.length, 1);
+  assert.match(board, /aria-valuenow="55"/);
+  assert.doesNotMatch(board, /Test assignee|Second|10%|100%/);
+  assert.match(render(Page,{scope:"detail"}), /Employee progress/);
+  const table = render(Mine);
+  assert.equal(table.match(/role="progressbar"/g)?.length, 1);
+  assert.match(table, /Overall progress.*55%/s);
+  assert.doesNotMatch(table, /Test assignee|Second|10%|100%/);
+  assert.match(render(Page,{scope:"detail"}), /Test assignee.*In Progress.*10%.*Second.*Done.*100%/s);
+  const { default: Table } = await server.ssrLoadModule("/src/components/tasks/TaskTable.jsx");
+  const opened = [];
+  const tree = Table({tasks:[shared], onViewDetails: task => opened.push(task.id)});
+  const body = tree.props.children.props.children.find(child => child.type === "tbody");
+  const row = body.props.children[0];
+  row.props.onClick();
+  assert.deepEqual(opened, [shared.id]);
+  assert.match(render(Mine), /Matching tasks across all pages.*>23</s);
+  for (const role of ["employee","manager","team_lead","hr","super_admin","platform_admin"]) {
+    setup({currentData:shared}, role, employee);
+    assert.equal(render(Page,{scope:"detail"}).includes("Save progress"), role !== "platform_admin");
+    setup({currentData:shared}, role, {...employee,id:"unassigned"});
+    assert.doesNotMatch(render(Page,{scope:"detail"}), /Save progress/);
+    setup({currentData:{...shared,status:"CANCELLED"}}, role, employee);
+    assert.doesNotMatch(render(Page,{scope:"detail"}), /Save progress/);
+  }
   setup({currentData: employee}, "employee");
   assert.match(render(Create), /Task title.*Assigned to you.*Test assignee/s);
   assert.doesNotMatch(render(Create), /Individual employees|Project team|Department/);

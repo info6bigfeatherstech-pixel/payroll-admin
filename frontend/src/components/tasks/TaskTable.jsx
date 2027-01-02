@@ -1,5 +1,6 @@
+import { OverallProgress } from "./TaskProgress";
 import { Eye } from "lucide-react";
-import { assigneeNames, priorities, statuses } from "../../services/taskFields";
+import { priorities, statuses } from "../../services/taskFields";
 
 export default function TaskTable({ tasks, onViewDetails }) {
   const priorityStyles = {
@@ -9,11 +10,11 @@ export default function TaskTable({ tasks, onViewDetails }) {
   };
 
   const statusStyles = {
-    Pending:
+    "To Do":
       "border-[var(--color-warning)]/25 bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
     "In Progress":
       "border-[var(--color-info)]/25 bg-[var(--color-info-bg)] text-[var(--color-info)]",
-    Completed:
+    Done:
       "border-[var(--color-success)]/25 bg-[var(--color-success-bg)] text-[var(--color-success)]",
   };
 
@@ -26,7 +27,7 @@ export default function TaskTable({ tasks, onViewDetails }) {
             <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)]">
               {[
                 "Task Details",
-                "Assigned To",
+                "Progress",
                 "Priority",
                 "Due Date",
                 "Status",
@@ -43,7 +44,8 @@ export default function TaskTable({ tasks, onViewDetails }) {
           </thead>
           <tbody className="divide-y divide-[var(--color-border)]">
             {tasks.map(task => (
-              <tr key={task.id} className="group hover:bg-[var(--color-surface-secondary)]">
+              <tr key={task.id} onClick={() => onViewDetails?.(task)}
+                className="group cursor-pointer transition-colors focus-within:bg-[var(--color-surface-secondary)] hover:bg-[var(--color-surface-secondary)]">
 
                     {/* Task Details */}
                     <td className="px-5 py-4">
@@ -61,7 +63,7 @@ export default function TaskTable({ tasks, onViewDetails }) {
                         </span>
                       </div>
                 </td>
-                <td className={cell + " max-w-xs break-words"}>{assigneeNames(task)}</td>
+                <td className={cell + " min-w-[250px] max-w-xs break-words"}><OverallProgress task={task} /></td>
                 <td className={cell}><span className={"rounded-full px-3 py-1 text-xs font-bold ring-1 " +
                   (priorityStyles[priorities[task.priority]] || priorityStyles.High)}>{priorities[task.priority]}</span></td>
                 <td className={cell + (task.overdue ? " text-[var(--color-danger)]" : "")}>
@@ -71,7 +73,7 @@ export default function TaskTable({ tasks, onViewDetails }) {
                   (statusStyles[statuses[task.status]] || "border-[var(--color-border)]")}>{statuses[task.status]}</span></td>
                 <td className={cell}>
                         <button
-                          onClick={() => onViewDetails?.(task)}
+                          type="button" aria-haspopup="dialog"
                           title="View Task Details"
                           aria-label={`View details for ${task.title}`}
                           className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-border-hover)] hover:bg-[var(--color-surface-hover)] active:scale-95"

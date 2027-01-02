@@ -1,11 +1,12 @@
-import { AlertCircle, Clock3, CheckCircle2, Ban } from "lucide-react";
-import { assigneeNames, priorities, statuses } from "../../services/taskFields";
+import { OverallProgress } from "./TaskProgress";
+import { AlertCircle, Clock3, CheckCircle2, Ban, CalendarDays, ArrowUpRight } from "lucide-react";
+import { priorities } from "../../services/taskFields";
 
 export default function TaskBoard({ tasks, onViewDetails }) {
   const columns = [
     {
       title: "To Do",
-      status: "Pending",
+      status: "TODO",
       icon: AlertCircle,
       color: "text-[var(--color-warning)]",
       bg: "bg-[var(--color-warning-bg)]",
@@ -14,7 +15,7 @@ export default function TaskBoard({ tasks, onViewDetails }) {
     },
     {
       title: "In Progress",
-      status: "In Progress",
+      status: "IN_PROGRESS",
       icon: Clock3,
       color: "text-[var(--color-accent-dark)]",
       bg: "bg-[var(--color-accent-light)]",
@@ -22,8 +23,8 @@ export default function TaskBoard({ tasks, onViewDetails }) {
       lane: "border-l-[var(--color-accent)]",
     },
     {
-      title: "Completed",
-      status: "Completed",
+      title: "Done",
+      status: "DONE",
       icon: CheckCircle2,
       color: "text-[var(--color-success)]",
       bg: "bg-[var(--color-success-bg)]",
@@ -31,7 +32,7 @@ export default function TaskBoard({ tasks, onViewDetails }) {
       lane: "border-l-[var(--color-success)]",
     },
     ...["Blocked", "Cancelled"].map(title => ({
-      title, status: title, icon: Ban, color: "text-[var(--color-text-secondary)]",
+      title, status: title.toUpperCase(), icon: Ban, color: "text-[var(--color-text-secondary)]",
       bg: "bg-[var(--color-surface-secondary)]", border: "border-[var(--color-border)]",
       lane: "border-l-[var(--color-text-muted)]",
     })),
@@ -39,7 +40,7 @@ export default function TaskBoard({ tasks, onViewDetails }) {
   return <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
     {columns.map(column => {
       const ColumnIcon = column.icon;
-      const columnTasks = tasks.filter(task => statuses[task.status] === column.status);
+      const columnTasks = tasks.filter(task => task.status === column.status);
       return <section key={column.title}
               className={`min-w-0 overflow-hidden rounded-2xl border border-l-4 border-[var(--color-border)] bg-[var(--color-surface-secondary)] shadow-sm ${column.lane}`}
             >
@@ -57,7 +58,7 @@ export default function TaskBoard({ tasks, onViewDetails }) {
                       {column.title}
                     </h3>
                     <p className="text-[11px] text-[var(--color-text-muted)]">
-                      {columnTasks.length} tasks
+                      {columnTasks.length} on this page
                     </p>
                   </div>
                 </div>
@@ -69,12 +70,23 @@ export default function TaskBoard({ tasks, onViewDetails }) {
                 </span>
               </div>
         <div className="space-y-3 p-3">
-          {columnTasks.map(task => <button key={task.id} onClick={() => onViewDetails(task)}
-            className="block w-full space-y-2 break-words rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-left shadow-sm hover:border-[var(--color-accent)]">
-            <span className="text-xs font-semibold text-[var(--color-accent-dark)]">{priorities[task.priority]} priority</span>
-            <strong className="block">{task.title}</strong>
-            <span className="block text-xs">{assigneeNames(task)}</span>
-            <span className="block text-xs text-[var(--color-text-muted)]">{task.overdue && "Overdue - "}{task.dueDate || "No deadline"}</span>
+          {columnTasks.map(task => <button key={task.id} onClick={() => onViewDetails(task)} aria-haspopup="dialog"
+            className="group block w-full space-y-3 break-words rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-left shadow-sm transition hover:border-[var(--color-accent)] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
+            <span className="flex items-center justify-between gap-2">
+              <span className={"rounded-full px-2.5 py-1 text-[11px] font-semibold " +
+                (["URGENT", "HIGH"].includes(task.priority) ? "bg-[var(--color-danger-bg)] text-[var(--color-danger)]" :
+                  "bg-[var(--color-accent-light)] text-[var(--color-accent-dark)]")}>{priorities[task.priority]} priority</span>
+              <ArrowUpRight size={16} className="text-[var(--color-text-muted)] group-hover:text-[var(--color-accent-dark)]" />
+            </span>
+            <span className="block">
+              {task.project && <span className="mb-1 block truncate text-xs text-[var(--color-text-muted)]">{task.project.name}</span>}
+              <strong className="block text-sm leading-5">{task.title}</strong>
+            </span>
+            <OverallProgress task={task} />
+            <span className={"flex items-center gap-1.5 border-t border-[var(--color-border)] pt-3 text-xs " +
+              (task.overdue ? "font-semibold text-[var(--color-danger)]" : "text-[var(--color-text-muted)]")}>
+              <CalendarDays size={14} />{task.overdue && "Overdue · "}{task.dueDate || "No deadline"}
+            </span>
           </button>)}
           {!columnTasks.length && <p className="p-4 text-center text-xs">No tasks on this page</p>}
         </div>

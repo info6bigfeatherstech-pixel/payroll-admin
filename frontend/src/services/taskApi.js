@@ -1,3 +1,4 @@
+import { progressIssue } from "./taskFields.js";
 import { addPeople, eligibleTaskEmployees } from "./projectApi.js";
 import { api } from "./api.js";
 import { queryTeam } from "./directoryApi.js";
@@ -52,6 +53,14 @@ export const taskApi = api.enhanceEndpoints({ addTagTypes: ["Task", "TaskAssigne
       queryFn: id => request(detail(id), "GET"),
       providesTags: (_, __, id) => tags(id),
     }),
+    updateTaskProgress: builder.mutation({
+      queryFn: ({ id, status, progressPercent }) => {
+        const message = progressIssue(status, progressPercent);
+        if (message) return { error: { status: 400, message } };
+        return request(detail(id) + "/progress", "PATCH", { status, progressPercent: Number(progressPercent) });
+      },
+      invalidatesTags: invalidate,
+    }),
     updateTask: builder.mutation({
       queryFn: ({ id, body }) => request(detail(id), "PATCH", body),
       invalidatesTags: invalidate,
@@ -65,4 +74,4 @@ export const taskApi = api.enhanceEndpoints({ addTagTypes: ["Task", "TaskAssigne
 
 export const { useTaskAssigneesQuery, useCreateTaskMutation, useAddTaskAssigneesMutation, useRemoveTaskAssigneeMutation,
   useTasksQuery, useMyTasksQuery, useTeamTasksQuery, useTaskQuery,
-  useUpdateTaskMutation, useCancelTaskMutation } = taskApi;
+  useUpdateTaskProgressMutation, useUpdateTaskMutation, useCancelTaskMutation } = taskApi;
