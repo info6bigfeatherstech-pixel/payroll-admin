@@ -11,10 +11,14 @@ function Metrics({ values }) {
   </dl>;
 }
 
-export default function MonthCard({ employee, initials, picker, summary, calendar, history, timezone }) {
+export default function MonthCard({ embedded = false, employee, initials, picker, summary, calendar, history, timezone }) {
   const [list, setList] = useState(false);
   return <div className="attendance-log month-card">
     <section className="log-panel">
+      {embedded ? <div className="employee-month-controls">
+        {picker}
+        <span className="log-status">{summary?.totalDays ?? 0} records</span>
+      </div> : <>
       <div className="log-person">
         <span className="log-avatar">{initials}</span>
         <div>
@@ -24,6 +28,7 @@ export default function MonthCard({ employee, initials, picker, summary, calenda
         <span className="log-status">{summary?.totalDays ?? 0} records</span>
       </div>
       <div className="month-picker">{picker}</div>
+      </>}
       {summary && <Metrics values={{
         Present: summary.presentDays, Absent: summary.counts.ABSENT,
         "Leave days": leaveDays(summary), "Late days": summary.lateDays,

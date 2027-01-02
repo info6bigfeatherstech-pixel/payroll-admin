@@ -1,0 +1,83 @@
+.employee-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: clamp(18px, 2.3vw, 32px);
+  background: linear-gradient(115deg, var(--color-accent-light), var(--color-surface) 65%);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  box-shadow: 0 3px 12px rgb(23 43 77 / 4%);
+}
+.employee-initials {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+  color: white;
+  font-size: 23px;
+  font-weight: 700;
+  box-shadow: 0 0 0 4px var(--color-surface), 0 6px 18px rgb(var(--color-primary-rgb) / 18%);
+}
+.employee-meta, .employee-meta span, .employee-month-controls, .employee-shift-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.employee-meta {
+  gap: 6px 18px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.employee-meta span { gap: 6px; overflow-wrap: anywhere; }
+.employee-details :is(.employee-meta, .employee-column > h2) svg { color: var(--color-accent-dark); }
+.employee-column { min-width: 0; }
+.employee-column > .attendance-log { padding: 0; gap: 16px; }
+.employee-column .log-panel {
+  padding: clamp(16px, 1.6vw, 24px);
+  background: var(--color-surface);
+  box-shadow: 0 2px 6px rgb(23 43 77 / 4%);
+}
+.employee-column .log-heading {
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+.employee-column .log-heading h3 { gap: 10px; }
+.employee-column .log-heading h3 svg {
+  width: 32px;
+  height: 32px;
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--color-accent-light);
+}
+.employee-column .log-device { gap: 16px; }
+.employee-column dt { margin-bottom: 3px; }
+.employee-column dd a { color: var(--color-accent-dark); text-decoration: none; }
+.employee-column dd a:hover { text-decoration: underline; }
+.employee-shift-name { gap: 8px; font-size: 17px; font-weight: 650; }
+.employee-shift-name span {
+  font-size: 11px;
+  letter-spacing: .05em;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.employee-month-controls { gap: 10px; justify-content: space-between; margin-bottom: 16px; }
+.employee-month-controls .log-status { background: var(--color-accent-light); color: var(--color-accent-dark); }
+.employee-column .month-card .grid-cols-7 button { height: clamp(40px, 3.25vw, 54px); }
+.employee-column .month-switch button { padding: 10px 0; }
+.employee-column .month-switch button[aria-pressed=true] { color: white; }
+.employee-column .log-metrics dd { font-size: 16px; }
+@media (max-width: 640px) {
+  .employee-banner { gap: 14px; }
+  .employee-initials { width: 48px; border-radius: 15px; font-size: 17px; }
+  .employee-meta { font-size: 12px; gap: 4px 10px; }
+  .employee-column .log-device { gap: 12px; }
+  .employee-column .log-metrics dd { font-size: 14px; }
+}

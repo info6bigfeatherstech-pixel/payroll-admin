@@ -82,8 +82,21 @@ const attendanceApi = api.enhanceEndpoints({ addTagTypes: ["AttendanceDay", "Att
       providesTags: ["AttendanceDay"],
     }),
     attendanceDetail: builder.query({
-      queryFn: ({ collection, id }) => queryTeam(async () =>
-        (await teamRequest("/" + collection + "/" + encodeURIComponent(id))).data),
+      queryFn: ({ collection, id, employeeId, date }) => queryTeam(async () => {
+        if (collection === "attendance" && date) {
+          if (!employeeId) throw new Error("Select an employee.");
+          // List rows identify the day. Only the detail response includes its punch timeline.
+          const params = new URLSearchParams({ employeeId, from: date, to: date, pageSize: 1 });
+          const { data } = await teamRequest("/attendance?" + params);
+          if (!data.length) return null;
+          const match = data[0];
+          if (!match.id || match.date !== date || match.employee?.id !== employeeId) {
+            throw new Error("Attendance record does not match the selected day.");
+          }
+          id = match.id;
+        }
+        return (await teamRequest("/" + collection + "/" + encodeURIComponent(id))).data;
+      }),
       keepUnusedDataFor: 0,
       providesTags: ["AttendanceDay"],
     }),

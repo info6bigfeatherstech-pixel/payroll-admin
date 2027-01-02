@@ -19,7 +19,7 @@ export default function PendingLeaveApprovals() {
   const employeeIds = directReports(directory.currentData || [], employee?.id)
     .filter(person => person.user?.id !== user.id).map(person => person.id);
   const requests = useLeaveRequestsQuery({ pageSize: 5, filters: { status: "PENDING" } }, {
-    skip: manager, pollingInterval: 60000, refetchOnMountOrArgChange: true,
+    skip: manager, refetchOnMountOrArgChange: true,
   });
   const team = useTeamLeaveRequestsQuery({ managerId: employee?.id, employeeIds, status: "PENDING" }, {
     skip: !manager || directory.isFetching || !!directory.error || !employeeIds.length,

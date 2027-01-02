@@ -30,8 +30,9 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
         if (id.endsWith("/AdminLayout")) return "virtual:layout";
         if (id.endsWith("/Dashboard") || id.endsWith("/PlatformDashboard")) return;
         if (importer.endsWith("/PlatformDashboard.jsx") && id.endsWith("/workforce")) return;
+        if (id.endsWith("/dashboard/EmployeeWork")) return;
         if (id.includes("/components/dashboard/")) return "virtual:screen/" + id.split("/").at(-1);
-        if (id.includes("/components/attendance/") || /\/(workforce|departmentApi|attendanceApi|leaveApi)$/.test(id)) return "virtual:queries";
+        if (id.includes("/components/attendance/") || /\/(workforce|departmentApi|attendanceApi|leaveApi|taskApi|projectApi|holidayApi)$/.test(id)) return "virtual:queries";
         if (id.includes("/pages/") || id.endsWith("/Unavailable")) return "virtual:screen/" + id.split("/").at(-1);
       },
       load(id) {
@@ -50,6 +51,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
           const pending = () => ({ isLoading: true });
           export { pending as useRecordsQuery, pending as useGetDepartmentsQuery,
             pending as useRecentAttendanceQuery, pending as useSelfHistoryQuery,
+            pending as useMyTasksQuery, pending as useProjectsQuery, pending as useGetHolidaysQuery,
             pending as useLeaveBalancesQuery, pending as useLeaveRequestsQuery };
           export const PhaseBadge = () => null, RecordDetails = () => null;
         `;
@@ -172,6 +174,7 @@ test("direct URL guards use the authenticated workspace and terminate redirects"
         if (code === "HR") assert.match(result, /People Operations Overview/);
         if (["MANAGER", "TEAM_LEAD", "EMPLOYEE"].includes(code)) {
           assert.match(result, /My workspace/);
+          assert.match(result, /My Tasks.*Active projects.*Upcoming holidays/s);
           assert.equal(result.includes("PendingLeaveApprovals"), code === "MANAGER");
         }
         result = "Dashboard";

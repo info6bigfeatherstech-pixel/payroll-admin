@@ -2,7 +2,7 @@ import PageHeader from "../components/PageHeader";
 import { employeeStatus } from "../routes/employeeLinks";
 import { useEffect, useState } from "react";
 import DirectoryDialog, { FormActions } from "../components/DirectoryDialog";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarClock,
   Building2,
@@ -48,6 +48,11 @@ function Employees() {
   const canEdit = hasPermission(role, PERMISSIONS.EMPLOYEES_EDIT);
   const canDelete = hasPermission(role, PERMISSIONS.EMPLOYEES_DELETE);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const openEmployee = id => navigate({
+    pathname: "/employees/" + encodeURIComponent(id),
+    search: params.toString(),
+  });
   const [params, setParams] = useSearchParams();
   const editId = canEdit && params.get("edit");
   const [localDialog, setDialog] = useState(null);
@@ -365,12 +370,12 @@ function Employees() {
               ) : employees.map((employee, index) => (
                 <tr
                   key={employee.id}
-                  onClick={() => setDialog({ mode: "view", id: employee.id })}
+                  onClick={() => openEmployee(employee.id)}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setDialog({ mode: "view", id: employee.id });
+                      openEmployee(employee.id);
                     }
                   }}
                   tabIndex={0}

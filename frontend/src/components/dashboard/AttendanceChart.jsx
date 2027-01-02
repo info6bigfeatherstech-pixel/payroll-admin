@@ -64,7 +64,7 @@ function AttendanceChart({ date, today, holidays = [] }) {
   const monday = weekStart(date, week === "Last Week");
   const sunday = weekDates(monday)[6];
   const { currentData: weeklyAttendance, isError, refetch } = useWeeklyAttendanceQuery(
-    { userId: user.id, monday }, { refetchOnMountOrArgChange: true, pollingInterval: monday <= today && today <= sunday ? 60000 : 0 },
+    { userId: user.id, monday }, { refetchOnMountOrArgChange: true },
   );
   const visible = series.filter(([key]) => weeklyAttendance?.some(day => day[key] > 0));
   return (

@@ -73,3 +73,28 @@ test("one authenticated year query is shared and stale writes return the server'
     await assert.rejects(run(name, body), { status: 409, message: /Attendance month 2026-12 is closed/, details: { months: [month] } });
   }
 });
+
+test("attendance date selection loads the same employee's timeline and handles an empty day", async t => {
+  const calls = [];
+  const row = { id: "day", employee: { id: "employee" }, date: "2026-12-31" };
+  const detail = { ...row, punchTimeline: [{ punchId: "entry" }] };
+  t.mock.method(globalThis, "fetch", async url => {
+    if (url.endsWith("/auth/login")) return Response.json({ success: true, data: { user: { id: "u" }, accessToken: "test" } });
+    calls.push(url.split("/api/v1")[1]);
+    const data = url.endsWith("/attendance/day") ? detail : url.includes("2026-12-31") ? [row] : [];
+    return Response.json({ success: true, data });
+  });
+  await login({});
+  const store = configureStore({ reducer: { [api.reducerPath]: api.reducer }, middleware: get => get().concat(api.middleware) });
+  t.after(() => store.dispatch(api.util.resetApiState()));
+  const load = date => store.dispatch(api.endpoints.attendanceDetail.initiate({
+    collection: "attendance", employeeId: "employee", date,
+  })).unwrap();
+  assert.deepEqual(await load(row.date), detail);
+  assert.equal(await load("2027-01-01"), null);
+  assert.deepEqual(calls, [
+    "/attendance?employeeId=employee&from=2026-12-31&to=2026-12-31&pageSize=1",
+    "/attendance/day",
+    "/attendance?employeeId=employee&from=2027-01-01&to=2027-01-01&pageSize=1",
+  ]);
+});

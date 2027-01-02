@@ -3,6 +3,7 @@ import { RecordDetails } from "../components/attendance/AttendanceDialogs";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CalendarCheck, CalendarDays, Clock3, Hourglass, Users, WalletCards } from "lucide-react";
+import { ActiveProjects, MyTasks, UpcomingHolidays } from "../components/dashboard/EmployeeWork";
 import PendingLeaveApprovals from "../components/dashboard/PendingLeaveApprovals";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { useRecentAttendanceQuery, useSelfHistoryQuery } from "../services/attendanceApi";
@@ -13,6 +14,7 @@ import { officeDate } from "../services/attendanceData";
 import Unavailable from "../components/Unavailable";
 
 const attendanceStatusStyles = {
+  Holiday: "bg-indigo-50 text-indigo-800",
   "Short Day": "bg-teal-50 text-teal-800",
   "In Progress": "bg-amber-50 text-amber-800",
   Leave: "bg-violet-100 text-violet-800",
@@ -39,6 +41,11 @@ function MyLeaveOverview({ userId, year }) {
       <Clock3 size={16} />Pending requests
       {requests.error ? <button className="ml-auto underline" onClick={requests.refetch}>Retry</button> : <strong className="ml-auto text-lg">{pending ?? "?"}</strong>}
     </div>
+    {!requests.error && requests.currentData?.data.slice(0, 3).map(request =>
+      <div className="flex flex-wrap justify-between gap-2 text-xs" key={request.id}>
+        <strong>{request.leaveType.name}</strong>
+        <span>{formatDate(request.from)}{request.to !== request.from && " - " + formatDate(request.to)}</span>
+      </div>)}
     {balances.error ? <p role="alert">Balances unavailable. <button className="underline" onClick={balances.refetch}>Retry</button></p>
       : !balances.currentData ? <p role="status">Loading balances...</p>
       : !items.length ? <p className="text-sm">No paid leave allocated for {year}.</p>
@@ -61,15 +68,19 @@ function MyLeaveOverview({ userId, year }) {
   </section>;
 }
 
-function AttendanceEntry({ record, onView, today }) {
+function AttendanceEntry({ record, onView, today, timezone }) {
+  const shift = record.shift;
   return <button type="button" onClick={() => onView(record.id)}
     className={"w-full rounded-2xl border p-4 text-left transition hover:border-[var(--color-accent-dark)] " +
       (today ? "border-[var(--color-accent)] bg-[var(--color-accent-light)]" : "border-[var(--color-border)] bg-white")}>
     <span className="flex flex-wrap items-center gap-2">
-      <strong className="mr-auto text-sm">{today && "Today ? "}{formatDate(record.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
+      <strong className="mr-auto text-sm">{today && "Today - "}{formatDate(record.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</strong>
       <span className={"rounded-full px-2.5 py-1 text-xs font-semibold " + (attendanceStatusStyles[record.status] || "bg-slate-100 text-slate-700")}>{record.status}</span>
       <PhaseBadge row={record} /><ArrowUpRight size={16} aria-hidden="true" />
     </span>
+    {today && shift && <span className="mt-2 block text-xs font-semibold">
+      {shift.name} &middot; {shift.startTime} &ndash; {shift.endTime}{shift.crossesMidnight && " (next day)"} &middot; {timezone}
+    </span>}
     {record.leave && <span className="mt-2 block text-xs">{record.leave}</span>}
     <span className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--color-border)] pt-3 sm:grid-cols-4">
       {[["Check-in", record.checkIn], ["Last punch", record.lastPunchTime], ["Check-out", record.checkOut], ["Worked", record.workingHours]].map(([label, value]) =>
@@ -85,7 +96,7 @@ export default function EmployeeDashboard() {
   const [detailId, setDetailId] = useState(null);
   const date = officeDate(timezone);
   const today = formatDate(date, { day: "numeric", month: "long", year: "numeric" });
-  const options = { skip: !employee, refetchOnMountOrArgChange: true, pollingInterval: 60000 };
+  const options = { skip: !employee, refetchOnMountOrArgChange: true };
   const recent = useRecentAttendanceQuery({ userId: user.id, today: date }, options);
   const monthly = useSelfHistoryQuery({ userId: user.id, month: date.slice(0, 7) }, options);
   if (employeeLoading) return <p role="status">Loading your workspace...</p>;
@@ -96,6 +107,8 @@ export default function EmployeeDashboard() {
   const state = monthly.error ? "Unavailable" : "Loading...";
   const initials = employee.fullName.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
   const canViewLeave = hasPermission(role, PERMISSIONS.EMPLOYEE_SELF_LEAVES_VIEW);
+  const current = employeeAttendance.find(record => record.date === date);
+  const previous = employeeAttendance.filter(record => record.date !== date);
   const stats = [
     { label: "Hours worked", value: summary ? duration(summary.workedMinutes) : state, detail: "Finalized days this month", icon: Hourglass, tone: "bg-amber-100 text-amber-800" },
     { label: "Present days", value: summary?.presentDays ?? state, detail: "This month, including half and short days", icon: CalendarCheck, tone: "bg-[var(--color-success-bg)] text-[var(--color-success)]" },
@@ -119,6 +132,7 @@ export default function EmployeeDashboard() {
           <div className="flex items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3.5 py-2.5 text-xs font-semibold text-[var(--color-text-secondary)]"><CalendarDays size={15} className="text-[var(--color-accent-dark)]" />{today}</div>
         </div>
       </section>
+      {current && <AttendanceEntry record={current} today timezone={timezone} onView={setDetailId} />}
       {role === ROLES.MANAGER && <PendingLeaveApprovals />}
 
       <section>
@@ -132,20 +146,28 @@ export default function EmployeeDashboard() {
           </article>)}
         </div>
       </section>
-      <div className={"grid items-start gap-5 " + (canViewLeave ? "xl:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]" : "grid-cols-1")}>
-        <section className="workspace-panel space-y-4">
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="directory-title"><Clock3 />Recent attendance</h2>
-            <Link to="/employee/self-history" className="inline-flex items-center gap-1 rounded-xl border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold hover:bg-[var(--color-accent-light)]">
-              View self history <ArrowUpRight size={15} />
-            </Link>
-          </header>
-          <p className="text-xs text-[var(--color-text-secondary)]">Times in {timezone}. Select a day to view shift and punch details.</p>
-          {employeeAttendance.length ? <div className="space-y-3">
-            {employeeAttendance.slice(0, 5).map(record => <AttendanceEntry key={record.id} record={record} today={record.date === date} onView={setDetailId} />)}
-          </div> : <p className="rounded-xl bg-[var(--color-surface-secondary)] px-3 py-4 text-sm">{attendanceMessage}</p>}
-        </section>
-        {canViewLeave && <MyLeaveOverview userId={user.id} year={Number(date.slice(0, 4))} />}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(20rem,1fr)]">
+        <div className="min-w-0 space-y-5">
+          {hasPermission(role, PERMISSIONS.EMPLOYEE_SELF_TASKS_VIEW) && <MyTasks date={date} />}
+          <section className="workspace-panel space-y-4">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="directory-title"><Clock3 />Recent attendance</h2>
+              <Link to="/employee/self-history" className="inline-flex items-center gap-1 rounded-xl border border-[var(--color-border)] bg-white px-3 py-2 text-xs font-semibold hover:bg-[var(--color-accent-light)]">
+                View self history <ArrowUpRight size={15} />
+              </Link>
+            </header>
+            <p className="text-xs text-[var(--color-text-secondary)]">Times in {timezone}. Select a day to view shift and punch details.</p>
+            {previous.length ? <div className="space-y-3">
+              {previous.map(record => <AttendanceEntry key={record.id} record={record} onView={setDetailId} />)}
+            </div> : <p className="rounded-xl bg-[var(--color-surface-secondary)] px-3 py-4 text-sm">{current ? "No earlier attendance records." : attendanceMessage}
+              {recent.error && <button className="ml-2 underline" onClick={recent.refetch}>Retry</button>}</p>}
+          </section>
+        </div>
+        <div className="min-w-0 space-y-5">
+          {hasPermission(role, PERMISSIONS.PROJECTS_VIEW) && <ActiveProjects />}
+          {hasPermission(role, PERMISSIONS.HOLIDAYS_VIEW) && <UpcomingHolidays date={date} />}
+          {canViewLeave && <MyLeaveOverview userId={user.id} year={Number(date.slice(0, 4))} />}
+        </div>
       </div>
     </div>
   );

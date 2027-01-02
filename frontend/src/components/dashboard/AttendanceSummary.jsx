@@ -17,7 +17,7 @@ const statuses = [
 export default function AttendanceSummary({ date, today = date }) {
   const { currentData, error, refetch } = useDailyRecordsQuery(
     { collection: "attendance/summary", date },
-    { pollingInterval: 60000, refetchOnMountOrArgChange: true },
+    { refetchOnMountOrArgChange: true },
   );
   if (error) return <p role="alert">{error.message} <button className="underline" onClick={refetch}>Retry</button></p>;
   if (!currentData) return <p role="status">Loading summary...</p>;

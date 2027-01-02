@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MonthNotice } from "./MonthGuard";
 import { useMonthGuard } from "./useMonthGuard";
 import { useWorkspace } from "../../context/WorkspaceContext";
@@ -114,18 +115,37 @@ function RecordInfo({ row, punch }) {
 
 export default function RecordDetails({ collection, id, onClose, onCorrect, onMonth }) {
   const { timezone } = useWorkspace();
-  const { currentData: row, error, refetch } = useAttendanceDetailQuery({ collection, id }, { pollingInterval: 60000 });
+  const [selection, setSelection] = useState(null);
+  const selected = selection?.id === id && collection === "attendance" && onMonth ? selection : null;
+  const args = selected ? { collection, employeeId: selected.employee.id, date: selected.date } : { collection, id };
+  const { currentData: row, error, refetch } = useAttendanceDetailQuery(args, { pollingInterval: 60000 });
+  const employee = selected?.employee || row?.employee;
+  const date = selected?.date || row?.date;
+  const canFilter = collection === "attendance" && onMonth && employee?.id && date;
   const punch = collection === "punches";
   const guard = useMonthGuard(punch && onCorrect ? row?.shiftDate : undefined);
-  const monthAction = collection === "attendance" && onMonth && !error && row?.employee?.id && row.date && (
+  const monthAction = canFilter && (
     <button type="button" aria-label="View full month" title="View full month"
-      onClick={() => onMonth(row.employee, row.date.slice(0, 7))}
+      onClick={() => onMonth(employee, date.slice(0, 7))}
       className="flex items-center gap-2 rounded-xl bg-[var(--color-accent)] px-3 py-2 text-xs font-bold text-[var(--color-primary)] hover:brightness-105">
       <CalendarDays size={18} /><span className="hidden sm:inline">Full month</span>
     </button>
   );
   return <DirectoryDialog section="Attendance" headerAction={monthAction} title={punch ? "Punch Details" : "Attendance Details"} icon={punch ? Fingerprint : Clock3} onClose={onClose}>
+    {canFilter && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-secondary)] px-5 py-3 text-xs font-semibold">
+      <label className="flex flex-wrap items-center gap-3">
+        Attendance date
+        <input type="date" value={date} max={timezone ? officeDate(timezone) : undefined}
+          className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm"
+          onChange={event => {
+            const input = event.target;
+            if (input.value && input.validity.valid) setSelection({ id, employee, date: input.value });
+          }} />
+      </label>
+      {selected && <button type="button" className="text-[var(--color-accent-dark)]" onClick={() => setSelection(null)}>Reset date</button>}
+    </div>}
     {error ? <p className="dialog-content" role="alert">{error.message} <button onClick={refetch} className="underline">Retry</button></p> :
+      selected && row === null ? <p className="dialog-content" role="status">No attendance record for {employee.fullName} on {dateText(date)}.</p> :
       !row ? <p className="dialog-content" role="status">Loading details...</p> :
       <div className="attendance-log">
         <RecordInfo row={row} punch={punch} />

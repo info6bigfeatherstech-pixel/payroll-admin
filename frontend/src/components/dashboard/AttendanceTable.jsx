@@ -9,7 +9,7 @@ export default function TodayAttendance({ date }) {
   const [filter, setFilter] = useState("");
   const [detail, setDetail] = useState(null);
   const { currentData, error, refetch } = useDailyRecordsQuery(
-    { collection: "attendance", date }, { pollingInterval: 60000, refetchOnMountOrArgChange: true },
+    { collection: "attendance", date }, { refetchOnMountOrArgChange: true },
   );
   if (error) return <p role="alert">{error.message} <button onClick={refetch} className="underline">Retry</button></p>;
   if (!currentData) return <p role="status">Loading attendance...</p>;

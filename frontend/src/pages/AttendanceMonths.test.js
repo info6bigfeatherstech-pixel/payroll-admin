@@ -93,6 +93,9 @@ test("closed months disable attendance writes while records and history remain r
   assert.match(card, /1 pending/);
   assert.match(card, /19 finalized days/);
   assert.match(card, /aria-pressed="true"[^>]*>.*Calendar/);
+  const embedded = render(MonthlyHistory, { subject: row.employee, embedded: true, initialMonth: "2024-02" });
+  assert.match(embedded, /employee-month-controls.*February 2024.*Attendance calendar.*Attendance history/s);
+  assert.doesNotMatch(embedded, /log-avatar/);
   const employeeCard = render(MonthlyHistory, { subject: row.employee });
   assert.match(employeeCard, /month-card/);
   assert.match(employeeCard, /Attendance calendar/);
@@ -105,7 +108,9 @@ test("closed months disable attendance writes while records and history remain r
   assert.match(profile, /Uploaded documents/);
   const action = { id: row.id, onMonth: () => {} };
   assert.match(render(RecordDetails, { ...action, collection: "attendance" }), /View full month/);
+  assert.match(render(RecordDetails, { ...action, collection: "attendance" }), /Attendance date.*type="date".*value="2026-12-31"/s);
   for (const collection of ["punches", "attendance/me"]) {
+    assert.doesNotMatch(render(RecordDetails, { ...action, collection }), /Attendance date/);
     assert.doesNotMatch(render(RecordDetails, { ...action, collection }), /View full month/);
   }
   assert.doesNotMatch(render(RecordDetails, { id: row.id, collection: "attendance" }), /View full month/);

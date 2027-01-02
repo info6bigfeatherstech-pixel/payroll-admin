@@ -17,7 +17,7 @@ const statusSurfaces = { Holiday: "bg-indigo-50 text-indigo-800", Leave: "bg-vio
 const statusCellStyles = { Holiday: "border-indigo-200 bg-indigo-100 text-indigo-800", Leave: "border-violet-200 bg-violet-100 text-violet-800", "Short Day": "border-teal-200 bg-teal-100 text-teal-800", "Half Day": "border-sky-200 bg-sky-100 text-sky-800", Present: "border-emerald-200 bg-emerald-100 text-emerald-800", Late: "border-amber-200 bg-amber-100 text-amber-800", Absent: "border-rose-200 bg-rose-100 text-rose-800" };
 const statusDotStyles = { Holiday: "bg-indigo-500", Leave: "bg-violet-500", "Short Day": "bg-teal-500", "Half Day": "bg-sky-500", Present: "bg-emerald-500", Late: "bg-amber-500", Absent: "bg-rose-500" };
 
-export default function MonthlyHistory({ subject, initialMonth }) {
+export default function MonthlyHistory({ subject, initialMonth, embedded = false }) {
   const { timezone, user } = useWorkspace();
   const currentDate = new Date(officeDate(timezone) + "T00:00:00");
   const currentMonth = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}`;
@@ -151,7 +151,7 @@ export default function MonthlyHistory({ subject, initialMonth }) {
 
   if (subject) return <>
     {details}
-    <MonthCard {...{ employee, initials, picker, summary, calendar, history, timezone }} />
+    <MonthCard {...{ embedded, employee, initials, picker, summary, calendar, history, timezone }} />
   </>;
 
   return <div className="space-y-4">

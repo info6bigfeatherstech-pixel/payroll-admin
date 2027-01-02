@@ -14,6 +14,7 @@ import Dashboard from "../pages/Dashboard";
 import PlatformDashboard from "../pages/PlatformDashboard";
 import Account from "../pages/Account";
 import Access from "../pages/Access";
+import EmployeeDetails from "../pages/EmployeeDetails";
 import Employees from "../pages/Employees";
 import Organization from "../pages/Organization";
 import Shifts from "../pages/Shifts";
@@ -138,6 +139,9 @@ function AppRoutes() {
             </PermissionRoute>
           }
         />
+        <Route path="/employees/:employeeId" element={
+          <PermissionRoute permission={PERMISSIONS.EMPLOYEES_VIEW}><EmployeeDetails /></PermissionRoute>
+        } />
         <Route path="/shifts" element={<PermissionRoute permission={PERMISSIONS.SHIFTS_VIEW}><Shifts /></PermissionRoute>} />
         <Route path="/designations" element={<Navigate replace to="/departments?tab=designations" />} />
         <Route
